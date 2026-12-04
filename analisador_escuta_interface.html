@@ -1986,13 +1986,26 @@ $("#mdRedes").addEventListener("click", ev => {
 });
 async function trocarModo(corpo, txtOk) {
   try {
+    // Pausa atualização automática durante a troca
+    clearInterval(intervaloModo);
+
     const d = await post("/api/wifi_modo", corpo); M.wl = d.interfaces || M.wl;
     await carregarInterfaces(); desenhaModo();
     const fisica = corpo.interface.replace(/mon$/, ""), escuta = d.monitor || (corpo.modo === "normal" && M.wl.some(i => i.nome === fisica) ? fisica : corpo.interface);
     if ([...$("#selIface").options].some(o => o.value === escuta)) { $("#selIface").value = escuta; atualizaDescIface(); desenhaCards(); }
     if ([...$("#mdIface").options].some(o => o.value === escuta)) { $("#mdIface").value = escuta; desenhaCanais(); }
-    msgModo(txtOk + (d.monitor ? ` Interface de escuta: ${d.monitor} (já selecionada no passo 2).` : ""), "ok"); return true;
-  } catch (e) { msgModo("Falhou: " + e.message, "err"); return false; }
+    msgModo(txtOk + (d.monitor ? ` Interface de escuta: ${d.monitor} (já selecionada no passo 2).` : ""), "ok");
+
+    // Retoma atualização após 10 segundos (tempo para estabilizar)
+    setTimeout(() => { intervaloModo = setInterval(atualizarModo, 4000); }, 10000);
+
+    return true;
+  } catch (e) {
+    msgModo("Falhou: " + e.message, "err");
+    // Retoma atualização mesmo em caso de erro
+    intervaloModo = setInterval(atualizarModo, 4000);
+    return false;
+  }
 }
 $("#mdMon").onclick = async () => {
   const nome = $("#mdIface").value, cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "", b = $("#mdMon");
@@ -2344,7 +2357,7 @@ montarTabelas();
 try { const a = localStorage.getItem("aba"); if (a && a !== "captura") $(`.aba[data-tab="${a}"]`)?.click(); } catch {}
 setInterval(() => { if (S.status && S.stats) $("#stPps").textContent = `${fmtN(S.stats.pps_atual)} pkt/s`; }, 1000);
 setInterval(amostrarAtividade, 1500);
-setInterval(atualizarModo, 4000);
+let intervaloModo = setInterval(atualizarModo, 4000);  // Permite pausar durante troca de modo
 setInterval(() => {
   if (pausarAtualizacaoRedes) return;
   document.querySelectorAll('.sinal-tempo-real').forEach(el => {
