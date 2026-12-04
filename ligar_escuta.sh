@@ -11,8 +11,9 @@ sleep 1
 # inicia novo servidor
 PASTA="/home/user/Área de trabalho/projeto_final"
 cd "$PASTA" || exit 1
-sudo -n pkill -f "^python3 analisador_escuta_server.py" 2>/dev/null
-setsid sudo -n python3 analisador_escuta_server.py --senha 123456 >> "$LOG" 2>&1 < /dev/null &
+pkill -f "^python3 analisador_escuta_server.py" 2>/dev/null
+# ✅ Funciona sem sudo agora! (aireplay-ng tem setcap configurado)
+setsid python3 analisador_escuta_server.py --senha 123456 >> "$LOG" 2>&1 < /dev/null &
 # aguarda servidor ficar pronto
 for i in $(seq 1 30); do
   curl -s -o /dev/null "http://127.0.0.1:8090/" && break
