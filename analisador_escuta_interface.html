@@ -1252,15 +1252,33 @@ $("#btnIniciar").onclick = async () => {
   const mn = monNome();
   if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor ativo em ${mn}, mas a escuta será em "${$("#selIface").value}" (sem quadros 802.11).`, "var(--ambar)", 9000);
   try {
+    // ===== AÇÃO 1: Enviar solicitação de início =====
+    toast(`⏳ Iniciando escuta...`, "var(--ciano)", 5000);
+
     const d = await post("/api/iniciar", {
       interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
       snaplen: +$("#inpSnap").value || 65535, limite: +$("#inpLimite").value || 0,
       duracao: +$("#inpDur").value || 0, incluir_proprio: $("#chkProprio").checked, ...opcoesCanal($("#selIface").value),
     });
+
+    // ===== WAIT 1-2s: Deixa a escuta começar =====
+    await new Promise(resolve => setTimeout(resolve, 1500));
+
+    // ===== AÇÃO 2: Atualizar status (escuta está rodando) =====
+    toast(`✅ Escuta ativa! Coletando pacotes...`, "var(--verde)", 4000);
     limparLocal(); S.lf = null; atualizarStatus(d.status);
-    toast(`Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`);
+
+    // ===== WAIT 1-2s: Aguarda coleta inicial =====
+    await new Promise(resolve => setTimeout(resolve, 1200));
+
+    // ===== AÇÃO 3: Mostrar status final e reconectar =====
+    toast(`📊 Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`, "var(--verde)", 5000);
     reconectar(); atualizarModo();
-  } catch (e) { toast(e.message, "var(--vermelho)", 9000); $("#btnIniciar").disabled = false; }
+
+  } catch (e) {
+    toast(e.message, "var(--vermelho)", 9000);
+    $("#btnIniciar").disabled = false;
+  }
 };
 let AUTO_IFACE = null;
 $("#btnAuto").onclick = async () => {
@@ -1289,12 +1307,32 @@ $("#btnAutoParar").onclick = async () => {
 $("#btnParar").onclick = async () => {
   $("#btnParar").disabled = true;
   try {
-    const d = await post("/api/parar"); atualizarStatus(d.status);
+    // ===== AÇÃO 1: Enviar solicitação de parada =====
+    toast(`⏳ Parando escuta...`, "var(--ambar)", 4000);
+
+    // ===== WAIT 1s: Deixa o servidor processar =====
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    // ===== AÇÃO 2: Executar parada =====
+    const d = await post("/api/parar");
+    atualizarStatus(d.status);
     limparLocal();
-    toast(`Escuta parada: ${fmtN(d.status.pacotes)} pacotes. Leitura final gravada em ${d.status.pasta}`, "var(--verde)", 8000);
-    carregarSessoes(); S.lf = null; if (S.aba === "leitura") carregarLeitura();
+
+    // ===== WAIT 1s: Aguarda gravação de arquivos =====
+    await new Promise(resolve => setTimeout(resolve, 1200));
+
+    // ===== AÇÃO 3: Mostrar resultado final =====
+    toast(`✅ Escuta parada: ${fmtN(d.status.pacotes)} pacotes gravados!`, "var(--verde)", 5000);
+    carregarSessoes(); S.lf = null;
+
+    // ===== WAIT: Se for aba de leitura, carrega resultado =====
+    await new Promise(resolve => setTimeout(resolve, 500));
+    if (S.aba === "leitura") carregarLeitura();
   }
-  catch (e) { toast(e.message, "var(--vermelho)"); }
+  catch (e) {
+    toast(e.message, "var(--vermelho)", 7000);
+    $("#btnParar").disabled = false;
+  }
 };
 $("#btnAbrir").onclick = async () => {
   const s = $("#selSessao").value; if (!s) return toast("Escolha uma sessão", "var(--ambar)");
@@ -2499,25 +2537,104 @@ function criarModalAssistente() {
   modal.id = 'modalAssistente';
   modal.style.cssText = `
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0,0,0,0.6);
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: auto;
+    min-width: 500px;
+    background: var(--panel);
+    border: 2px solid var(--verde);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    display: none;
+    flex-direction: column;
     z-index: 10000;
+    pointer-events: auto;
   `;
 
-  modal.innerHTML = `
-    <div style="background: var(--panel); border: 2px solid var(--verde); border-radius: 12px; padding: 32px; max-width: 500px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,0.3);">
-      <h2 class="modal-titulo" style="color: var(--verde); font-size: 24px; margin: 0 0 16px;">TITULO</h2>
-      <p class="modal-recomendacao" style="font-size: 18px; font-weight: bold; color: var(--txt); margin: 12px 0;">Recomendado: X</p>
-      <p class="modal-descricao" style="color: var(--dim); font-size: 14px; margin: 16px 0 32px;">Descrição</p>
-      <button class="modal-botao-ok btn verde" style="padding: 12px 32px; font-size: 16px;">OK</button>
-    </div>
+  const header = document.createElement('div');
+  header.style.cssText = `
+    background: var(--panel2);
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    cursor: move;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-radius: 10px 10px 0 0;
   `;
+  header.className = 'modal-header';
+
+  const titulo = document.createElement('h2');
+  titulo.className = 'modal-titulo';
+  titulo.style.cssText = `color: var(--verde); font-size: 20px; margin: 0;`;
+  titulo.textContent = 'TITULO';
+  header.appendChild(titulo);
+
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '✕';
+  closeBtn.style.cssText = `
+    background: none;
+    border: none;
+    color: var(--dim);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 0;
+  `;
+  closeBtn.onclick = () => { modal.style.display = 'none'; };
+  header.appendChild(closeBtn);
+
+  const content = document.createElement('div');
+  content.style.cssText = `padding: 32px;`;
+
+  const recomendacao = document.createElement('p');
+  recomendacao.className = 'modal-recomendacao';
+  recomendacao.style.cssText = `font-size: 18px; font-weight: bold; color: var(--txt); margin: 12px 0;`;
+  content.appendChild(recomendacao);
+
+  const descricao = document.createElement('p');
+  descricao.className = 'modal-descricao';
+  descricao.style.cssText = `color: var(--dim); font-size: 14px; margin: 16px 0 32px;`;
+  content.appendChild(descricao);
+
+  const botao = document.createElement('button');
+  botao.className = 'modal-botao-ok btn verde';
+  botao.style.cssText = `padding: 12px 32px; font-size: 16px;`;
+  botao.textContent = 'OK';
+  content.appendChild(botao);
+
+  modal.appendChild(header);
+  modal.appendChild(content);
+
+  // ===== DRAG AND DROP =====
+  let isDragging = false;
+  let dragOffsetX = 0;
+  let dragOffsetY = 0;
+
+  header.addEventListener('mousedown', (e) => {
+    if (e.target === closeBtn || e.target.closest('button')) return;
+    isDragging = true;
+    const rect = modal.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    header.style.cursor = 'grabbing';
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!isDragging) return;
+    const x = e.clientX - dragOffsetX;
+    const y = e.clientY - dragOffsetY;
+    modal.style.top = y + 'px';
+    modal.style.left = x + 'px';
+    modal.style.transform = 'none';
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (isDragging) {
+      isDragging = false;
+      header.style.cursor = 'move';
+    }
+  });
 
   document.body.appendChild(modal);
   return modal;
@@ -2544,12 +2661,25 @@ document.getElementById('mdMon')?.addEventListener('click', (e) => {
   }
 });
 
-// CSS para animação
+// CSS para animação e modal móvel
 const style = document.createElement('style');
 style.textContent = `
   @keyframes slideIn {
     from { opacity: 0; transform: translateY(-30px); }
     to { opacity: 1; transform: translateY(0); }
+  }
+
+  #modalAssistente {
+    animation: slideIn 0.3s ease-out;
+  }
+
+  #modalAssistente .modal-header {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #modalAssistente .modal-header:hover {
+    background: var(--line);
   }
 `;
 document.head.appendChild(style);
