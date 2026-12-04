@@ -867,6 +867,18 @@ table.dados.lf td{max-width:420px}
         <button class="btn verde" onclick="quebraWPA()">▶ Quebrar Senha</button>
         <button class="btn vermelho" onclick="pararQuebra()">■ PARAR</button>
       </div><div id="statusQuebra" style="color:var(--verde); margin-top:10px;"></div></div></div>
+
+      <div class="painel"><div class="tit">⚡ Sequência Completa WPA2 (GPU Acelerado)</div><div class="corpo"><div class="controle">
+        <div style="background:rgba(255,152,0,.1); padding:12px; margin-bottom:15px; border-radius:4px; border-left:3px solid #ff9800;">
+          <b style="color:#ff9800;">🚀 Ataque Automatizado</b><br>
+          Executa sequência completa: Deauth → Captura Handshake → Quebra com GPU (Hashcat)
+        </div>
+        <div class="grupo cresce"><label>BSSID (MAC do WiFi)</label><input type="text" id="bssidSeq" class="inp" placeholder="ex: AA:BB:CC:DD:EE:FF"></div>
+        <div class="grupo cresce"><label>Canal (1-14)</label><input type="text" id="canalSeq" class="inp" placeholder="ex: 6" value="6"></div>
+        <div class="grupo cresce"><label>Wordlist</label><input type="text" id="wordlistSeq" class="inp" placeholder="/usr/share/wordlists/rockyou.txt" value="/usr/share/wordlists/rockyou.txt"></div>
+        <button class="btn roxo" onclick="executarSequenciaWPA2()" style="font-weight:bold;">⚡ INICIAR SEQUÊNCIA</button>
+      </div><div id="statusSequencia" style="color:var(--verde); margin-top:10px;"></div></div></div>
+
       <div id="statusAtaques" style="color:var(--verde);"></div></div></div>
     </section>
 
@@ -3590,6 +3602,44 @@ function acompanharQuebra(token, status) {
                 }
             });
     }, 2000);
+}
+
+function pararQuebra() {
+    clearInterval(window._quebraPoll);
+    document.getElementById('statusQuebra').textContent = '⏸️ Quebra parada pelo usuário';
+}
+
+function executarSequenciaWPA2() {
+    const bssid = document.getElementById('bssidSeq').value.trim().toUpperCase();
+    const canal = document.getElementById('canalSeq').value.trim() || '6';
+    const wordlist = document.getElementById('wordlistSeq').value.trim() || '/usr/share/wordlists/rockyou.txt';
+    const status = document.getElementById('statusSequencia');
+
+    if (!bssid || !/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+        alert('BSSID inválido (formato: AA:BB:CC:DD:EE:FF)');
+        return;
+    }
+
+    const token = sessionStorage.getItem('token');
+    status.textContent = '🚀 Iniciando sequência WPA2 com GPU...\n📋 Etapas:\n1. Injeção de Deauth\n2. Captura de Handshake\n3. Quebra com Hashcat (GPU)';
+
+    fetch('/api/executar_sequencia_wpa2', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token},
+        body: JSON.stringify({bssid: bssid, canal: canal, wordlist: wordlist})
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (!d.ok) {
+            status.textContent = '❌ Erro: ' + (d.erro || 'Erro desconhecido');
+            return;
+        }
+        status.textContent = '✅ ' + d.mensagem + '\n\n📊 Consulte os logs do servidor para mais detalhes...';
+        setTimeout(() => {
+            status.textContent = '⏳ Verificando progresso nos logs...';
+        }, 3000);
+    })
+    .catch(e => status.textContent = '❌ Erro de conexão: ' + e.message);
 }
 </script>
 <script>
