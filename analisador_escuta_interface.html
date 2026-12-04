@@ -2766,6 +2766,7 @@ function injetarPacote() {
     // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que campos essenciais estejam preenchidos
     let tipo = document.getElementById('tipoInjecao').value.trim();
     let bssid = document.getElementById('bssidInjecao').value.trim();
+    let canal = document.getElementById('canalEvilTwin').value.trim() || '6';
 
     // Se BSSID está vazio, tenta carregar da config salva
     if (!bssid) {
@@ -2802,14 +2803,15 @@ function injetarPacote() {
         return;
     }
 
-    console.log('📡 INJETANDO:', {tipo, bssid});
-    enviarAPI('/api/injetar_pacote', { tipo, bssid });
+    console.log('📡 INJETANDO:', {tipo, bssid, canal});
+    enviarAPI('/api/injetar_pacote', { tipo, bssid, canal });
 }
 
 function enviarDisassoc() {
     // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID esteja preenchido
     let bssid = document.getElementById('bssidDisassoc').value.trim();
     let mac = document.getElementById('macEstacao').value.trim();
+    let canal = document.getElementById('canalEvilTwin').value.trim() || '6';
 
     // Se BSSID está vazio, tenta carregar da config salva
     if (!bssid) {
@@ -2837,8 +2839,8 @@ function enviarDisassoc() {
         return;
     }
 
-    console.log('📡 ENVIANDO DISASSOC:', {bssid, mac});
-    enviarAPI('/api/enviar_disassoc', { bssid, mac });
+    console.log('📡 ENVIANDO DISASSOC:', {bssid, mac, canal});
+    enviarAPI('/api/enviar_disassoc', { bssid, mac, canal });
 }
 function pararEvilTwin() {
     const divStatus = document.getElementById('statusExecucaoTodo');
