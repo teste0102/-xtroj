@@ -2715,12 +2715,32 @@ function validarMAC(mac) {
 }
 
 function injetarPacote() {
-    const tipo = document.getElementById('tipoInjecao').value.trim();
-    const bssid = document.getElementById('bssidInjecao').value.trim();
+    // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que campos essenciais estejam preenchidos
+    let tipo = document.getElementById('tipoInjecao').value.trim();
+    let bssid = document.getElementById('bssidInjecao').value.trim();
+
+    // Se BSSID está vazio, tenta carregar da config salva
+    if (!bssid) {
+        const configSalva = carregarConfigSalvasEvilTwin();
+        if (validarConfigEvilTwin(configSalva)) {
+            bssid = configSalva.bssid;
+            document.getElementById('bssidInjecao').value = bssid;
+        } else if (M.redes && M.redes.length > 0) {
+            bssid = M.redes[0].bssid;
+            document.getElementById('bssidInjecao').value = bssid;
+        }
+    }
+
+    // Se TIPO está vazio, usa probe como padrão
+    if (!tipo) {
+        tipo = 'probe';
+        document.getElementById('tipoInjecao').value = tipo;
+    }
+
     const erros = [];
 
     if (!bssid) {
-        alert('❌ INJETAR: falta BSSID do AP');
+        alert('❌ INJETAR: falta BSSID do AP (inicie escuta em modo monitor e clique "⚡ Evil Twin" em uma rede)');
         return;
     }
     if (!tipo) {
@@ -2734,16 +2754,31 @@ function injetarPacote() {
         return;
     }
 
+    console.log('📡 INJETANDO:', {tipo, bssid});
     enviarAPI('/api/injetar_pacote', { tipo, bssid });
 }
 
 function enviarDisassoc() {
-    const bssid = document.getElementById('bssidDisassoc').value.trim();
-    const mac = document.getElementById('macEstacao').value.trim();
+    // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID esteja preenchido
+    let bssid = document.getElementById('bssidDisassoc').value.trim();
+    let mac = document.getElementById('macEstacao').value.trim();
+
+    // Se BSSID está vazio, tenta carregar da config salva
+    if (!bssid) {
+        const configSalva = carregarConfigSalvasEvilTwin();
+        if (validarConfigEvilTwin(configSalva)) {
+            bssid = configSalva.bssid;
+            document.getElementById('bssidDisassoc').value = bssid;
+        } else if (M.redes && M.redes.length > 0) {
+            bssid = M.redes[0].bssid;
+            document.getElementById('bssidDisassoc').value = bssid;
+        }
+    }
+
     const erros = [];
 
     if (!bssid) {
-        alert('❌ DISASSOC: falta BSSID do AP');
+        alert('❌ DISASSOC: falta BSSID do AP (inicie escuta em modo monitor e clique "⚡ Evil Twin" em uma rede)');
         return;
     }
     if (bssid && !validarBSSID(bssid)) erros.push('❌ DISASSOC: BSSID inválido (use XX:XX:XX:XX:XX:XX)');
@@ -2754,6 +2789,7 @@ function enviarDisassoc() {
         return;
     }
 
+    console.log('📡 ENVIANDO DISASSOC:', {bssid, mac});
     enviarAPI('/api/enviar_disassoc', { bssid, mac });
 }
 function pararEvilTwin() {
@@ -3042,6 +3078,30 @@ function executarEvilTwinAutomatico(ssid, bssid, canal) {
 
 async function executarTudo() {
     const divStatus = document.getElementById('statusExecucaoTodo');
+
+    // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID e TIPO estão preenchidos
+    const configSalva = carregarConfigSalvasEvilTwin();
+    const isValidaSalva = validarConfigEvilTwin(configSalva);
+
+    if (isValidaSalva) {
+        // Usar config salva válida
+        document.getElementById('bssidEvilTwin').value = configSalva.bssid;
+        document.getElementById('ssidEvilTwin').value = configSalva.ssid;
+        document.getElementById('bssidInjecao').value = configSalva.bssid;
+        document.getElementById('tipoInjecao').value = configSalva.tipoInjecao || 'probe';
+        document.getElementById('bssidDisassoc').value = configSalva.bssid;
+        document.getElementById('macEstacao').value = configSalva.macEstacao || '';
+    } else if (M.redes && M.redes.length > 0) {
+        // Se não houver config salva, usar primeira rede detectada
+        const primeiraRede = M.redes[0];
+        document.getElementById('bssidEvilTwin').value = primeiraRede.bssid;
+        document.getElementById('ssidEvilTwin').value = primeiraRede.ssid || '(oculta)';
+        document.getElementById('bssidInjecao').value = primeiraRede.bssid;
+        document.getElementById('tipoInjecao').value = 'probe';
+        document.getElementById('bssidDisassoc').value = primeiraRede.bssid;
+        document.getElementById('macEstacao').value = '';
+    }
+
     const validacao = validarCamposAtaques();
 
     if (!validacao.valido) {
@@ -3083,77 +3143,56 @@ async function executarTudo() {
     try {
         // 0️⃣ ATIVAR MODO MONITOR
         divStatus.innerHTML = '<b>⚡ EXECUTANDO TUDO:</b><br>0️⃣ Ativando MODO MONITOR...';
-        const resMonitor = await fetch(`/api/ativar_monitor?token=${encodeURIComponent(token)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' }
-        }).then(r => r.json());
-
-        if (!resMonitor.ok) {
-            divStatus.innerHTML += `<br>⚠️ MONITOR: ${resMonitor.erro || 'já pode estar ativo'}`;
-        } else {
+        try {
+            const resMonitor = await api('/api/ativar_monitor', { method: 'POST' });
             divStatus.innerHTML += `<br>✅ ${resMonitor.mensagem}`;
             // Extrair interface monitor da resposta
             const match = resMonitor.mensagem?.match(/phy\dmon|wlan\dmon|wlo\dmon|wlp\dmon/);
             if (match) monitorIface = match[0];
+        } catch (e) {
+            divStatus.innerHTML += `<br>⚠️ MONITOR: ${e.message || 'já pode estar ativo'}`;
         }
 
         await new Promise(r => setTimeout(r, 2000));
 
         // 1️⃣ EVIL TWIN
         divStatus.innerHTML += '<br><br>1️⃣ Criando Evil Twin...';
-        const resEvil = await fetch(`/api/criar_evil_twin?token=${encodeURIComponent(token)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bssid: campos.evil.bssid, ssid: campos.evil.ssid })
-        }).then(r => r.json());
-
-        if (!resEvil.ok) {
-            divStatus.innerHTML += `<br>❌ Evil Twin falhou: ${resEvil.erro?.split('\n')[0] || 'erro desconhecido'}`;
+        try {
+            const resEvil = await api('/api/criar_evil_twin', { method: 'POST', body: JSON.stringify({ bssid: campos.evil.bssid, ssid: campos.evil.ssid }) });
+            divStatus.innerHTML += '<br>✅ Evil Twin criado com sucesso!';
+        } catch (e) {
+            divStatus.innerHTML += `<br>❌ Evil Twin falhou: ${e.message?.split('\n')[0] || 'erro desconhecido'}`;
             return;
         }
-        divStatus.innerHTML += '<br>✅ Evil Twin criado com sucesso!';
 
         // 2️⃣ INJETAR
         await new Promise(r => setTimeout(r, 1500));
         divStatus.innerHTML += '<br><br>2️⃣ Injetando pacotes...';
-        const resInjetar = await fetch(`/api/injetar_pacote?token=${encodeURIComponent(token)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bssid: campos.injetar.bssid, tipo: campos.injetar.tipo, iface_monitor: monitorIface, canal: canal })
-        }).then(r => r.json());
-
-        if (!resInjetar.ok) {
-            divStatus.innerHTML += `<br>❌ Injeção falhou: ${resInjetar.erro?.split('\n')[0] || 'erro desconhecido'}`;
-        } else {
+        try {
+            const resInjetar = await api('/api/injetar_pacote', { method: 'POST', body: JSON.stringify({ bssid: campos.injetar.bssid, tipo: campos.injetar.tipo, iface_monitor: monitorIface, canal: canal }) });
             divStatus.innerHTML += '<br>✅ Pacotes injetados com sucesso!';
+        } catch (e) {
+            divStatus.innerHTML += `<br>❌ Injeção falhou: ${e.message?.split('\n')[0] || 'erro desconhecido'}`;
         }
 
         // 3️⃣ DISASSOC
         await new Promise(r => setTimeout(r, 1500));
         divStatus.innerHTML += '<br><br>3️⃣ Enviando desassociação...';
-        const resDisassoc = await fetch(`/api/enviar_disassoc?token=${encodeURIComponent(token)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ bssid: campos.disassoc.bssid, mac: campos.disassoc.mac, iface_monitor: monitorIface, canal: canal })
-        }).then(r => r.json());
-
-        if (!resDisassoc.ok) {
-            divStatus.innerHTML += `<br>❌ Desassoc falhou: ${resDisassoc.erro?.split('\n')[0] || 'erro desconhecido'}`;
-        } else {
+        try {
+            const resDisassoc = await api('/api/enviar_disassoc', { method: 'POST', body: JSON.stringify({ bssid: campos.disassoc.bssid, mac: campos.disassoc.mac, iface_monitor: monitorIface, canal: canal }) });
             divStatus.innerHTML += '<br>✅ Desassociação enviada com sucesso!';
+        } catch (e) {
+            divStatus.innerHTML += `<br>❌ Desassoc falhou: ${e.message?.split('\n')[0] || 'erro desconhecido'}`;
         }
 
         // 4️⃣ DESATIVAR MONITOR
         await new Promise(r => setTimeout(r, 1500));
         divStatus.innerHTML += '<br><br>4️⃣ Voltando ao modo NORMAL...';
-        const resDesmonitor = await fetch(`/api/desativar_monitor?token=${encodeURIComponent(token)}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ interface: 'wlan0mon' })
-        }).then(r => r.json());
-
-        if (resDesmonitor.ok) {
+        try {
+            const resDesmonitor = await api('/api/desativar_monitor', { method: 'POST', body: JSON.stringify({ interface: 'wlan0mon' }) });
             divStatus.innerHTML += `<br>✅ ${resDesmonitor.mensagem}`;
+        } catch (e) {
+            divStatus.innerHTML += `<br>⚠️ Desmonitor: ${e.message}`;
         }
 
         // CONCLUSÃO
