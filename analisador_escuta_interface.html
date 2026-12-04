@@ -398,6 +398,7 @@ table.dados.lf td{max-width:420px}
           </span>
           <button class="btn peq verde" id="mdMon" title="Coloca a placa em modo monitor para ESCUTAR (pede confirmação: a internet desta placa cai)">Ligar MODO MONITOR</button>
           <button class="btn peq" id="mdNor" title="Devolve a placa ao modo normal (managed) e reativa o NetworkManager">Voltar ao MODO NORMAL</button>
+          <button class="btn peq verde" id="mdMonVolt" title="Volta a placa para modo monitor (pede confirmação: a internet desta placa cai)">Voltar para o MODO MONITOR</button>
           <span class="canal-atual" id="mdCanalAtual" title="Canal lido do 'iw dev' (atualiza a cada 4 s)">Canal atual: —</span>
         </div>
         <div class="msg" id="mdStatus"></div>
@@ -1871,7 +1872,7 @@ $$("[data-exp]").forEach(b => b.onclick = async () => {
 /* ====================================================================
    MODO DE CAPTURA (monitor principal / normal)
    ==================================================================== */
-const M = {wl: [], conf: null, alvo: null, redes: []};
+const M = {wl: [], conf: null, alvo: null, redes: [], modoSel: "normal"};
 let pausarAtualizacaoRedes = false;
 const modoAtual = () => M.wl.some(i => i.tipo === "monitor") ? "monitor" : "normal";
 function mostrarInfo(aba) {
@@ -1899,6 +1900,13 @@ function desenhaModo() {
   if (!M.wl.length) { msgModo("Nenhuma placa Wi-Fi encontrada (requer 'iw': sudo apt install iw). O MODO NORMAL continua disponível: siga para o passo 2."); if (!S.modoOk) marcarModoOk(); }
   else if (mon && !S.modoOk) marcarModoOk();
   rotularIfaces(); desenhaCanais();
+}
+function atualizaModoVisu() {
+  const isMon = M.modoSel === "monitor";
+  $("#mcMon").classList.toggle("ativo", isMon);
+  $("#mcNor").classList.toggle("ativo", !isMon);
+  $("#mcMonEst").textContent = isMon ? "● ATIVO" : "";
+  $("#mcNorEst").textContent = isMon ? "" : "● ATIVO";
 }
 async function atualizarModo() {
   if (!S.token) return;
@@ -1952,11 +1960,7 @@ $("#mdMon").onclick = async () => {
   const nome = $("#mdIface").value, cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "", b = $("#mdMon");
   if (!nome) return msgModo("Nenhuma placa Wi-Fi disponível.", "err");
   const ja = M.wl.find(i => i.tipo === "monitor" && (i.nome === nome || i.nome === nome + "mon"));
-  if (!ja && !M.conf) {
-    b.textContent = "CLIQUE DE NOVO PARA CONFIRMAR — a internet desta placa vai cair";
-    M.conf = setTimeout(() => { M.conf = null; b.textContent = "Ligar MODO MONITOR"; }, 6000); return;
-  }
-  clearTimeout(M.conf); M.conf = null; b.textContent = ja ? "Aplicando…" : "Criando interface monitor…";
+  b.textContent = ja ? "Aplicando…" : "Criando interface monitor…";
   const ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
     `MODO MONITOR ligado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
   b.textContent = "Ligar MODO MONITOR";
@@ -1969,15 +1973,30 @@ $("#mdNor").onclick = async () => {
   $("#mdNor").textContent = "Voltar ao MODO NORMAL";
   if (ok) { marcarModoOk(); if (/^wlan host /.test($("#inpBpf").value)) $("#inpBpf").value = ""; }
 };
+$("#mdMonVolt").onclick = async () => {
+  const nome = $("#mdIface").value, cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "", b = $("#mdMonVolt");
+  if (!nome) return msgModo("Nenhuma placa Wi-Fi disponível.", "err");
+  const ja = M.wl.find(i => i.tipo === "monitor" && (i.nome === nome || i.nome === nome + "mon"));
+  b.textContent = ja ? "Aplicando…" : "Criando interface monitor…";
+  const ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
+    `MODO MONITOR ligado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
+  b.textContent = "Voltar para o MODO MONITOR";
+  if (ok) { marcarModoOk(); if (M.alvo) $("#inpBpf").value = "wlan host " + M.alvo.bssid; }
+};
 $("#mcMon").onclick = () => {
   const mon = M.wl.find(i => i.tipo === "monitor");
-  if (mon) { $("#selIface").value = mon.nome; atualizaDescIface(); desenhaCards(); marcarModoOk(); return msgModo(`MODO MONITOR já ativo em ${mon.nome}. Próximo: ▶ INICIAR ESCUTA.`, "ok"); }
+  if (mon) { $("#selIface").value = mon.nome; atualizaDescIface(); desenhaCards(); marcarModoOk(); desenhaModo(); return msgModo(`MODO MONITOR já ativo em ${mon.nome}. Próximo: ▶ INICIAR ESCUTA.`, "ok"); }
   if (!M.wl.length) return msgModo("Sem placa Wi-Fi compatível: o modo monitor não está disponível neste computador. Use o MODO NORMAL.", "err");
+  M.modoSel = "monitor";
+  atualizaModoVisu();
   $("#mdMon").focus(); $("#mdMon").classList.add("passo-atual");
-  msgModo('Para ligar o monitor: escolha a placa, (opcional) o canal e clique "Ligar MODO MONITOR" duas vezes (confirmação).');
+  msgModo('Para ligar o monitor: escolha a placa, (opcional) o canal e clique "Ligar MODO MONITOR".');
+  setTimeout(() => scrollParaRedes(), 300);
 };
 $("#mcNor").onclick = () => {
   if (modoAtual() === "monitor") return msgModo('Há placa em MODO MONITOR. Clique "Voltar ao MODO NORMAL" para restaurar a conexão, ou escolha outra interface no passo 2.');
+  M.modoSel = "normal";
+  atualizaModoVisu();
   marcarModoOk(); msgModo("MODO NORMAL selecionado. Próximo: escolha a interface (passo 2) e clique ▶ INICIAR ESCUTA (passo 4).", "ok");
 };
 
@@ -2799,6 +2818,7 @@ function usarNoEvilTwin(ssid, bssid, canal) {
   document.getElementById('canalEvilTwin').value = canalFinal;
   document.getElementById('canalEvilTwin').disabled = false;
 
+  setTimeout(() => scrollParaCanal(), 150);
   mostrarModalEvilTwin(ssidFinal, bssidFinal, canalFinal, !!configSalva.ssid);
 }
 
@@ -2839,6 +2859,8 @@ function executarEvilTwinAutomatico(ssid, bssid, canal) {
 
   document.querySelector('.aba[data-tab="ataques"]').click();
   adicionarLog(`⚡ Evil Twin: ${ssid} (${bssid}) canal ${canal} - HOP ativado`);
+
+  setTimeout(() => scrollParaEvilTwin(), 500);
 
   setTimeout(() => {
     const btn = document.getElementById('btnExecutarTudo');
@@ -3432,50 +3454,58 @@ function pararAnalise() {
     document.getElementById('resultadoAnalise').style.display = 'none';
     toast("Análise parada", "var(--ambar)");
 }
+
+/* ====================================================================
+   SEQUÊNCIA AUTOMÁTICA DO MODO MONITOR → EVIL TWIN
+   ==================================================================== */
+
+function scrollParaRedes() {
+  const mdRedes = document.getElementById('mdRedes');
+  if (mdRedes) {
+    setTimeout(() => {
+      mdRedes.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, 100);
+  }
+}
+
+function scrollParaCanal() {
+  const canalSection = Array.from(document.querySelectorAll('label')).find(l =>
+    l.textContent.includes('Modo de Canal')
+  );
+  if (canalSection) {
+    setTimeout(() => {
+      canalSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 150);
+  }
+}
+
+function scrollParaEvilTwin() {
+  const evilTwinSection = document.querySelector('[style*="border:2px solid #ffc107"]');
+  if (evilTwinSection) {
+    setTimeout(() => {
+      evilTwinSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 200);
+  }
+}
+
+// Listener para quando o modo de canal é alterado - com verificação segura
+(function() {
+  setTimeout(() => {
+    const modoCanais = document.querySelectorAll('input[name="modoCanal"]');
+    if (modoCanais && modoCanais.length > 0) {
+      modoCanais.forEach(radio => {
+        radio.addEventListener('change', (e) => {
+          if (e.target.checked) {
+            setTimeout(() => scrollParaEvilTwin(), 300);
+          }
+        });
+      });
+    }
+  }, 500);
+})();
 </script>
 </body>
 </html>
-
-<script>
-// Evil Twin
-document.getElementById("btnEvilTwin").addEventListener("click", function() {
-  const ssid = document.getElementById("inpEvilSSID").value;
-  const bssid = document.getElementById("inpEvilBSSID").value;
-  const canal = document.getElementById("inpEvilCanal").value;
-  
-  if (!ssid || !bssid || !canal) {
-    alert("Preencha todos os campos");
-    return;
-  }
-  
-  fetch("/api/criar_evil_twin", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({ssid, bssid, canal})
-  }).then(r => r.json()).then(d => {
-    alert("✅ " + d.mensagem);
-  }).catch(e => alert("❌ Erro: " + e));
-});
-
-// Packet Injection
-document.getElementById("btnInjetar").addEventListener("click", function() {
-  const tipo = document.getElementById("selTipoInjecao").value;
-  const bssid = document.getElementById("inpInjBSSID").value;
-  
-  if (!bssid) {
-    alert("Preencha BSSID");
-    return;
-  }
-  
-  fetch("/api/injetar_pacote", {
-    method: "POST",
-    headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({tipo, bssid})
-  }).then(r => r.json()).then(d => {
-    alert("✅ " + d.mensagem);
-  }).catch(e => alert("❌ Erro: " + e));
-});
-</script>
 
 <!-- Removendo script fora do lugar -->
                                                                                                           
