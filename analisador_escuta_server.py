@@ -4306,8 +4306,9 @@ class Handler(BaseHTTPRequestHandler):
             if canal == "hop":
                 # 🔄 CHANNEL HOPPING - tentar todos os canais
                 import threading
+                priv = self._prefixo_priv()
                 proc = subprocess.Popen(
-                    ["aireplay-ng", "--deauth", "0", "-a", bssid, "-c", mac, iface_monitor],
+                    priv + ["aireplay-ng", "--deauth", "0", "-a", bssid, "-c", mac, iface_monitor],
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 )
 
@@ -4333,7 +4334,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Canal fixo
                 subprocess.run(["iwconfig", iface_monitor, "channel", canal], capture_output=True, timeout=5)
                 time.sleep(0.5)
-                cmd = ["aireplay-ng", "--deauth", "100", "-a", bssid, "-c", mac, iface_monitor]
+                priv = self._prefixo_priv()
+                cmd = priv + ["aireplay-ng", "--deauth", "100", "-a", bssid, "-c", mac, iface_monitor]
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
                 if proc.returncode != 0:
                     return self._erro(500, f"Erro ao enviar deauth ({proc.returncode}): {proc.stderr or proc.stdout}")
@@ -4400,8 +4402,9 @@ class Handler(BaseHTTPRequestHandler):
             if canal == "hop":
                 # 🔄 CHANNEL HOPPING - tentar todos os canais (1-13)
                 import threading
+                priv = self._prefixo_priv()
                 proc = subprocess.Popen(
-                    ["aireplay-ng", "--fakeauth", "0", "-a", bssid, "-h", source_mac, iface_monitor],
+                    priv + ["aireplay-ng", "--fakeauth", "0", "-a", bssid, "-h", source_mac, iface_monitor],
                     stdout=subprocess.PIPE, stderr=subprocess.PIPE
                 )
 
@@ -4427,7 +4430,8 @@ class Handler(BaseHTTPRequestHandler):
                 # Canal fixo
                 subprocess.run(["iwconfig", iface_monitor, "channel", canal], capture_output=True, timeout=5)
                 time.sleep(0.5)
-                cmd = ["aireplay-ng", "--fakeauth", "30", "-a", bssid, "-h", source_mac, iface_monitor]
+                priv = self._prefixo_priv()
+                cmd = priv + ["aireplay-ng", "--fakeauth", "30", "-a", bssid, "-h", source_mac, iface_monitor]
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
                 if proc.returncode != 0:
                     return self._erro(500, f"Erro ao injetar ({proc.returncode}): {proc.stderr or proc.stdout}")
