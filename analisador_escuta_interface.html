@@ -868,10 +868,10 @@ table.dados.lf td{max-width:420px}
         <button class="btn vermelho" onclick="pararQuebra()">■ PARAR</button>
       </div><div id="statusQuebra" style="color:var(--verde); margin-top:10px;"></div></div></div>
 
-      <div class="painel"><div class="tit">⚡ Sequência Completa WPA2 (GPU Acelerado)</div><div class="corpo"><div class="controle">
+      <div class="painel"><div class="tit">⚡ Sequência Completa WPA2 (Hashcat OpenCL)</div><div class="corpo"><div class="controle">
         <div style="background:rgba(255,152,0,.1); padding:12px; margin-bottom:15px; border-radius:4px; border-left:3px solid #ff9800;">
-          <b style="color:#ff9800;">🚀 Ataque Automatizado</b><br>
-          Executa sequência completa: Deauth → Captura Handshake → Quebra com GPU (Hashcat)
+          <b style="color:#ff9800;">🚀 Ataque Automatizado com Hashcat</b><br>
+          Executa sequência completa: Deauth → Captura Handshake → Quebra com Hashcat modo 22000 (OpenCL otimizado)
         </div>
         <div class="grupo cresce"><label>BSSID (MAC do WiFi)</label><input type="text" id="bssidSeq" class="inp" placeholder="ex: AA:BB:CC:DD:EE:FF"></div>
         <div class="grupo cresce"><label>Canal (1-14)</label><input type="text" id="canalSeq" class="inp" placeholder="ex: 6" value="6"></div>
@@ -3621,7 +3621,7 @@ function executarSequenciaWPA2() {
     }
 
     const token = sessionStorage.getItem('token');
-    status.textContent = '🚀 Iniciando sequência WPA2 com GPU...\n📋 Etapas:\n1. Injeção de Deauth\n2. Captura de Handshake\n3. Quebra com Hashcat (GPU)';
+    status.textContent = '🚀 Iniciando sequência WPA2 com Hashcat...\n📋 Etapas:\n1. Injeção de Deauth (50 pacotes)\n2. Captura de Handshake (30s)\n3. Quebra com Hashcat modo 22000 (OpenCL otimizado)';
 
     fetch('/api/executar_sequencia_wpa2', {
         method: 'POST',
