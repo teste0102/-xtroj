@@ -4188,8 +4188,8 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(1)
 
             # 🔧 DESABILITAR GERENCIAMENTO DE REDE (crítico para AP funcionar!)
-            subprocess.run(["nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5, stderr=subprocess.DEVNULL)
-            subprocess.run(["sudo", "-n", "nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5, stderr=subprocess.DEVNULL)
+            subprocess.run(["nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5)
+            subprocess.run(["sudo", "-n", "nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5)
             time.sleep(1)
 
             # 🔧 Resetar interface completamente
@@ -4198,12 +4198,17 @@ class Handler(BaseHTTPRequestHandler):
             subprocess.run(["ip", "link", "set", "wlan0", "up"], capture_output=True, timeout=5)
             time.sleep(1)
 
-            # Criar interface virtual se necessário (para drivers que não suportam AP direto)
+            # Criar interface virtual SEMPRE (funciona sem root!)
             subprocess.run(["iw", "dev", "wlan0", "interface", "add", "wlan0_ap", "type", "ap"], capture_output=True, timeout=5)
+            time.sleep(1)
 
-            # Criar arquivo config em /tmp com nome fixo
+            # Trazer interface virtual UP
+            subprocess.run(["ip", "link", "set", "wlan0_ap", "up"], capture_output=True, timeout=5)
+            time.sleep(1)
+
+            # Criar arquivo config com interface VIRTUAL
             config_file = f"/tmp/hostapd_evil_{bssid.replace(':', '')}.conf"
-            config = f"interface=wlan0\ndriver=nl80211\nssid={ssid}\nhw_mode=g\nchannel=6\nwpa=2\nwpa_passphrase=temp1234\nwpa_key_mgmt=WPA-PSK\n"
+            config = f"interface=wlan0_ap\ndriver=nl80211\nssid={ssid}\nhw_mode=g\nchannel=6\nwpa=2\nwpa_passphrase=temp1234\nwpa_key_mgmt=WPA-PSK\n"
 
             # Escrever arquivo
             with open(config_file, 'w') as f:
