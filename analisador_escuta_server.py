@@ -4325,8 +4325,11 @@ class Handler(BaseHTTPRequestHandler):
 
                 try:
                     stdout, stderr = proc.communicate(timeout=30)
+                    self.app.log.debug(f"aireplay-ng deauth stdout: {stdout[:200]}", extra=L("ATAQUE"))
+                    self.app.log.debug(f"aireplay-ng deauth stderr: {stderr[:200]}", extra=L("ATAQUE"))
                     if proc.returncode != 0 and proc.returncode != -15:
-                        return self._erro(500, f"Erro no deauth: {stderr.decode()[:200]}")
+                        err_text = stderr.decode()[:200] or stdout.decode()[:200] or f"código {proc.returncode}"
+                        return self._erro(500, f"Erro no deauth: {err_text}")
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     return self._erro(500, "Timeout no deauth (hopping)")
@@ -4336,9 +4339,12 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(0.5)
                 priv = self._prefixo_priv()
                 cmd = priv + ["aireplay-ng", "--deauth", "100", "-a", bssid, "-c", mac, iface_monitor]
+                self.app.log.debug(f"Executando: {' '.join(cmd)}", extra=L("ATAQUE"))
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=20)
+                self.app.log.debug(f"aireplay-ng deauth stdout: {proc.stdout[:200]}", extra=L("ATAQUE"))
+                self.app.log.debug(f"aireplay-ng deauth stderr: {proc.stderr[:200]}", extra=L("ATAQUE"))
                 if proc.returncode != 0:
-                    return self._erro(500, f"Erro ao enviar deauth ({proc.returncode}): {proc.stderr or proc.stdout}")
+                    return self._erro(500, f"Erro ao enviar deauth ({proc.returncode}): {proc.stderr or proc.stdout or 'sem detalhes'}")
 
             self.app.log.info(f"Disassoc REAL: {bssid} -> {mac}, canal={canal}", extra=L("ATAQUE"))
             self._json({"ok": True, "mensagem": f"✅ Desassociação enviada para {mac} no AP {bssid} (100 pacotes deauth)"})
@@ -4421,8 +4427,11 @@ class Handler(BaseHTTPRequestHandler):
 
                 try:
                     stdout, stderr = proc.communicate(timeout=25)
+                    self.app.log.debug(f"aireplay-ng stdout: {stdout[:200]}", extra=L("ATAQUE"))
+                    self.app.log.debug(f"aireplay-ng stderr: {stderr[:200]}", extra=L("ATAQUE"))
                     if proc.returncode != 0 and proc.returncode != -15:  # -15 = SIGTERM
-                        return self._erro(500, f"Erro na injeção: {stderr.decode()[:200]}")
+                        err_text = stderr.decode()[:200] or stdout.decode()[:200] or f"código {proc.returncode}"
+                        return self._erro(500, f"Erro na injeção: {err_text}")
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     return self._erro(500, "Timeout na injeção (hopping)")
@@ -4432,9 +4441,12 @@ class Handler(BaseHTTPRequestHandler):
                 time.sleep(0.5)
                 priv = self._prefixo_priv()
                 cmd = priv + ["aireplay-ng", "--fakeauth", "30", "-a", bssid, "-h", source_mac, iface_monitor]
+                self.app.log.debug(f"Executando: {' '.join(cmd)}", extra=L("ATAQUE"))
                 proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+                self.app.log.debug(f"aireplay-ng stdout: {proc.stdout[:200]}", extra=L("ATAQUE"))
+                self.app.log.debug(f"aireplay-ng stderr: {proc.stderr[:200]}", extra=L("ATAQUE"))
                 if proc.returncode != 0:
-                    return self._erro(500, f"Erro ao injetar ({proc.returncode}): {proc.stderr or proc.stdout}")
+                    return self._erro(500, f"Erro ao injetar ({proc.returncode}): {proc.stderr or proc.stdout or 'sem detalhes'}")
 
             self.app.log.info(f"Injetar REAL: tipo={tipo}, bssid={bssid}, canal={canal}", extra=L("ATAQUE"))
             self._json({"ok": True, "mensagem": f"✅ Pacote {tipo.upper()} injetado em {bssid} com sucesso"})
