@@ -4187,6 +4187,11 @@ class Handler(BaseHTTPRequestHandler):
             subprocess.run(["airmon-ng", "stop", "wlan0mon"], capture_output=True, timeout=10)
             time.sleep(1)
 
+            # 🔧 DESABILITAR GERENCIAMENTO DE REDE (crítico para AP funcionar!)
+            subprocess.run(["nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5, stderr=subprocess.DEVNULL)
+            subprocess.run(["sudo", "-n", "nmcli", "dev", "set", "wlan0", "managed", "no"], capture_output=True, timeout=5, stderr=subprocess.DEVNULL)
+            time.sleep(1)
+
             # 🔧 Resetar interface completamente
             subprocess.run(["ip", "link", "set", "wlan0", "down"], capture_output=True, timeout=5)
             time.sleep(1)
