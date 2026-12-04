@@ -4329,7 +4329,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.app.log.debug(f"aireplay-ng deauth stderr: {stderr[:200]}", extra=L("ATAQUE"))
                     if proc.returncode != 0 and proc.returncode != -15:
                         err_text = stderr.decode()[:200] or stdout.decode()[:200] or f"código {proc.returncode}"
-                        return self._erro(500, f"Erro no deauth: {err_text}")
+                        if "permission" in err_text.lower() or "operation not permitted" in err_text.lower():
+                            hint = "\n\nSOLUÇÃO: Execute: sudo bash CONFIGURAR_PRIVILÉGIOS.sh"
+                        else:
+                            hint = ""
+                        return self._erro(500, f"Erro no deauth: {err_text}{hint}")
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     return self._erro(500, "Timeout no deauth (hopping)")
@@ -4344,7 +4348,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.app.log.debug(f"aireplay-ng deauth stdout: {proc.stdout[:200]}", extra=L("ATAQUE"))
                 self.app.log.debug(f"aireplay-ng deauth stderr: {proc.stderr[:200]}", extra=L("ATAQUE"))
                 if proc.returncode != 0:
-                    return self._erro(500, f"Erro ao enviar deauth ({proc.returncode}): {proc.stderr or proc.stdout or 'sem detalhes'}")
+                    err_text = proc.stderr or proc.stdout or 'sem detalhes'
+                    if "permission" in err_text.lower() or "operation not permitted" in err_text.lower():
+                        hint = "\n\nSOLUÇÃO: Execute: sudo bash CONFIGURAR_PRIVILÉGIOS.sh"
+                    else:
+                        hint = ""
+                    return self._erro(500, f"Erro ao enviar deauth ({proc.returncode}): {err_text}{hint}")
 
             self.app.log.info(f"Disassoc REAL: {bssid} -> {mac}, canal={canal}", extra=L("ATAQUE"))
             self._json({"ok": True, "mensagem": f"✅ Desassociação enviada para {mac} no AP {bssid} (100 pacotes deauth)"})
@@ -4431,7 +4440,11 @@ class Handler(BaseHTTPRequestHandler):
                     self.app.log.debug(f"aireplay-ng stderr: {stderr[:200]}", extra=L("ATAQUE"))
                     if proc.returncode != 0 and proc.returncode != -15:  # -15 = SIGTERM
                         err_text = stderr.decode()[:200] or stdout.decode()[:200] or f"código {proc.returncode}"
-                        return self._erro(500, f"Erro na injeção: {err_text}")
+                        if "permission" in err_text.lower() or "operation not permitted" in err_text.lower():
+                            hint = "\n\nSOLUÇÃO: Execute: sudo bash CONFIGURAR_PRIVILÉGIOS.sh"
+                        else:
+                            hint = ""
+                        return self._erro(500, f"Erro na injeção: {err_text}{hint}")
                 except subprocess.TimeoutExpired:
                     proc.kill()
                     return self._erro(500, "Timeout na injeção (hopping)")
@@ -4446,9 +4459,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.app.log.debug(f"aireplay-ng stdout: {proc.stdout[:200]}", extra=L("ATAQUE"))
                 self.app.log.debug(f"aireplay-ng stderr: {proc.stderr[:200]}", extra=L("ATAQUE"))
                 if proc.returncode != 0:
-                    return self._erro(500, f"Erro ao injetar ({proc.returncode}): {proc.stderr or proc.stdout or 'sem detalhes'}")
+                    err_text = proc.stderr or proc.stdout or 'sem detalhes'
+                    if "permission" in err_text.lower() or "operation not permitted" in err_text.lower():
+                        hint = "\n\nSOLUÇÃO: Execute: sudo bash CONFIGURAR_PRIVILÉGIOS.sh"
+                    else:
+                        hint = ""
+                    return self._erro(500, f"Erro ao injetar ({proc.returncode}): {err_text}{hint}")
 
-            self.app.log.info(f"Injetar REAL: tipo={tipo}, bssid={bssid}, canal={canal}", extra=L("ATAQUE"))
+            self.app.log.info(f"✅ Injetar REAL: tipo={tipo}, bssid={bssid}, canal={canal}", extra=L("ATAQUE"))
             self._json({"ok": True, "mensagem": f"✅ Pacote {tipo.upper()} injetado em {bssid} com sucesso"})
 
         except subprocess.TimeoutExpired:
