@@ -368,7 +368,7 @@ table.dados.lf td{max-width:420px}
     <span class="pill alvo hidden" id="pillAlvo" title="Alvo MAC ativo: tudo que não for destes MACs é descartado"></span>
     <span class="pill escuta" title="Este programa apenas escuta e decodifica: nenhum pacote é transmitido para a rede">SOMENTE ESCUTA · nada é transmitido</span>
     <div class="espaco"></div>
-    <span class="meta" id="metaRoot"></span>
+    <span class="meta" id="metaRoot" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;font-weight:bold;"></span>
     <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
     <div class="guia" id="guia" title="Guia de passos: mostra o próximo passo conforme o estado da escuta">
@@ -1167,7 +1167,19 @@ async function entrar() {
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     atualizarStatus(st);
     $("#hostInfo").textContent = `${st.hostname} · tcpdump: ${st.tcpdump ? "ok" : "NÃO ENCONTRADO"}`;
-    $("#metaRoot").textContent = st.root ? "root ✔" : "sem root (sudo -n)";
+    // Indicador de ROOT com cores
+    const rootSpan = $("#metaRoot");
+    if (st.root) {
+        rootSpan.style.backgroundColor = "rgba(43, 255, 136, 0.2)";
+        rootSpan.style.color = "#2bff88";
+        rootSpan.style.borderLeft = "3px solid #2bff88";
+        rootSpan.textContent = "● ROOT ON";
+    } else {
+        rootSpan.style.backgroundColor = "rgba(255, 77, 94, 0.2)";
+        rootSpan.style.color = "#ff4d5e";
+        rootSpan.style.borderLeft = "3px solid #ff4d5e";
+        rootSpan.textContent = "● ROOT OFF";
+    }
     await Promise.all([carregarInterfaces(), carregarSessoes()]);
     M.ultMon = null;
     await atualizarModo();
@@ -2358,6 +2370,29 @@ try { const a = localStorage.getItem("aba"); if (a && a !== "captura") $(`.aba[d
 setInterval(() => { if (S.status && S.stats) $("#stPps").textContent = `${fmtN(S.stats.pps_atual)} pkt/s`; }, 1000);
 setInterval(amostrarAtividade, 1500);
 let intervaloModo = setInterval(atualizarModo, 4000);  // Permite pausar durante troca de modo
+
+// 🔒 Verificar ROOT status a cada 1 minuto
+setInterval(async () => {
+  try {
+    const r = await api("/api/wifi_modo");
+    const rootSpan = $("#metaRoot");
+    const isRoot = r.privilégios === "root" || (r.info && r.info.root);
+
+    if (isRoot) {
+      rootSpan.style.backgroundColor = "rgba(43, 255, 136, 0.2)";
+      rootSpan.style.color = "#2bff88";
+      rootSpan.style.borderLeft = "3px solid #2bff88";
+      rootSpan.textContent = "● ROOT ON";
+      rootSpan.title = "Servidor rodando com privilégios de root ✔";
+    } else {
+      rootSpan.style.backgroundColor = "rgba(255, 77, 94, 0.2)";
+      rootSpan.style.color = "#ff4d5e";
+      rootSpan.style.borderLeft = "3px solid #ff4d5e";
+      rootSpan.textContent = "● ROOT OFF";
+      rootSpan.title = "Aviso: Servidor SEM privilégios de root!";
+    }
+  } catch {}
+}, 60000);  // Verifica a cada 1 minuto (60000ms)
 setInterval(() => {
   if (pausarAtualizacaoRedes) return;
   document.querySelectorAll('.sinal-tempo-real').forEach(el => {
