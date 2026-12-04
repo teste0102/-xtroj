@@ -4206,9 +4206,15 @@ class Handler(BaseHTTPRequestHandler):
 
             # ✅ MODO REAL - Executar hostapd (Mediatek MT7612U suporta 100%)
             cmd = ["hostapd", "-B", config_file]
+            self.app.log.debug(f"Executando: {' '.join(cmd)}", extra=L("ATAQUE"))
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=5)
+            self.app.log.debug(f"hostapd stdout: {proc.stdout[:200]}", extra=L("ATAQUE"))
+            self.app.log.debug(f"hostapd stderr: {proc.stderr[:200]}", extra=L("ATAQUE"))
+            self.app.log.debug(f"hostapd returncode: {proc.returncode}", extra=L("ATAQUE"))
+
             if proc.returncode != 0:
-                return self._erro(500, f"Erro ao iniciar AP: {proc.stderr}")
+                err_text = proc.stderr or proc.stdout or f"código {proc.returncode}"
+                return self._erro(500, f"Erro ao iniciar AP: {err_text[:200]}")
 
             # 🔧 REATIVAR monitor mode para injeção
             # Sem sudo - servidor já é root
