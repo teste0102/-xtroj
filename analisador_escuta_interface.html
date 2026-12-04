@@ -2927,29 +2927,68 @@ function carregarConfigSalvasEvilTwin() {
   return JSON.parse(localStorage.getItem('configEvilTwinSalva') || '{}');
 }
 
+function validarConfigEvilTwin(config) {
+  // Valida se a configuração salva é válida
+  if (!config.bssid || !config.ssid) return false;
+  if (!/^([0-9A-Fa-f]{2}:){5}([0-9A-Fa-f]{2})$/.test(config.bssid)) return false;
+  return true;
+}
+
 function salvarConfigEvilTwin() {
   const config = {
     ssid: document.getElementById('ssidEvilTwin')?.value,
     bssid: document.getElementById('bssidEvilTwin')?.value,
     canal: document.getElementById('canalEvilTwin')?.value,
-    modo: document.querySelector('input[name="modoCanal"]:checked')?.value
+    modo: document.querySelector('input[name="modoCanal"]:checked')?.value,
+    tipoInjecao: document.getElementById('tipoInjecao')?.value,
+    macEstacao: document.getElementById('macEstacao')?.value
   };
+
+  // Valida antes de salvar
+  if (!validarConfigEvilTwin(config)) {
+    console.warn('Config inválida, não salvando');
+    return;
+  }
+
   localStorage.setItem('configEvilTwinSalva', JSON.stringify(config));
 }
 
 function usarNoEvilTwin(ssid, bssid, canal) {
   const configSalva = carregarConfigSalvasEvilTwin();
-  const ssidFinal = configSalva.ssid || ssid;
-  const bssidFinal = configSalva.bssid || bssid;
-  const canalFinal = configSalva.canal || canal;
+  const isValidaSalva = validarConfigEvilTwin(configSalva);
 
+  // Se existe config válida salva, usa ela; senão usa dados da rede
+  const ssidFinal = isValidaSalva ? configSalva.ssid : ssid;
+  const bssidFinal = isValidaSalva ? configSalva.bssid : bssid;
+  const canalFinal = isValidaSalva ? configSalva.canal : canal;
+  const tipoFinal = isValidaSalva ? (configSalva.tipoInjecao || 'probe') : 'probe';
+  const macFinal = isValidaSalva ? (configSalva.macEstacao || '') : '';
+
+  // Preencher TODOS os campos - EVIL TWIN
   document.getElementById('ssidEvilTwin').value = ssidFinal;
   document.getElementById('bssidEvilTwin').value = bssidFinal;
   document.getElementById('canalEvilTwin').value = canalFinal;
   document.getElementById('canalEvilTwin').disabled = false;
 
-  setTimeout(() => scrollParaCanal(), 150);
-  mostrarModalEvilTwin(ssidFinal, bssidFinal, canalFinal, !!configSalva.ssid);
+  // Preencher TODOS os campos - INJEÇÃO
+  document.getElementById('bssidInjecao').value = bssidFinal;
+  document.getElementById('tipoInjecao').value = tipoFinal;
+
+  // Preencher TODOS os campos - DISASSOC
+  document.getElementById('bssidDisassoc').value = bssidFinal;
+  document.getElementById('macEstacao').value = macFinal;
+
+  // Auto-preencher modo de canal para "hop" (mais efetivo)
+  document.querySelector('input[name="modoCanal"][value="hop"]').checked = true;
+  document.getElementById('canalEvilTwin').disabled = false;
+  document.getElementById('canalEvilTwin').style.borderColor = 'transparent';
+
+  // Salvar a config atual
+  salvarConfigEvilTwin();
+
+  // Scroll para Evil Twin e mostrar modal
+  setTimeout(() => scrollParaEvilTwin(), 150);
+  mostrarModalEvilTwin(ssidFinal, bssidFinal, canalFinal, isValidaSalva);
 }
 
 function mostrarModalEvilTwin(ssid, bssid, canal, ehConfigSalva) {
