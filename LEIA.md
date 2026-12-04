@@ -1,8 +1,29 @@
 # 📖 LEIA - Guia Completo do Analisador WiFi
 
-**Última atualização:** 2026-12-03  
-**Status:** ✅ Pronto para produção  
+**Última atualização:** 2026-12-04  
+**Status:** ✅ Pronto para produção (v2 - Com automações completas)  
 **Servidor:** http://127.0.0.1:8090
+
+## 🆕 NOVIDADES (2026-12-04)
+
+✅ **Automação Completa do Evil Twin**
+- Carregamento automático de última config válida
+- Pré-preenchimento de TODOS os campos (SSID, BSSID, CANAL, TIPO)
+- Modal móvel e arrastável (permite interação com página)
+- Fluxo sequencial com delays entre ações
+- Scroll automático entre seções
+
+✅ **Correções Críticas**
+- Injeção de pacotes: Token no header Authorization (antes estava na URL)
+- Desassociação: Token no header Authorization (corrigido)
+- Pré-preenchimento automático evita erros "campo vazio"
+
+✅ **Melhorias de UX**
+- MODO MONITOR/NORMAL: Botões mutuamente exclusivos
+- Botões "Voltar para MODO MONITOR" e "Voltar ao MODO NORMAL"
+- INICIAR ESCUTA com 3 ações + 2 delays (2700ms total)
+- Fluxo sem corrida de ações (await Promises)
+- Botões desabilitados durante execução
 
 ---
 

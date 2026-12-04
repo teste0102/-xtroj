@@ -2783,18 +2783,31 @@ class GerenciadorCaptura:
         return shutil.which("tcpdump") or next((c for c in ("/usr/sbin/tcpdump", "/usr/bin/tcpdump", "/sbin/tcpdump") if os.path.exists(c)), None)
 
     def _prefixo_priv(self):
-        """Sem root: usa o tcpdump direto se tiver cap_net_raw (setcap); senão 'sudo -n'."""
+        """Sem root: usa o tcpdump direto se tiver cap_net_raw (setcap); senão valida 'sudo -n'."""
         if not hasattr(os, "geteuid") or os.geteuid() == 0:
             return []
+
         tb = self.tcpdump_bin()
+
+        # Tenta usar setcap (capacidades Linux)
         if tb and shutil.which("getcap"):
             try:
                 caps = subprocess.run(["getcap", os.path.realpath(tb)], capture_output=True, text=True, timeout=3).stdout
-                if "cap_net_raw" in caps:
+                if "cap_net_raw" in caps and "cap_net_admin" in caps:
                     return []
             except (OSError, subprocess.SubprocessError):
                 pass
-        return ["sudo", "-n"] if shutil.which("sudo") else []
+
+        # Tenta usar sudo -n (non-interactive)
+        if shutil.which("sudo"):
+            try:
+                r = subprocess.run(["sudo", "-n", "true"], capture_output=True, text=True, timeout=2)
+                if r.returncode == 0:
+                    return ["sudo", "-n"]
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+        return []
 
     def interfaces(self):
         nomes = []
@@ -2962,7 +2975,13 @@ class GerenciadorCaptura:
         if self.proc.poll() is not None and not ok:
             erro = " | ".join(self.stderr_linhas) or f"tcpdump saiu com código {self.proc.returncode}"
             if "permission" in erro.lower() or "operation not permitted" in erro.lower() or "sudo" in erro.lower():
-                erro += "  →  Execute o servidor com sudo (ou: sudo setcap cap_net_raw,cap_net_admin=eip $(which tcpdump))"
+                tb = self.tcpdump_bin()
+                hint = ""
+                if tb:
+                    hint = f"\n\nSOLUÇÃO (escolha uma):\n1. Dar capacidades (RECOMENDADO): sudo setcap cap_net_raw,cap_net_admin=eip {tb}\n2. Executar servidor com sudo: sudo python3 analisador_escuta_server.py"
+                else:
+                    hint = "\n\nSOLUÇÃO: Instale tcpdump com: sudo apt install tcpdump"
+                erro += hint
             self.estado = "erro"
             self.erro = erro
             self.log.error(f"Captura falhou: {erro}", extra=L("CAPTURA"))
