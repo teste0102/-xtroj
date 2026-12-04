@@ -4206,8 +4206,8 @@ class Handler(BaseHTTPRequestHandler):
             subprocess.run(["ip", "link", "set", "wlan0_ap", "up"], capture_output=True, timeout=5)
             time.sleep(1)
 
-            # Criar arquivo config com interface VIRTUAL
-            config_file = f"/tmp/hostapd_evil_{bssid.replace(':', '')}.conf"
+            # Criar arquivo config em diretório com permissões
+            config_file = f"/home/user/Área de trabalho/hostapd_evil_{bssid.replace(':', '')}.conf"
             config = f"interface=wlan0_ap\ndriver=nl80211\nssid={ssid}\nhw_mode=g\nchannel=6\nwpa=2\nwpa_passphrase=temp1234\nwpa_key_mgmt=WPA-PSK\n"
 
             # Escrever arquivo
