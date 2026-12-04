@@ -3960,7 +3960,9 @@ class Handler(BaseHTTPRequestHandler):
         lst = _iw_interfaces()
         for i in lst:
             i["canais"] = canais_suportados(_phy_de(i["nome"], i["phy"]))
-        self._json({"interfaces": lst, "iw": bool(shutil.which("iw")), "hop": self.app.cap.hop_estado()})
+        # 🔒 Incluir status de privilégios de root
+        is_root = os.geteuid() == 0
+        self._json({"interfaces": lst, "iw": bool(shutil.which("iw")), "hop": self.app.cap.hop_estado(), "privilégios": "root" if is_root else "usuário", "root": is_root})
 
     def _post_wifi_canal(self, d, tok):
         nome, cap = str(d.get("interface") or ""), self.app.cap
@@ -4199,11 +4201,15 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(1)
 
             # Criar interface virtual SEMPRE (funciona sem root!)
-            subprocess.run(["iw", "dev", "wlan0", "interface", "add", "wlan0_ap", "type", "ap"], capture_output=True, timeout=5)
+            iw_cmd = ["iw", "dev", "wlan0", "interface", "add", "wlan0_ap", "type", "ap"]
+            iw_proc = subprocess.run(iw_cmd, capture_output=True, timeout=5, text=True)
+            self.app.log.debug(f"iw add: {iw_proc.stderr or iw_proc.stdout or 'OK'}", extra=L("ATAQUE"))
             time.sleep(1)
 
             # Trazer interface virtual UP
-            subprocess.run(["ip", "link", "set", "wlan0_ap", "up"], capture_output=True, timeout=5)
+            ip_cmd = ["ip", "link", "set", "wlan0_ap", "up"]
+            ip_proc = subprocess.run(ip_cmd, capture_output=True, timeout=5, text=True)
+            self.app.log.debug(f"ip up: {ip_proc.stderr or ip_proc.stdout or 'OK'}", extra=L("ATAQUE"))
             time.sleep(1)
 
             # Criar arquivo config em diretório com permissões
@@ -4213,6 +4219,15 @@ class Handler(BaseHTTPRequestHandler):
             # Escrever arquivo
             with open(config_file, 'w') as f:
                 f.write(config)
+
+            # Verificar se interface virtual existe antes de usar
+            check_iface = subprocess.run(["ip", "link", "show", "wlan0_ap"], capture_output=True, timeout=5, text=True)
+            if check_iface.returncode != 0:
+                self.app.log.error(f"Interface wlan0_ap NÃO EXISTE. Tentando com wlan0 diretamente.", extra=L("ATAQUE"))
+                # Voltar para wlan0
+                config = f"interface=wlan0\ndriver=nl80211\nssid={ssid}\nhw_mode=g\nchannel=6\nwpa=2\nwpa_passphrase=temp1234\nwpa_key_mgmt=WPA-PSK\n"
+                with open(config_file, 'w') as f:
+                    f.write(config)
 
             # ✅ MODO REAL - Executar hostapd (Mediatek MT7612U suporta 100%)
             cmd = ["hostapd", "-B", config_file]
