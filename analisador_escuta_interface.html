@@ -2766,7 +2766,9 @@ function injetarPacote() {
     // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que campos essenciais estejam preenchidos
     let tipo = document.getElementById('tipoInjecao').value.trim();
     let bssid = document.getElementById('bssidInjecao').value.trim();
-    let canal = document.getElementById('canalEvilTwin').value.trim() || '6';
+    // 🔄 Verificar modo de canal (hop ou fixo)
+    const modoCanal = document.querySelector('input[name="modoCanal"]:checked')?.value || 'auto';
+    let canal = modoCanal === 'hop' ? 'hop' : (document.getElementById('canalEvilTwin').value.trim() || '6');
 
     // Se BSSID está vazio, tenta carregar da config salva
     if (!bssid) {
@@ -2811,7 +2813,9 @@ function enviarDisassoc() {
     // 🔧 PRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID esteja preenchido
     let bssid = document.getElementById('bssidDisassoc').value.trim();
     let mac = document.getElementById('macEstacao').value.trim();
-    let canal = document.getElementById('canalEvilTwin').value.trim() || '6';
+    // 🔄 Verificar modo de canal (hop ou fixo)
+    const modoCanal = document.querySelector('input[name="modoCanal"]:checked')?.value || 'auto';
+    let canal = modoCanal === 'hop' ? 'hop' : (document.getElementById('canalEvilTwin').value.trim() || '6');
 
     // Se BSSID está vazio, tenta carregar da config salva
     if (!bssid) {
