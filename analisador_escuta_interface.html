@@ -1896,38 +1896,12 @@ async function recarregar() {
   S.stats = await api("/api/estatisticas"); renderStats();
   reconectar();
 
-  // 🚀 AUTO-INICIALIZAÇÃO: Ligar modo monitor + escuta ao carregar
+  // 🚀 AUTO-INICIALIZAÇÃO: Apenas conectar SSE para redes aparecerem
   setTimeout(async () => {
     try {
-      const modo = await api("/api/wifi_modo");
-      const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
-
-      if (!isMonitor) {
-        // ⚠️ PARAR ESCUTA ANTES de trocar modo
-        try {
-          await post("/api/parar", {});
-        } catch (e) {
-          // OK se não houver escuta ativa
-        }
-
-        // ⚡ Liga modo monitor automaticamente
-        const iface = $("#selIface")?.value || "wlan0";
-        await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
-      }
-
-      // 🎧 Inicia escuta automaticamente
-      const iface_monitor = modo.monitor || "wlan0mon";
-      const result = await post("/api/iniciar", {
-        interface: iface_monitor,
-        filtro_bpf: "",
-        snaplen: 65535,
-        limite: 0,
-        duracao: 0,
-        incluir_proprio: false
-      });
-
-      // 🌐 Conectar SSE (streaming) + atualizar redes
+      // ✅ Conectar SSE (streaming em tempo real)
       reconectar();
+      // ✅ Atualizar lista de redes
       atualizarModo();
     } catch (e) {
       console.log("Auto-inicialização: ", e.message);
