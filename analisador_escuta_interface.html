@@ -1572,7 +1572,14 @@ $("#btnAutoParar").onclick = async () => {
 
 // 🎯 REVIEW AUTOMÁTICO: Modo Monitor → Escuta → Procura Redes
 $("#btnReviewAuto").onclick = async () => {
-  const iface = $("#selIface").value || "wlan0";
+  let iface = $("#selIface").value || "wlan0";
+
+  // 🔄 Auto-selecionar interface se for 'any' (não suporta modo monitor)
+  if (iface === "any") {
+    iface = "wlan0";
+    $("#selIface").value = "wlan0";
+    toast("🔄 Interface 'any' não suporta modo monitor. Usando wlan0 automaticamente!", "var(--ciano)", 3000);
+  }
 
   if ($("#btnReviewAuto").disabled) return;
   $("#btnReviewAuto").disabled = true;
