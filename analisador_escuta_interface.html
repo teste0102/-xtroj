@@ -415,6 +415,10 @@ table.dados.lf td{max-width:420px}
     <!-- ======================= CONTROLE DA ESCUTA -->
     <section class="painel" id="painelControle">
       <div class="controle">
+        <!-- 🎯 BOTÃO REVIEW AUTOMÁTICO EM DESTAQUE NO TOPO -->
+        <div class="linha" style="justify-content: center; margin-bottom: 20px; background: rgba(0,255,255,0.05); padding: 15px; border-radius: 8px; border: 2px solid var(--ciano);">
+          <button class="btn ciano" id="btnReviewAuto" style="font-size: 16px; padding: 12px 20px;" title="🎯 REVIEW AUTOMÁTICO: Liga modo monitor → Inicia escuta → Procura redes. Você escolhe a rede e clica Review para continuar"><span class="passo">🎯</span>⚡ REVIEW AUTOMÁTICO</button>
+        </div>
         <div class="grupo">
           <label for="selIface"><span class="passo">2</span>Interface</label>
           <select class="inp" id="selIface" title="Interface onde o tcpdump vai escutar" onfocus="this.size=Math.min(this.options.length, 5)" onblur="this.size=1" onclick="this.focus()"></select>
@@ -1569,6 +1573,38 @@ $("#btnAutoParar").onclick = async () => {
   } catch (e) { toast(e.message, "var(--vermelho)", 9000); }
   $("#btnAutoParar").disabled = false;
 };
+
+// 🎯 REVIEW AUTOMÁTICO: Modo Monitor → Escuta → Procura Redes
+$("#btnReviewAuto").onclick = async () => {
+  const iface = $("#selIface").value || "wlan0";
+  if (!confirm(`Iniciar Review Automático?\n\n1. Liga modo monitor em ${iface}\n2. Inicia escuta\n3. Procura redes\n\nVocê escolhe a rede e clica Review para continuar.`)) return;
+
+  $("#btnReviewAuto").disabled = true;
+  toast(`⏳ Ativando Review Automático…`, "var(--ciano)", 4000);
+
+  try {
+    // 1️⃣ ATIVAR MODO MONITOR
+    toast(`1️⃣ Ativando modo monitor em ${iface}…`, "var(--ciano)");
+    const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+    const iface_monitor = m.monitor || iface;
+
+    // 2️⃣ INICIAR ESCUTA
+    toast(`2️⃣ Iniciando escuta…`, "var(--ciano)");
+    const d = await post("/api/iniciar", {interface: iface_monitor, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 0, incluir_proprio: false});
+
+    // 3️⃣ PROCURAR REDES E AGUARDAR ESCOLHA
+    toast(`3️⃣ Procurando redes… Escolha uma rede e clique em Review para continuar!`, "var(--verde)", 10000);
+
+    limparLocal(); S.lf = null; atualizarStatus(d.status);
+    reconectar(); atualizarModo();
+
+    $("#btnReviewAuto").disabled = false;
+  } catch (e) {
+    toast(`❌ Erro: ${e.message}`, "var(--vermelho)", 9000);
+    $("#btnReviewAuto").disabled = false;
+  }
+};
+
 $("#btnParar").onclick = async () => {
   $("#btnParar").disabled = true;
   try {
