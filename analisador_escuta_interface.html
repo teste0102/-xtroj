@@ -1662,51 +1662,7 @@ $("#btnAutoParar").onclick = async () => {
   $("#btnAutoParar").disabled = false;
 };
 
-// 🎯 REVIEW AUTOMÁTICO: Modo Monitor → Escuta → Procura Redes
-$("#btnReviewAuto").onclick = async () => {
-  let iface = $("#selIface").value || "wlan0";
-
-  // 🔄 Auto-selecionar interface se for 'any' (não suporta modo monitor)
-  if (iface === "any") {
-    iface = "wlan0";
-    $("#selIface").value = "wlan0";
-    toast("🔄 Interface 'any' não suporta modo monitor. Usando wlan0 automaticamente!", "var(--ciano)", 3000);
-  }
-
-  if ($("#btnReviewAuto").disabled) return;
-  $("#btnReviewAuto").disabled = true;
-
-  toast(`⏳ Review Automático iniciando: (1) modo monitor em ${iface} (2) escuta (3) procura redes…`, "var(--ciano)", 5000);
-
-  try {
-    // ⚠️ PARAR ESCUTA ANTES de trocar modo
-    try {
-      await post("/api/parar", {});
-    } catch (e) {
-      // OK se não houver escuta ativa
-    }
-
-    // 1️⃣ ATIVAR MODO MONITOR
-    toast(`1️⃣ Ativando modo monitor em ${iface}…`, "var(--ciano)");
-    const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
-    const iface_monitor = m.monitor || iface;
-
-    // 2️⃣ INICIAR ESCUTA
-    toast(`2️⃣ Iniciando escuta…`, "var(--ciano)");
-    const d = await post("/api/iniciar", {interface: iface_monitor, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 0, incluir_proprio: false});
-
-    // 3️⃣ PROCURAR REDES E AGUARDAR ESCOLHA
-    toast(`3️⃣ Procurando redes… Escolha uma rede e clique em Review para continuar!`, "var(--verde)", 10000);
-
-    limparLocal(); S.lf = null; atualizarStatus(d.status);
-    reconectar(); atualizarModo();
-
-    $("#btnReviewAuto").disabled = false;
-  } catch (e) {
-    toast(`❌ Erro: ${e.message}`, "var(--vermelho)", 9000);
-    $("#btnReviewAuto").disabled = false;
-  }
-};
+// ✅ Código antigo removido - usar botões REVIEW AUTOMÁTICO (A) e (B) no topo
 
 $("#btnParar").onclick = async () => {
   $("#btnParar").disabled = true;
