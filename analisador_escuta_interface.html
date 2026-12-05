@@ -389,9 +389,9 @@ table.dados.lf td{max-width:420px}
       <h3><span class="passo">1</span> Modo de captura — escolha antes de tudo <span class="cont" id="mdResumo"></span></h3>
       <div class="corpo">
         <div class="modos">
-          <div class="mc" id="mcMon" title="Clique para usar o MODO MONITOR (escuta tudo que passa no ar no canal)"><b>① MONITOR (principal)</b><span class="est" id="mcMonEst"></span>
+          <div class="mc" id="mcMon" onclick="document.getElementById('mdMon').click()" style="cursor:pointer" title="Clique para usar o MODO MONITOR (escuta tudo que passa no ar no canal)"><b>① MONITOR (principal)</b><span class="est" id="mcMonEst"></span>
             <p>Escuta TUDO que passa no ar no canal, de qualquer rede. A placa não se conecta: <u>a internet cai</u> enquanto estiver ligado. Mostra beacons, probes, deauth e handshakes EAPOL (camada 2 do Wi-Fi). Redes com senha entregam os dados criptografados.</p></div>
-          <div class="mc" id="mcNor" title="Clique para usar o MODO NORMAL (escuta apenas a rede em que você está conectado)"><b>② NORMAL</b><span class="est" id="mcNorEst"></span>
+          <div class="mc" id="mcNor" onclick="document.getElementById('mdNor').click()" style="cursor:pointer" title="Clique para usar o MODO NORMAL (escuta apenas a rede em que você está conectado)"><b>② NORMAL</b><span class="est" id="mcNorEst"></span>
             <p>Escuta só a rede em que você está conectado (cabo, Wi-Fi ou any). A internet continua funcionando. Mostra tudo de L3 a L7 do tráfego visível (DNS, HTTP, TLS, SSH…).</p></div>
         </div>
         <div class="msg" id="mdSep" title="Em várias placas (ex.: RTL8192EU/rtl8xxxu) só uma interface monitor separada troca de canal de verdade">ℹ O monitor usa uma interface SEPARADA criada na mesma placa (ex.: wlan0 → wlan0mon); a wlan0 fica desligada até você voltar ao MODO NORMAL.</div>
