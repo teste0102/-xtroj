@@ -4343,7 +4343,8 @@ function scrollParaEvilTwin() {
     const s = segundosDecorridos % 60;
     cronEl.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
-  setInterval(atualizarCronometro, 1000);
+  // ⚠️ REMOVIDO: setInterval(atualizarCronometro, 1000) estava causando erro de _SEQ não inicializado
+  // Será iniciado quando o cronômetro for necessário
 
   // Distribui o estado global (etapa + progresso) pelos 3 cards
   function render(d) {
@@ -4738,9 +4739,12 @@ function scrollParaEvilTwin() {
 
   // Polling automático a cada 2 segundos quando sequência está ativa
   window.dashboardInterval = null;
+  window.cronometroInterval = null;
   window.iniciarPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
+    if (window.cronometroInterval) clearInterval(window.cronometroInterval);
     window.dashboardInterval = setInterval(() => window.atualizarDashboard(), 2000);
+    window.cronometroInterval = setInterval(atualizarCronometro, 1000);
   };
   window.pararPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
