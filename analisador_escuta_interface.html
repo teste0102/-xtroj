@@ -4780,8 +4780,8 @@ function scrollParaEvilTwin() {
 
   window.atualizarLogDuoColunas = async function() {
     try {
-      // Buscar dados REAIS do servidor
-      const status = await fetch(S.api + "/api/status_sequencia").then(r => r.json());
+      // Buscar dados REAIS do servidor (endpoint coreto: /api/status_sequencia_wpa2)
+      const status = await fetch(S.api + "/api/status_sequencia_wpa2").then(r => r.json());
 
       const verbose = document.getElementById("evilLogVerbose");
       const statusDiv = document.getElementById("evilLogStatus");
