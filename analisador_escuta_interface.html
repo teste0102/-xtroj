@@ -1382,12 +1382,29 @@ Aguardando início da sequência...
 
         <div id="evilResultado"></div>
 
-        <!-- Log em tempo real -->
+        <!-- Log em tempo real - 2 COLUNAS -->
         <div style="display:flex;align-items:center;gap:8px;margin:14px 0 6px">
           <b style="color:var(--txt)">📜 Log em tempo real</b>
           <span class="mute" id="evilStatusGeral" style="font-size:12px">— ocioso</span>
         </div>
-        <div id="evilLog">Aguardando início da sequência…</div>
+
+        <!-- CONTAINER 2 COLUNAS -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;min-height:400px">
+
+          <!-- ESQUERDA: LOG VERBOSE (tipo terminal) -->
+          <div style="background:#000;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:monospace;font-size:12px;color:#0f0;overflow-y:auto;max-height:500px" id="evilLogVerbose">
+Aguardando início da sequência…
+          </div>
+
+          <!-- DIREITA: STATUS LIMPO (cards bonitos) -->
+          <div style="border:1px solid var(--line);border-radius:8px;padding:12px;overflow-y:auto;max-height:500px" id="evilLogStatus">
+            <div style="text-align:center;color:var(--dim);padding:20px">
+              Aguardando dados…
+            </div>
+          </div>
+        </div>
+
+        <div id="evilLog" style="display:none">Aguardando início da sequência…</div>
       </div></div>
     </section>
 
@@ -4749,6 +4766,81 @@ function scrollParaEvilTwin() {
     window.dashboardInterval = null;
   };
 
+  // 🔄 POLLING A CADA 30 SEGUNDOS: Atualiza log com 2 colunas
+  window.pollingLogInterval = null;
+  window.iniciarPollingLog = function() {
+    if (window.pollingLogInterval) clearInterval(window.pollingLogInterval);
+    window.atualizarLogDuoColunas(); // Atualiza IMEDIATAMENTE
+    window.pollingLogInterval = setInterval(window.atualizarLogDuoColunas, 30000); // A cada 30s
+  };
+  window.pararPollingLog = function() {
+    if (window.pollingLogInterval) clearInterval(window.pollingLogInterval);
+    window.pollingLogInterval = null;
+  };
+
+  window.atualizarLogDuoColunas = async function() {
+    try {
+      // Buscar dados REAIS do servidor
+      const status = await fetch(S.api + "/api/status_sequencia").then(r => r.json());
+
+      const verbose = document.getElementById("evilLogVerbose");
+      const statusDiv = document.getElementById("evilLogStatus");
+
+      if (!verbose || !statusDiv) return;
+
+      // ===== COLUNA ESQUERDA: LOG VERBOSE (tipo terminal) =====
+      let logText = `[${new Date().toLocaleTimeString()}] Status da Sequência\n`;
+      logText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+      logText += `Etapa: ${status.etapa || 0}\n`;
+      logText += `Progresso: ${status.progresso || 0}%\n`;
+      logText += `Status: ${status.status || 'parado'}\n`;
+      logText += `Tempo: ${status.tempo_decorrido || 0}s\n`;
+      if (status.bssid) logText += `BSSID: ${status.bssid}\n`;
+      if (status.ssid) logText += `SSID: ${status.ssid}\n`;
+      if (status.log) logText += `\nLog:\n${status.log}\n`;
+
+      verbose.textContent = logText;
+      verbose.scrollTop = verbose.scrollHeight; // Auto-scroll para baixo
+
+      // ===== COLUNA DIREITA: STATUS LIMPO (cards) =====
+      let html = '';
+
+      if (status.etapa === 0) {
+        html = '<div style="text-align:center;color:var(--dim);padding:40px">⏳ Aguardando início...</div>';
+      } else {
+        // Cards de status formatado
+        html = `
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:var(--dim)">📊 Etapa</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--ciano)">${status.etapa || 0}</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:var(--dim)">⏱️ Tempo</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--verde)">${status.tempo_decorrido || 0}s</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:12px;text-align:center;grid-column:1/-1">
+              <div style="font-size:11px;color:var(--dim)">📈 Progresso</div>
+              <div style="margin-top:6px;background:var(--bg);border-radius:4px;height:20px;overflow:hidden">
+                <div style="height:100%;background:linear-gradient(90deg,var(--ciano),var(--verde));width:${status.progresso || 0}%;transition:0.3s"></div>
+              </div>
+              <div style="margin-top:4px;font-size:12px;color:var(--ciano)">${status.progresso || 0}%</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;font-size:12px;color:var(--dim)">
+            Status: <b style="color:var(--txt)">${status.status || 'parado'}</b>
+          </div>
+          ${status.bssid ? `<div style="margin-top:8px;font-size:11px;font-family:monospace;color:var(--dim)">🌐 ${status.bssid}</div>` : ''}
+          ${status.ssid ? `<div style="margin-top:4px;font-size:11px;color:var(--dim)">📡 ${status.ssid}</div>` : ''}
+        `;
+      }
+
+      statusDiv.innerHTML = html;
+    } catch (e) {
+      console.log("Log polling:", e.message);
+    }
+  };
+
   // Ao abrir a aba Evil, sincroniza com qualquer sequência já em andamento
   document.getElementById("abas").addEventListener("click", function (ev) {
     const b = ev.target.closest('.aba[data-tab="evil"]');
@@ -4756,6 +4848,7 @@ function scrollParaEvilTwin() {
     if (window.S && S.token) {
       poll();
       window.iniciarPollingDashboard();
+      window.iniciarPollingLog();
     }
   });
 })();
