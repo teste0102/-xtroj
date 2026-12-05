@@ -1904,9 +1904,20 @@ async function recarregar() {
         });
       }
 
-      // 🌐 Conectar SSE + Atualizar redes INSTANTANEAMENTE
+      // 🌐 Conectar SSE + Polling RÁPIDO para redes aparecerem INSTANTANEAMENTE
       reconectar();
-      atualizarModo();
+
+      // Poll a cada 1 segundo por 10 segundos para garantir que redes aparecem
+      let pollCount = 0;
+      const quickPoll = setInterval(() => {
+        atualizarModo();
+        pollCount++;
+        if (pollCount >= 10) {
+          clearInterval(quickPoll);
+          // Volta ao intervalo normal (5s)
+          intervaloModo = setInterval(atualizarModo, 5000);
+        }
+      }, 1000);
     } catch (e) {
       console.log("Auto-inicialização: ", e.message);
     }
