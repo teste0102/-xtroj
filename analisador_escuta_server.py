@@ -4317,19 +4317,14 @@ class Handler(BaseHTTPRequestHandler):
 
         try:
             # 🔥 TENTAR COM SCAPY PRIMEIRO (funciona com WPA2 sem auth)
-            self.app.log.debug(f"Tentando injeção scapy: {bssid} canal {canal}", extra=L("ATAQUE"))
-            if self._injetar_com_scapy(bssid, iface_monitor, canal, tipo):
-                self._json({"ok": True, "mensagem": f"✅ Injeção com Scapy bem-sucedida (50 pacotes)"})
-                return
-
-            # Fallback: aireplay-ng
-            # 🔥 TENTAR COM SCAPY PRIMEIRO (funciona com WPA2)
-            self.app.log.debug(f"Desassoc scapy: {bssid} -> {mac} canal {canal}", extra=L("ATAQUE"))
+            self.app.log.debug(f"Tentando desassoc scapy: {bssid} -> {mac} canal {canal}", extra=L("ATAQUE"))
             if self._injetar_com_scapy(bssid, iface_monitor, canal, "deauth"):
                 self._json({"ok": True, "mensagem": f"✅ Desassociação com Scapy bem-sucedida (50 pacotes deauth)"})
                 return
 
             # Fallback: aireplay-ng
+            # 🔥 TENTAR COM AIREPLAY-NG (se Scapy não funcionar)
+            self.app.log.debug(f"Fallback aireplay-ng: {bssid} -> {mac} canal {canal}", extra=L("ATAQUE"))
             if not shutil.which("aireplay-ng"):
                 return self._erro(500, "aireplay-ng não instalado (apt install aircrack-ng)")
 
@@ -4573,7 +4568,8 @@ class Handler(BaseHTTPRequestHandler):
 
         def executar_sequencia():
             try:
-                _seq_reset(bssid)
+                ssid = str(d.get("ssid") or "").strip() or "DESCONHECIDO"
+                _seq_reset(bssid, ssid=ssid, canal=canal)
                 threading.Thread(target=_seq_ticker, daemon=True, name="seq-tick").start()
                 self.app.log.info(f"=== INICIANDO SEQUÊNCIA WPA2 (GPU) para {bssid} ===", extra=L("ATAQUE"))
                 _seq_log(f"=== SEQUÊNCIA WPA2 (GPU) iniciada para {bssid} ===")
@@ -4645,7 +4641,9 @@ class Handler(BaseHTTPRequestHandler):
         """Retorna o progresso em tempo real da sequência WPA2 (Deauth → Handshake → Crack)."""
         with _SEQ_TRAVA:
             snap = {k: _SEQ[k] for k in
-                    ("etapa", "progresso", "log", "status", "resultado", "ativo", "bssid")}
+                    ("etapa", "progresso", "log", "status", "resultado", "ativo", "bssid", "ssid", "canal")}
+            tempo_inicio = _SEQ.get("tempo_inicio", 0)
+            snap["tempo_decorrido"] = max(0, int(time.time() - tempo_inicio)) if tempo_inicio else 0
         self._json({"ok": True, **snap})
 
     def _post_injetar_pacote(self, d, tok):
@@ -4891,13 +4889,15 @@ _QUEBRA = {"ativo": False, "estado": "ocioso", "log": "", "senha": None, "pronto
 _SEQ_TRAVA = threading.Lock()
 _SEQ = {"ativo": False, "etapa": 0, "progresso": 0, "log": "",
         "status": "aguardando", "resultado": None, "bssid": None,
+        "ssid": None, "canal": None, "tempo_inicio": 0.0,
         "etapa_inicio": 0.0, "etapa_dur": 1.0}
 
 
-def _seq_reset(bssid):
+def _seq_reset(bssid, ssid=None, canal=None):
     with _SEQ_TRAVA:
         _SEQ.update(ativo=True, etapa=0, progresso=0, log="",
                     status="aguardando", resultado=None, bssid=bssid,
+                    ssid=ssid, canal=canal, tempo_inicio=time.time(),
                     etapa_inicio=time.time(), etapa_dur=1.0)
 
 

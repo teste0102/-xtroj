@@ -428,6 +428,7 @@ table.dados.lf td{max-width:420px}
         <div class="linha">
           <button class="btn verde" id="btnIniciar" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
           <button class="btn vermelho" id="btnParar" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
+          <button class="btn roxo" id="btnAtaqueCompleto" disabled title="🎬 FLUXO COMPLETO: Inicia Escuta → Evil Live → Review automático. Próximo: preencha BSSID/Canal/Wordlist na aba Evil Live e clique INICIAR SEQUÊNCIA"><span class="passo">🎬</span>⚡ ATAQUE + REVIEW</button>
           <button class="btn ambar" id="btnAuto" title="Liga o modo monitor na placa selecionada, inicia a escuta e para sozinha em 30 minutos, gravando a leitura final"><span class="passo">★</span>⏱ AUTO 30 MIN</button>
           <button class="btn vermelho" id="btnAutoParar" title="Para a escuta automática, grava a leitura final e volta a placa ao modo normal"><span class="passo">■</span>PARAR AUTO</button>
         </div>
@@ -625,6 +626,55 @@ table.dados.lf td{max-width:420px}
 
     <!-- ======================= ABA 6: LEITURA FINAL -->
     <section class="tab" id="tab-leitura">
+      <!-- PAINEL: STATUS DO ATAQUE EM TEMPO REAL (na aba Review) -->
+      <div class="painel" id="painelStatusAtaque" style="display:none; background:rgba(76,175,80,.08); border:2px solid #4caf50; margin-bottom:15px;">
+        <div class="tit" style="color:#4caf50; border-bottom:1px solid #4caf50;">🎯 STATUS DO ATAQUE EM TEMPO REAL</div>
+        <div class="corpo">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:15px;">
+            <!-- Cronômetro -->
+            <div style="background:#0a0a0a; border:1px solid #4caf50; border-radius:8px; padding:15px; text-align:center;">
+              <div style="color:#666; font-size:11px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">⏱️ Cronômetro</div>
+              <div id="cronometroAtaque" style="color:#4caf50; font-size:28px; font-weight:bold; font-family:monospace; text-shadow:0 0 10px rgba(76,175,80,.5);">00:00:00</div>
+            </div>
+
+            <!-- Etapa Atual -->
+            <div style="background:#0a0a0a; border:1px solid #4caf50; border-radius:8px; padding:15px;">
+              <div style="color:#666; font-size:11px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">📊 Etapa Atual</div>
+              <div id="etapaAtualReview" style="color:#4caf50; font-size:14px; font-weight:bold; margin-bottom:5px;">—</div>
+              <div id="progresso BarReview" style="height:8px; background:#1a1a1a; border-radius:4px; overflow:hidden; border:1px solid #333;">
+                <div id="progressoBarFillReview" style="height:100%; background:#4caf50; width:0%; transition:width .3s;"></div>
+              </div>
+              <div id="percentualReview" style="color:#666; font-size:11px; margin-top:5px; text-align:right;">0%</div>
+            </div>
+          </div>
+
+          <!-- Sequência de Etapas -->
+          <div style="background:#0a0a0a; border:1px solid #333; border-radius:8px; padding:12px; margin-bottom:15px;">
+            <div style="color:#666; font-size:11px; letter-spacing:1px; margin-bottom:10px; text-transform:uppercase;">🔄 Sequência</div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <div style="flex:1; min-width:120px; padding:10px; background:rgba(76,175,80,.1); border:1px solid #333; border-radius:4px;">
+                <div style="font-size:11px; color:#666; margin-bottom:5px;">1️⃣ DEAUTH</div>
+                <div id="statusDeauth" style="color:#00ff88; font-size:12px; font-weight:bold;">🟡 Aguardando</div>
+              </div>
+              <div style="flex:1; min-width:120px; padding:10px; background:rgba(76,175,80,.1); border:1px solid #333; border-radius:4px;">
+                <div style="font-size:11px; color:#666; margin-bottom:5px;">2️⃣ HANDSHAKE</div>
+                <div id="statusHandshake" style="color:#00ff88; font-size:12px; font-weight:bold;">🟡 Aguardando</div>
+              </div>
+              <div style="flex:1; min-width:120px; padding:10px; background:rgba(76,175,80,.1); border:1px solid #333; border-radius:4px;">
+                <div style="font-size:11px; color:#666; margin-bottom:5px;">3️⃣ CRACK</div>
+                <div id="statusCrack" style="color:#00ff88; font-size:12px; font-weight:bold;">🟡 Aguardando</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- O que está acontecendo -->
+          <div style="background:#0a0a0a; border:1px solid #333; border-radius:8px; padding:12px;">
+            <div style="color:#666; font-size:11px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">📡 O que está acontecendo</div>
+            <div id="oQueFazReview" style="color:#4caf50; font-size:12px; font-family:monospace; min-height:30px; line-height:1.6;">—</div>
+          </div>
+        </div>
+      </div>
+
       <div class="painel">
         <div class="tit">Leitura final da sessão <span class="cont" id="lfGerado">—</span></div>
         <div class="lf-topo">
@@ -876,7 +926,7 @@ table.dados.lf td{max-width:420px}
           Executa sequência completa: Deauth → Captura Handshake → Quebra com Hashcat modo 22000 (OpenCL otimizado)
         </div>
         <div class="grupo cresce"><label>BSSID (MAC do WiFi)</label><input type="text" id="bssidSeq" class="inp" placeholder="ex: AA:BB:CC:DD:EE:FF"></div>
-        <div class="grupo cresce"><label>Canal (1-14)</label><input type="text" id="canalSeq" class="inp" placeholder="ex: 6" value="6"></div>
+        <div class="grupo cresce"><label title="Canal ESPECÍFICO desta rede alvo (diferente do 'Canal da placa' lá em cima que pode fazer HOP)">Canal do Alvo (1-14)</label><input type="text" id="canalSeq" class="inp" placeholder="ex: 6" value="6" title="⚠️ Este é o canal da REDE ALVO (1-14). Diferente do canal da interface lá em cima."></div>
         <div class="grupo cresce"><label>Wordlist</label><input type="text" id="wordlistSeq" class="inp" placeholder="/usr/share/wordlists/rockyou.txt" value="/usr/share/wordlists/rockyou.txt"></div>
         <button class="btn roxo" onclick="executarSequenciaWPA2()" style="font-weight:bold;">⚡ INICIAR SEQUÊNCIA</button>
       </div><div id="statusSequencia" style="color:var(--verde); margin-top:10px;"></div></div></div>
@@ -924,10 +974,40 @@ Aguardando início da sequência...
           </div>
         </div>
 
-        <!-- RESULTADO FINAL -->
-        <div id="resultadoEvil" style="display:none; background:rgba(76,175,80,.2); border:2px solid #4caf50; border-radius:8px; padding:15px; margin-bottom:15px;">
-          <div style="color:#4caf50; font-size:16px; font-weight:bold; margin-bottom:10px;">✅ SENHA ENCONTRADA!</div>
-          <div id="senhaEncontrada" style="background:#000; padding:10px; border-radius:4px; font-family:monospace; font-size:14px; color:#00ff88; word-break:break-all;"></div>
+        <!-- RESULTADO FINAL - SENHAS DESCOBERTAS -->
+        <div id="resultadoEvil" style="display:none; background:rgba(76,175,80,.15); border:2px solid #4caf50; border-radius:8px; padding:15px; margin-bottom:15px;">
+          <div style="color:#4caf50; font-size:18px; font-weight:bold; margin-bottom:15px; text-shadow:0 0 10px rgba(76,175,80,.5);">🎉 SENHAS DESCOBERTAS</div>
+
+          <!-- Card da Senha -->
+          <div id="senhaCardContainer" style="display:none; background:#000; border:2px solid #4caf50; border-radius:8px; padding:15px; margin-bottom:10px;">
+            <div style="color:#4caf50; font-size:12px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">SSID Alvo</div>
+            <div id="senhaSSID" style="color:#00ff88; font-size:14px; font-weight:bold; margin-bottom:12px; font-family:monospace;"></div>
+
+            <div style="color:#4caf50; font-size:12px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">📶 BSSID</div>
+            <div id="senhaBSSID" style="color:#00ff88; font-size:13px; font-family:monospace; margin-bottom:12px;"></div>
+
+            <div style="color:#4caf50; font-size:12px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">🔐 SENHA DESCOBERTA</div>
+            <div style="background:#111; padding:12px; border:1px solid #4caf50; border-radius:4px; margin-bottom:12px;">
+              <div id="senhaEncontrada" style="color:#00ff88; font-size:16px; font-weight:bold; font-family:monospace; word-break:break-all; min-height:30px;"></div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+              <div>
+                <div style="color:#4caf50; font-size:11px; letter-spacing:1px; margin-bottom:5px;">CRIPTOGRAFIA</div>
+                <div id="senhaCripto" style="color:#00ff88; font-size:12px; font-family:monospace;"></div>
+              </div>
+              <div>
+                <div style="color:#4caf50; font-size:11px; letter-spacing:1px; margin-bottom:5px;">TEMPO DECORRIDO</div>
+                <div id="senhaTempoDecorrido" style="color:#00ff88; font-size:12px; font-family:monospace;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Resumo do Ataque -->
+          <div style="background:rgba(76,175,80,.1); border-left:3px solid #4caf50; padding:10px; border-radius:4px;">
+            <div style="color:#4caf50; font-size:11px; letter-spacing:1px; margin-bottom:8px; text-transform:uppercase;">📋 RESUMO DO ATAQUE</div>
+            <div id="senhaResumo" style="color:#00ff88; font-size:12px; line-height:1.6; font-family:monospace;"></div>
+          </div>
         </div>
 
         <!-- CONTROLES -->
@@ -1172,11 +1252,14 @@ Aguardando início da sequência...
 
         <!-- Parâmetros -->
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">SSID (nome da rede)
+            <input id="evilSSID" placeholder="ex: WiFi_Publica" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+          </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">BSSID alvo
             <input id="evilBssid" placeholder="AA:BB:CC:DD:EE:FF" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace;text-transform:uppercase">
           </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal
-            <input id="evilCanal" value="6" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal da Rede Alvo (1-14)
+            <input id="evilCanal" value="6" placeholder="ex: 6, 11" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace" title="Canal ESPECÍFICO onde a rede alvo está operando. Vem automático da rede detectada lá em cima. ⚠️ DIFERENTE do 'Canal da placa' que pode fazer HOP (varrer vários canais)">
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Wordlist
             <input id="evilWordlist" value="/usr/share/wordlists/rockyou.txt" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
@@ -1238,6 +1321,24 @@ const S = {
   aba: "captura", filtro: "", busca: "", modo: "ascii", es: null, sujo: true, tabelas: {},
   ifaces: [], lf: null, lfCarregando: false, modoOk: (() => { try { return sessionStorage.getItem("modoOk") === "1"; } catch { return false; } })(),
 };
+
+// ⚡ CAMINHO B: Estado global da sequência WPA2 (sincronizado com servidor)
+const _SEQ = {
+  ativo: false,
+  etapa: 0,
+  progresso: 0,
+  log: "",
+  status: "aguardando",
+  resultado: null,
+  bssid: null,
+  ssid: null,
+  canal: null,
+  tempo_inicio: 0,
+  etapa_inicio: 0,
+  etapa_dur: 1,
+  tempo_decorrido: 0
+};
+
 const esc = v => v == null ? "" : String(v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmtN = n => (n ?? 0).toLocaleString("pt-BR");
 const fmtB = b => { b = b || 0; const u = ["B","KB","MB","GB","TB"]; let i = 0; while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; } return (i ? b.toFixed(1) : b) + " " + u[i]; };
@@ -1436,6 +1537,9 @@ $("#btnIniciar").onclick = async () => {
     toast(`📊 Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`, "var(--verde)", 5000);
     reconectar(); atualizarModo();
 
+    // ⚡ BONUS: Atualizar redes rapidamente de novo após 500ms (para aparecer as redes!)
+    setTimeout(() => { atualizarModo(); }, 500);
+
   } catch (e) {
     toast(e.message, "var(--vermelho)", 9000);
     $("#btnIniciar").disabled = false;
@@ -1495,6 +1599,66 @@ $("#btnParar").onclick = async () => {
     $("#btnParar").disabled = false;
   }
 };
+
+// ===== NOVO BOTÃO: ATAQUE COMPLETO + REVIEW =====
+let monitorEvilLive = null;
+$("#btnAtaqueCompleto").onclick = async () => {
+  $("#btnAtaqueCompleto").disabled = true;
+  try {
+    // ETAPA 1: Inicia Escuta Passiva (mesmo que btnIniciar)
+    toast(`🎬 FLUXO: iniciando escuta passiva...`, "var(--roxo)", 4000);
+    const mn = monNome();
+    if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor em ${mn}, mas escuta em "${$("#selIface").value}".`, "var(--ambar)", 7000);
+
+    const d = await post("/api/iniciar", {
+      interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
+      snaplen: +$("#inpSnap").value || 65535, limite: +$("#inpLimite").value || 0,
+      duracao: +$("#inpDur").value || 0, incluir_proprio: $("#chkProprio").checked, ...opcoesCanal($("#selIface").value),
+    });
+
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    toast(`✅ Escuta ativa em ${d.status.interface}`, "var(--verde)", 3000);
+    limparLocal(); S.lf = null; atualizarStatus(d.status);
+
+    // ETAPA 2: Muda para aba Evil Live
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const evilBtn = document.querySelector('.aba[data-tab="evil"]');
+    if (evilBtn) evilBtn.click();
+
+    toast(`⚡ PRÓXIMO: preencha BSSID/Canal/Wordlist na aba Evil Live (veja ao lado) e clique em [INICIAR SEQUÊNCIA]`, "var(--ciano)", 10000);
+    reconectar(); atualizarModo();
+
+    // ⚡ Atualizar redes rapidamente para aparecerem na aba Modo
+    setTimeout(() => { atualizarModo(); }, 500);
+
+    // ETAPA 3: Monitora quando Evil Live termina
+    clearInterval(monitorEvilLive);
+    monitorEvilLive = setInterval(async () => {
+      try {
+        const status = await api("/api/status_sequencia_wpa2");
+        if (status && status.status === "completo") {
+          clearInterval(monitorEvilLive);
+          toast(`🎉 Ataque concluído! Resultado: ${status.resultado || 'processando...'}`, "var(--verde)", 7000);
+
+          // ETAPA 4: Muda para Leitura Final automaticamente
+          await new Promise(resolve => setTimeout(resolve, 1000));
+          const leituraBtn = document.querySelector('.aba[data-tab="leitura"]');
+          if (leituraBtn) leituraBtn.click();
+          toast(`📊 Review aberto! Veja pacotes capturados durante todo o ataque`, "var(--verde)", 5000);
+          $("#btnAtaqueCompleto").disabled = false;
+        }
+      } catch (e) {
+        // Continua monitorando silenciosamente
+      }
+    }, 1500);
+
+  } catch (e) {
+    toast(e.message, "var(--vermelho)", 9000);
+    clearInterval(monitorEvilLive);
+    $("#btnAtaqueCompleto").disabled = false;
+  }
+};
+
 $("#btnAbrir").onclick = async () => {
   const s = $("#selSessao").value; if (!s) return toast("Escolha uma sessão", "var(--ambar)");
   try { const d = await post("/api/abrir_pcap", {sessao: s}); toast(`${s}: ${fmtN(d.status.pacotes)} pacotes reanalisados · leitura final regravada`); atualizarStatus(d.status); limparLocal(); S.lf = null; await recarregar(); atualizarModo(); if (S.aba === "leitura") carregarLeitura(); }
@@ -1523,7 +1687,7 @@ function atualizarStatus(st) {
   const canalTxt = st.hop && st.hop.ativo ? ` · varrendo canais (agora ${st.hop.canal ?? "…"})` : (st.canal_atual ? ` · canal ${st.canal_atual}` : "");
   $("#txtEstado").textContent = ativo ? `AO VIVO · ${st.interface}${st.monitor ? canalTxt : ""}` : st.estado.toUpperCase();
   renderAlvo(st);
-  $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo;
+  $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo; $("#btnAtaqueCompleto").disabled = ativo;
   $("#stPkts").textContent = fmtN(st.pacotes);
   $("#stBytes").textContent = fmtB(st.bytes);
   $("#stDur").textContent = fmtDur(st.duracao_s);
@@ -2157,14 +2321,18 @@ async function trocarModo(corpo, txtOk) {
     if ([...$("#mdIface").options].some(o => o.value === escuta)) { $("#mdIface").value = escuta; desenhaCanais(); }
     msgModo(txtOk + (d.monitor ? ` Interface de escuta: ${d.monitor} (já selecionada no passo 2).` : ""), "ok");
 
-    // Retoma atualização após 10 segundos (tempo para estabilizar)
-    setTimeout(() => { intervaloModo = setInterval(atualizarModo, 4000); }, 10000);
+    // ⚡ Retoma atualização após 2 segundos (antes era 10s - muito lento!)
+    clearInterval(intervaloModo);
+    atualizarModo(); // Atualiza IMEDIATAMENTE
+    setTimeout(() => { intervaloModo = setInterval(atualizarModo, 1500); }, 2000);
 
     return true;
   } catch (e) {
     msgModo("Falhou: " + e.message, "err");
-    // Retoma atualização mesmo em caso de erro
-    intervaloModo = setInterval(atualizarModo, 4000);
+    // ⚡ Retoma atualização rápida (1.5s) mesmo em caso de erro
+    clearInterval(intervaloModo);
+    atualizarModo(); // Tenta imediatamente
+    intervaloModo = setInterval(atualizarModo, 1500);
     return false;
   }
 }
@@ -2518,7 +2686,7 @@ montarTabelas();
 try { const a = localStorage.getItem("aba"); if (a && a !== "captura") $(`.aba[data-tab="${a}"]`)?.click(); } catch {}
 setInterval(() => { if (S.status && S.stats) $("#stPps").textContent = `${fmtN(S.stats.pps_atual)} pkt/s`; }, 1000);
 setInterval(amostrarAtividade, 1500);
-let intervaloModo = setInterval(atualizarModo, 4000);  // Permite pausar durante troca de modo
+let intervaloModo = setInterval(atualizarModo, 1500);  // ⚡ RÁPIDO: Atualiza redes a cada 1.5s (antes era 4s)
 
 // 🔒 Verificar ROOT status a cada 1 minuto
 setInterval(async () => {
@@ -3216,6 +3384,26 @@ function usarNoEvilTwin(ssid, bssid, canal) {
   // Preencher TODOS os campos - DISASSOC
   document.getElementById('bssidDisassoc').value = bssidFinal;
   document.getElementById('macEstacao').value = macFinal;
+
+  // ⚡ Preencher WORDLIST e SSID automaticamente (para o ataque completo via CAMINHO B)
+  const wordlist = document.getElementById('evilWordlist');
+  if (wordlist && !wordlist.value) {
+    wordlist.value = '/usr/share/wordlists/rockyou.txt';
+  }
+
+  // ⚡ Preencher SSID, BSSID e CANAL no painel de Sequência (CAMINHO B)
+  const evilSSID = document.getElementById('evilSSID');
+  if (evilSSID) {
+    evilSSID.value = ssidFinal;
+  }
+  const evilBssidSeq = document.getElementById('evilBssid');
+  if (evilBssidSeq) {
+    evilBssidSeq.value = bssidFinal;
+  }
+  const evilCanalSeq = document.getElementById('evilCanal');
+  if (evilCanalSeq) {
+    evilCanalSeq.value = canalFinal;
+  }
 
   // Auto-preencher modo de canal para "hop" (mais efetivo)
   document.querySelector('input[name="modoCanal"][value="hop"]').checked = true;
@@ -3983,6 +4171,19 @@ function scrollParaEvilTwin() {
     pctEl.textContent = pct + "%";
   }
 
+  // ⏱️ CRONÔMETRO: Atualiza o tempo decorrido na aba Review
+  function atualizarCronometro() {
+    const cronEl = document.getElementById("cronometroAtaque");
+    if (!cronEl || !_SEQ || !_SEQ.etapa_inicio) return;
+
+    const segundosDecorridos = Math.floor(Date.now() / 1000 - _SEQ.etapa_inicio);
+    const h = Math.floor(segundosDecorridos / 3600);
+    const m = Math.floor((segundosDecorridos % 3600) / 60);
+    const s = segundosDecorridos % 60;
+    cronEl.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+  setInterval(atualizarCronometro, 1000);
+
   // Distribui o estado global (etapa + progresso) pelos 3 cards
   function render(d) {
     const etapa = d.etapa || 0;
@@ -4032,6 +4233,97 @@ function scrollParaEvilTwin() {
         resEl.textContent = "🔴 " + (d.resultado || "Erro na sequência");
       }
     }
+
+    // ⚡ ATUALIZAR ABA REVIEW com status em tempo real
+    const painelReview = document.getElementById("painelStatusAtaque");
+    if (painelReview) {
+      painelReview.style.display = d.ativo || st !== "aguardando" ? "block" : "none";
+
+      // Status das 3 etapas
+      const statusMaps = {
+        1: document.getElementById("statusDeauth"),
+        2: document.getElementById("statusHandshake"),
+        3: document.getElementById("statusCrack")
+      };
+
+      const statusTexts = {
+        aguardando: "🟡 Aguardando",
+        em_andamento: "🔵 Em andamento",
+        completo: "🟢 Completo",
+        erro: "🔴 Erro"
+      };
+
+      for (let i = 1; i <= 3; i++) {
+        if (statusMaps[i]) {
+          if (i < etapa) statusMaps[i].textContent = "✅ Completo";
+          else if (i === etapa) statusMaps[i].textContent = statusTexts[st] || st;
+          else statusMaps[i].textContent = "🟡 Aguardando";
+        }
+      }
+
+      // Etapa atual e progresso
+      const etapaTextos = {1: "1️⃣ Deauth (injeção)", 2: "2️⃣ Handshake (captura)", 3: "3️⃣ Crack (GPU)"};
+      const etapaEl = document.getElementById("etapaAtualReview");
+      if (etapaEl) etapaEl.textContent = etapaTextos[etapa] || "—";
+
+      const barEl = document.getElementById("progressoBarFillReview");
+      const pctEl = document.getElementById("percentualReview");
+      if (barEl && pctEl) {
+        barEl.style.width = prog + "%";
+        pctEl.textContent = prog + "%";
+      }
+
+      // O que está acontecendo
+      const oQueFazEl = document.getElementById("oQueFazReview");
+      if (oQueFazEl) {
+        if (d.ativo) {
+          const ultimalinha = (d.log || "").split("\n").pop() || "Processando...";
+          oQueFazEl.textContent = ultimalinha;
+        } else {
+          oQueFazEl.textContent = st === "completo" ? "✅ Ataque completo!" : st === "erro" ? "❌ Erro" : "—";
+        }
+      }
+
+      // ⚡ ATUALIZAR SSID e CANAL (CAMINHO B: do servidor)
+      if (d.ssid) {
+        const ssidEl = document.getElementById("senhaSSID");
+        if (ssidEl) ssidEl.textContent = d.ssid;
+      }
+
+      // ⚡ TEMPO DECORRIDO (do servidor)
+      if (d.tempo_decorrido !== undefined) {
+        const tempoEl = document.getElementById("senhaTempoDecorrido");
+        if (tempoEl) {
+          const h = Math.floor(d.tempo_decorrido / 3600);
+          const m = Math.floor((d.tempo_decorrido % 3600) / 60);
+          const s = d.tempo_decorrido % 60;
+          tempoEl.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+      }
+    }
+
+    // ⚡ Preencher SEÇÃO VISUAL BONITA com resultado
+    if (st === "completo" && d.resultado && /SENHA|FOUND|Passphrase|✅/i.test(d.resultado) && !/não encontrada/i.test(d.resultado)) {
+      const cardContainer = document.getElementById("senhaCardContainer");
+      const resultadoEvil = document.getElementById("resultadoEvil");
+      if (cardContainer && resultadoEvil) {
+        // Extrair a senha do resultado (formato: "SENHA: xxx" ou "Password: xxx")
+        const matchSenha = d.resultado.match(/(?:SENHA|Password|Passphrase):\s*(.+?)(?:\s|$|[,\.])/i);
+        const senha = matchSenha ? matchSenha[1].trim() : d.resultado;
+
+        // Preencher os campos
+        document.getElementById("senhaSSID").textContent = d.ssid || "Desconhecida";
+        document.getElementById("senhaBSSID").textContent = d.bssid || "Desconhecida";
+        document.getElementById("senhaEncontrada").textContent = senha;
+        document.getElementById("senhaCripto").textContent = "WPA2-PSK (AES)";
+        document.getElementById("senhaTempoDecorrido").textContent = d.tempo_decorrido || "—";
+        document.getElementById("senhaResumo").textContent = `✅ Deauth: 50 pacotes\n✅ Handshake: Capturado\n✅ Crack GPU: Hashcat (OpenCL)\n📊 ${d.resultado}`;
+
+        // Mostrar cards
+        cardContainer.style.display = "block";
+        resultadoEvil.style.display = "block";
+      }
+    }
   }
 
   async function poll() {
@@ -4059,6 +4351,7 @@ function scrollParaEvilTwin() {
   }
 
   window.iniciarSequenciaEvil = async function () {
+    const ssid = (document.getElementById("evilSSID").value || "").trim() || "DESCONHECIDO";
     const bssid = (document.getElementById("evilBssid").value || "").trim().toUpperCase();
     const canal = (document.getElementById("evilCanal").value || "6").trim();
     const wordlist = (document.getElementById("evilWordlist").value || "/usr/share/wordlists/rockyou.txt").trim();
@@ -4080,7 +4373,7 @@ function scrollParaEvilTwin() {
     rodando = true;
 
     try {
-      await post("/api/executar_sequencia_wpa2", {bssid: bssid, canal: canal, wordlist: wordlist});
+      await post("/api/executar_sequencia_wpa2", {ssid: ssid, bssid: bssid, canal: canal, wordlist: wordlist});
       iniciarPolling();
     } catch (e) {
       pararPolling();
