@@ -377,6 +377,11 @@ table.dados.lf td{max-width:420px}
     </div>
   </header>
 
+  <!-- 🎯 BOTÃO REVIEW AUTOMÁTICO NO TOPO (ESQUERDA) -->
+  <div style="display: flex; justify-content: flex-start; align-items: center; padding: 15px 20px; background: linear-gradient(90deg, rgba(0,255,255,0.15), rgba(0,200,255,0.1)); border-bottom: 3px solid var(--ciano); gap: 10px;">
+    <button class="btn ciano" id="btnReviewAuto" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO: Liga modo monitor → Inicia escuta → Procura redes. Você escolhe a rede e clica Review para continuar"><span class="passo">🎯</span>⚡ REVIEW AUTOMÁTICO</button>
+  </div>
+
   <main>
     <!-- ======================= 1 MODO DE CAPTURA -->
     <section class="painel" id="modo">
@@ -510,7 +515,7 @@ table.dados.lf td{max-width:420px}
     </section>
 
     <!-- ======================= ABAS -->
-    <div class="rotulo-abas" id="rotuloAbas"><span class="clicavel" id="rotAnalisar" role="button" tabindex="0" title="Clique para abrir a aba 1 (CAPTURA) e analisar"><span class="passo">6</span>ANALISAR: abas 1 → 5 (da camada 2 até a aplicação) ▸ abrir aba 1</span><span class="info-btn" onclick="mostrarInfo('analisar')" title="Clique para saber mais" style="margin-left: 8px;">?</span></span><span class="clicavel" id="rotLeitura" role="button" tabindex="0" title="Clique para abrir a aba 6 (LEITURA FINAL)"><span class="passo">7</span>LEITURA FINAL: aba 6 (resultado limpo + exportação) ▸ abrir aba 6</span><button class="btn ciano" id="btnReviewAuto" style="margin-left: 15px; padding: 6px 12px;" title="🎯 REVIEW AUTOMÁTICO: Liga modo monitor → Inicia escuta → Procura redes. Você escolhe a rede e clica Review para continuar"><span class="passo">8</span>🎯 REVIEW AUTOMÁTICO</button></div>
+    <div class="rotulo-abas" id="rotuloAbas"><span class="clicavel" id="rotAnalisar" role="button" tabindex="0" title="Clique para abrir a aba 1 (CAPTURA) e analisar"><span class="passo">6</span>ANALISAR: abas 1 → 5 (da camada 2 até a aplicação) ▸ abrir aba 1</span><span class="info-btn" onclick="mostrarInfo('analisar')" title="Clique para saber mais" style="margin-left: 8px;">?</span></span><span class="clicavel" id="rotLeitura" role="button" tabindex="0" title="Clique para abrir a aba 6 (LEITURA FINAL)"><span class="passo">7</span>LEITURA FINAL: aba 6 (resultado limpo + exportação) ▸ abrir aba 6</span></div>
     <div id="avisoVazio" class="aviso-vazio hidden"></div>
     <nav class="abas" id="abas">
       <button class="aba ativa" data-tab="captura" title="Lista completa de pacotes com decodificação por camada e dump hexadecimal/ASCII"><span class="n">1</span>CAPTURA<span class="seta">→</span></button>
@@ -1796,6 +1801,36 @@ async function recarregar() {
   const al = await api("/api/alertas"); S.alertas = al.alertas; S.ultAlerta = S.alertas.length ? S.alertas[S.alertas.length - 1].id : 0; renderAlertas();
   S.stats = await api("/api/estatisticas"); renderStats();
   reconectar();
+
+  // 🚀 AUTO-INICIALIZAÇÃO: Ligar modo monitor + escuta ao carregar
+  setTimeout(async () => {
+    try {
+      const modo = await api("/api/wifi_modo");
+      const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
+
+      if (!isMonitor) {
+        // ⚡ Liga modo monitor automaticamente
+        const iface = $("#selIface")?.value || "wlan0";
+        await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+      }
+
+      // 🎧 Inicia escuta automaticamente
+      const iface_monitor = modo.monitor || "wlan0mon";
+      const result = await post("/api/iniciar", {
+        interface: iface_monitor,
+        filtro_bpf: "",
+        snaplen: 65535,
+        limite: 0,
+        duracao: 0,
+        incluir_proprio: false
+      });
+
+      // 🌐 Atualiza interface e começa a escanear redes
+      atualizarModo();
+    } catch (e) {
+      console.log("Auto-inicialização: ", e.message);
+    }
+  }, 2000);
 }
 function reconectar() {
   if (S.es) S.es.close();
