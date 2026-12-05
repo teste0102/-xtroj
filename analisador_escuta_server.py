@@ -4567,34 +4567,60 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.exists(wordlist):
             return self._erro(400, f"Wordlist não encontrada: {wordlist}")
 
+        with _SEQ_TRAVA:
+            if _SEQ["ativo"]:
+                return self._erro(409, "Já existe uma sequência WPA2 em andamento")
+
         def executar_sequencia():
             try:
+                _seq_reset(bssid)
+                threading.Thread(target=_seq_ticker, daemon=True, name="seq-tick").start()
                 self.app.log.info(f"=== INICIANDO SEQUÊNCIA WPA2 (GPU) para {bssid} ===", extra=L("ATAQUE"))
+                _seq_log(f"=== SEQUÊNCIA WPA2 (GPU) iniciada para {bssid} ===")
 
                 # ETAPA 1: Injeção (Deauth)
+                _seq_etapa(1, 5)
+                _seq_log("[1/3] INJEÇÃO: enviando deauth frames...")
                 self.app.log.info(f"[1/3] INJEÇÃO: Enviando deauth frames...", extra=L("ATAQUE"))
                 if not self._injetar_com_scapy(bssid, iface_monitor, canal, "deauth"):
                     self.app.log.error(f"Falha na injeção", extra=L("ATAQUE"))
+                    _seq_log("🔴 ERRO: falha na injeção de deauth")
+                    _seq_set(status="erro", resultado="Falha na injeção de deauth")
                     return
+                _seq_set(progresso=100)
+                _seq_log("🟢 Deauth enviado (50 pacotes)")
                 time.sleep(2)
 
                 # ETAPA 2: Captura de Handshake
+                _seq_etapa(2, 32)
+                _seq_log("[2/3] CAPTURA: aguardando 4-way handshake (30s)...")
                 self.app.log.info(f"[2/3] CAPTURA: Aguardando 4-way handshake (30s)...", extra=L("ATAQUE"))
                 arquivo_cap = self._capturar_handshake(bssid, iface_monitor, duracao=30)
                 if not arquivo_cap or not os.path.exists(arquivo_cap):
                     self.app.log.error(f"Falha na captura de handshake", extra=L("ATAQUE"))
+                    _seq_log("🔴 ERRO: falha na captura de handshake")
+                    _seq_set(status="erro", resultado="Falha na captura de handshake")
                     return
+                _seq_set(progresso=100)
+                _seq_log(f"🟢 Handshake capturado: {arquivo_cap}")
                 self.app.log.info(f"Handshake capturado: {arquivo_cap}", extra=L("ATAQUE"))
                 time.sleep(2)
 
                 # ETAPA 3: Quebra com GPU (Hashcat) ou CPU (aircrack-ng)
+                _seq_etapa(3, 120)
+                _seq_log("[3/3] QUEBRA: iniciando com GPU Hashcat...")
                 self.app.log.info(f"[3/3] QUEBRA: Iniciando com GPU Hashcat...", extra=L("ATAQUE"))
                 resultado = self._quebrar_senha_wpa2(arquivo_cap, bssid, wordlist)
 
                 if resultado:
                     self.app.log.info(f"✅ SUCESSO: {resultado}", extra=L("ATAQUE"))
+                    _seq_log(f"🟢 SUCESSO: {resultado}")
+                    _seq_set(etapa=3, progresso=100, status="completo", resultado=resultado)
                 else:
                     self.app.log.info(f"❌ Senha não encontrada na wordlist", extra=L("ATAQUE"))
+                    _seq_log("🟡 Senha não encontrada na wordlist")
+                    _seq_set(etapa=3, progresso=100, status="completo",
+                             resultado="Senha não encontrada na wordlist")
 
                 # Limpeza
                 try:
@@ -4604,12 +4630,23 @@ class Handler(BaseHTTPRequestHandler):
 
             except Exception as e:
                 self.app.log.error(f"Erro na sequência: {str(e)}", extra=L("ATAQUE"))
+                _seq_log(f"🔴 ERRO: {str(e)}")
+                _seq_set(status="erro", resultado=f"Erro: {str(e)}")
+            finally:
+                _seq_set(ativo=False)
 
         # Executar em thread separada para não bloquear
         thread = threading.Thread(target=executar_sequencia, daemon=True, name="seq-wpa2")
         thread.start()
 
         self._json({"ok": True, "mensagem": "✅ Sequência iniciada (Deauth → Captura → GPU Crack)"})
+
+    def _get_status_sequencia_wpa2(self, qs):
+        """Retorna o progresso em tempo real da sequência WPA2 (Deauth → Handshake → Crack)."""
+        with _SEQ_TRAVA:
+            snap = {k: _SEQ[k] for k in
+                    ("etapa", "progresso", "log", "status", "resultado", "ativo", "bssid")}
+        self._json({"ok": True, **snap})
 
     def _post_injetar_pacote(self, d, tok):
         """Injeta pacotes WiFi (beacon, probe, deauth, etc)"""
@@ -4847,6 +4884,55 @@ _REGEX_BSSID = re.compile(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}")
 _QUEBRA_TRAVA = threading.Lock()
 _QUEBRA = {"ativo": False, "estado": "ocioso", "log": "", "senha": None, "pronto": False,
            "erro": None, "bssid": None, "proc": None, "arquivo": None}
+
+# ----------------------------------------------------------------------
+# Estado da SEQUÊNCIA WPA2 em tempo real (aba "Evil"): Deauth → Handshake → Crack
+# ----------------------------------------------------------------------
+_SEQ_TRAVA = threading.Lock()
+_SEQ = {"ativo": False, "etapa": 0, "progresso": 0, "log": "",
+        "status": "aguardando", "resultado": None, "bssid": None,
+        "etapa_inicio": 0.0, "etapa_dur": 1.0}
+
+
+def _seq_reset(bssid):
+    with _SEQ_TRAVA:
+        _SEQ.update(ativo=True, etapa=0, progresso=0, log="",
+                    status="aguardando", resultado=None, bssid=bssid,
+                    etapa_inicio=time.time(), etapa_dur=1.0)
+
+
+def _seq_log(msg):
+    ts = time.strftime("%H:%M:%S")
+    with _SEQ_TRAVA:
+        linhas = _SEQ["log"].split("\n") if _SEQ["log"] else []
+        linhas.append(f"[{ts}] {msg}")
+        _SEQ["log"] = "\n".join(linhas[-50:])  # mantém só as últimas 50 linhas
+
+
+def _seq_etapa(n, dur):
+    """Marca o início de uma etapa (1=Deauth, 2=Handshake, 3=Crack) e sua duração esperada."""
+    with _SEQ_TRAVA:
+        _SEQ.update(etapa=n, status="em_andamento", progresso=0,
+                    etapa_inicio=time.time(), etapa_dur=max(float(dur), 0.1))
+
+
+def _seq_set(**kw):
+    with _SEQ_TRAVA:
+        _SEQ.update(kw)
+
+
+def _seq_ticker():
+    """Interpola o progresso da etapa atual pelo tempo decorrido (barras suaves)."""
+    while True:
+        with _SEQ_TRAVA:
+            if not _SEQ["ativo"]:
+                return
+            if _SEQ["status"] == "em_andamento":
+                dec = time.time() - _SEQ["etapa_inicio"]
+                pct = int(min(95, dec / _SEQ["etapa_dur"] * 100))
+                if pct > _SEQ["progresso"]:
+                    _SEQ["progresso"] = pct
+        time.sleep(0.5)
 
 
 def _quebra_bin(nome):

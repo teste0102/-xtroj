@@ -519,8 +519,10 @@ table.dados.lf td{max-width:420px}
       <button class="aba" data-tab="app" title="Camada 7 - Aplicação: DNS, HTTP, TLS, SSH, FTP, DHCP e outros protocolos"><span class="n">5</span>APLICAÇÃO · L7<span class="seta">→</span></button>
       <button class="aba" data-tab="leitura" id="abaLeitura" title="Leitura final da sessão: resumo limpo de tudo o que foi escutado, com SHA-256 do pcap e exportação JSON/CSV/TXT"><span class="n">6</span>LEITURA FINAL</button>
       <button class="aba" data-tab="ataques" title="Ataques ativos: Evil Twin, Packet Injection, Desassociação"><span class="n">8</span>🚀 ATAQUES</button>
+      <button class="aba" data-tab="evil" title="Visualização em tempo real da sequência WPA2"><span class="n">👿</span>EVIL LIVE</button>
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
+      <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
     </nav>
 
     <!-- ======================= ABA 1: CAPTURA -->
@@ -882,6 +884,61 @@ table.dados.lf td{max-width:420px}
       <div id="statusAtaques" style="color:var(--verde);"></div></div></div>
     </section>
 
+    <!-- ABA EVIL LIVE - VISUALIZAÇÃO EM TEMPO REAL -->
+    <section class="tab" id="tab-evil">
+      <div class="painel"><div class="tit">👿 EVIL LIVE - Sequência WPA2 em Tempo Real</div><div class="corpo">
+        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:15px; margin-bottom:20px;">
+          <!-- ETAPA 1: DEAUTH -->
+          <div style="border:2px solid #ff6b6b; border-radius:8px; padding:15px; background:rgba(255,107,107,.1);">
+            <div style="font-weight:bold; color:#ff6b6b; margin-bottom:8px;">1️⃣ INJEÇÃO (DEAUTH)</div>
+            <div class="progress" style="width:100%; height:20px; background:#333; border-radius:4px; overflow:hidden; margin-bottom:5px;">
+              <div id="progDeauth" style="width:0%; height:100%; background:linear-gradient(90deg, #ff6b6b, #ff9800); transition:width 0.3s;"></div>
+            </div>
+            <div id="statusDeauth" style="font-size:12px; color:#aaa;">Aguardando...</div>
+          </div>
+
+          <!-- ETAPA 2: HANDSHAKE -->
+          <div style="border:2px solid #00bcd4; border-radius:8px; padding:15px; background:rgba(0,188,212,.1);">
+            <div style="font-weight:bold; color:#00bcd4; margin-bottom:8px;">2️⃣ CAPTURA (HANDSHAKE)</div>
+            <div class="progress" style="width:100%; height:20px; background:#333; border-radius:4px; overflow:hidden; margin-bottom:5px;">
+              <div id="progHandshake" style="width:0%; height:100%; background:linear-gradient(90deg, #00bcd4, #2196f3); transition:width 0.3s;"></div>
+            </div>
+            <div id="statusHandshake" style="font-size:12px; color:#aaa;">Aguardando...</div>
+          </div>
+
+          <!-- ETAPA 3: CRACK -->
+          <div style="border:2px solid #4caf50; border-radius:8px; padding:15px; background:rgba(76,175,80,.1);">
+            <div style="font-weight:bold; color:#4caf50; margin-bottom:8px;">3️⃣ QUEBRA (GPU)</div>
+            <div class="progress" style="width:100%; height:20px; background:#333; border-radius:4px; overflow:hidden; margin-bottom:5px;">
+              <div id="progCrack" style="width:0%; height:100%; background:linear-gradient(90deg, #4caf50, #00ff88); transition:width 0.3s;"></div>
+            </div>
+            <div id="statusCrack" style="font-size:12px; color:#aaa;">Aguardando...</div>
+          </div>
+        </div>
+
+        <!-- LOG EM TEMPO REAL -->
+        <div style="border:2px solid #666; border-radius:8px; background:#0a0a0a; padding:15px; margin-bottom:15px;">
+          <div style="color:#666; font-size:12px; margin-bottom:8px;">📋 LOG EM TEMPO REAL</div>
+          <div id="logEvil" style="background:#000; border:1px solid #333; border-radius:4px; padding:10px; height:400px; overflow-y:auto; font-family:monospace; font-size:11px; color:#00ff88; line-height:1.4;">
+Aguardando início da sequência...
+          </div>
+        </div>
+
+        <!-- RESULTADO FINAL -->
+        <div id="resultadoEvil" style="display:none; background:rgba(76,175,80,.2); border:2px solid #4caf50; border-radius:8px; padding:15px; margin-bottom:15px;">
+          <div style="color:#4caf50; font-size:16px; font-weight:bold; margin-bottom:10px;">✅ SENHA ENCONTRADA!</div>
+          <div id="senhaEncontrada" style="background:#000; padding:10px; border-radius:4px; font-family:monospace; font-size:14px; color:#00ff88; word-break:break-all;"></div>
+        </div>
+
+        <!-- CONTROLES -->
+        <div style="display:flex; gap:10px;">
+          <button class="btn roxo" onclick="iniciarSequenciaEvil()" style="font-weight:bold; flex:1;">▶️ INICIAR SEQUÊNCIA</button>
+          <button class="btn vermelho" onclick="pararSequenciaEvil()" style="flex:1;">⏹️ PARAR</button>
+          <button class="btn ciano" onclick="limparLogEvil()" style="flex:1;">🗑️ LIMPAR LOG</button>
+        </div>
+      </div></div>
+    </section>
+
     <!-- ABA FUNÇÕES / GUIA -->
     <section class="tab" id="tab-funcoes">
       <div class="painel"><div class="tit">📖 Guia de Funções</div><div class="corpo">
@@ -1077,6 +1134,86 @@ table.dados.lf td{max-width:420px}
           </div>
 
         </div>
+      </div></div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- ABA EVIL — Sequência WPA2 em tempo real                      -->
+    <!-- ============================================================ -->
+    <section class="tab" id="tab-evil">
+      <style>
+        #tab-evil .evil-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+        #tab-evil .evil-card{border:1px solid var(--line);border-left:4px solid var(--mute);border-radius:8px;padding:14px;background:var(--panel2);transition:border-color .3s,box-shadow .3s}
+        #tab-evil .evil-card .ec-tit{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--txt)}
+        #tab-evil .evil-card .ec-sub{font-size:11px;color:var(--dim);margin:4px 0 10px}
+        #tab-evil .evil-card .ec-badge{margin-left:auto;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line2)}
+        #tab-evil .barra{height:10px;border-radius:999px;background:var(--bg);overflow:hidden;border:1px solid var(--line)}
+        #tab-evil .barra > i{display:block;height:100%;width:0;border-radius:999px;transition:width .5s ease,background .3s}
+        #tab-evil .ec-pct{font-size:11px;color:var(--dim);margin-top:5px;text-align:right}
+        /* Estados de cor */
+        #tab-evil .st-aguardando{border-left-color:var(--ambar)}
+        #tab-evil .st-aguardando .ec-badge{color:var(--ambar);border-color:var(--ambar)}
+        #tab-evil .st-aguardando .barra > i{background:var(--ambar)}
+        #tab-evil .st-andamento{border-left-color:var(--azul);box-shadow:0 0 0 1px rgba(91,157,255,.25)}
+        #tab-evil .st-andamento .ec-badge{color:var(--azul);border-color:var(--azul)}
+        #tab-evil .st-andamento .barra > i{background:linear-gradient(90deg,var(--ciano),var(--azul));animation:evilPulse 1.4s ease-in-out infinite}
+        #tab-evil .st-completo{border-left-color:var(--verde)}
+        #tab-evil .st-completo .ec-badge{color:var(--verde);border-color:var(--verde)}
+        #tab-evil .st-completo .barra > i{background:var(--verde)}
+        #tab-evil .st-erro{border-left-color:var(--vermelho)}
+        #tab-evil .st-erro .ec-badge{color:var(--vermelho);border-color:var(--vermelho)}
+        #tab-evil .st-erro .barra > i{background:var(--vermelho)}
+        @keyframes evilPulse{0%,100%{opacity:1}50%{opacity:.6}}
+        #evilLog{min-height:400px;max-height:460px;overflow-y:auto;background:#05070a;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:ui-monospace,"Cascadia Code","Fira Code",Consolas,monospace;font-size:12.5px;line-height:1.6;color:#8fe3b0;white-space:pre-wrap;word-break:break-word}
+        #evilResultado{margin-top:12px;padding:12px 14px;border-radius:8px;font-weight:700;display:none}
+      </style>
+      <div class="painel"><div class="tit">😈 Sequência WPA2 em Tempo Real</div><div class="corpo">
+        <p class="mute" style="margin-top:0">Acompanhe visualmente cada etapa do ataque: <b>Deauth</b> → <b>Captura de Handshake</b> → <b>Quebra WPA2 (GPU)</b>. Use somente em redes que você administra ou tem autorização formal.</p>
+
+        <!-- Parâmetros -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">BSSID alvo
+            <input id="evilBssid" placeholder="AA:BB:CC:DD:EE:FF" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace;text-transform:uppercase">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal
+            <input id="evilCanal" value="6" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Wordlist
+            <input id="evilWordlist" value="/usr/share/wordlists/rockyou.txt" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+          </label>
+        </div>
+        <button id="evilBtn" onclick="iniciarSequenciaEvil()" class="btn cheio" style="background:linear-gradient(135deg,#ff4d5e,#b48cff);border:1px solid #ff4d5e;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA</button>
+
+        <!-- Cards por etapa -->
+        <div class="evil-grid">
+          <div class="evil-card st-aguardando" id="evilCard1">
+            <div class="ec-tit">📡 1 · Deauth <span class="ec-badge" id="evilBadge1">🟡 Aguardando</span></div>
+            <div class="ec-sub">Injeção de pacotes de desassociação</div>
+            <div class="barra"><i id="evilBar1"></i></div>
+            <div class="ec-pct" id="evilPct1">0%</div>
+          </div>
+          <div class="evil-card st-aguardando" id="evilCard2">
+            <div class="ec-tit">🤝 2 · Handshake <span class="ec-badge" id="evilBadge2">🟡 Aguardando</span></div>
+            <div class="ec-sub">Captura do 4-way handshake (tcpdump)</div>
+            <div class="barra"><i id="evilBar2"></i></div>
+            <div class="ec-pct" id="evilPct2">0%</div>
+          </div>
+          <div class="evil-card st-aguardando" id="evilCard3">
+            <div class="ec-tit">🔓 3 · Crack <span class="ec-badge" id="evilBadge3">🟡 Aguardando</span></div>
+            <div class="ec-sub">Quebra WPA2 com GPU (Hashcat)</div>
+            <div class="barra"><i id="evilBar3"></i></div>
+            <div class="ec-pct" id="evilPct3">0%</div>
+          </div>
+        </div>
+
+        <div id="evilResultado"></div>
+
+        <!-- Log em tempo real -->
+        <div style="display:flex;align-items:center;gap:8px;margin:14px 0 6px">
+          <b style="color:var(--txt)">📜 Log em tempo real</b>
+          <span class="mute" id="evilStatusGeral" style="font-size:12px">— ocioso</span>
+        </div>
+        <div id="evilLog">Aguardando início da sequência…</div>
       </div></div>
     </section>
 
@@ -3814,6 +3951,150 @@ function scrollParaEvilTwin() {
       });
     }
   }, 500);
+})();
+</script>
+
+<script>
+/* ====================================================================
+   ABA EVIL — Sequência WPA2 em tempo real (polling 1s)
+   ==================================================================== */
+(function () {
+  "use strict";
+  let timer = null;
+  let rodando = false;
+
+  const ESTADOS = {
+    aguardando: {cls: "st-aguardando", badge: "🟡 Aguardando"},
+    andamento:  {cls: "st-andamento",  badge: "🔵 Em andamento"},
+    completo:   {cls: "st-completo",   badge: "🟢 Completo"},
+    erro:       {cls: "st-erro",       badge: "🔴 Erro"},
+  };
+
+  function pintarCard(n, estado, pct) {
+    const card = document.getElementById("evilCard" + n);
+    const bar = document.getElementById("evilBar" + n);
+    const badge = document.getElementById("evilBadge" + n);
+    const pctEl = document.getElementById("evilPct" + n);
+    if (!card) return;
+    const e = ESTADOS[estado] || ESTADOS.aguardando;
+    card.className = "evil-card " + e.cls;
+    badge.textContent = e.badge;
+    bar.style.width = pct + "%";
+    pctEl.textContent = pct + "%";
+  }
+
+  // Distribui o estado global (etapa + progresso) pelos 3 cards
+  function render(d) {
+    const etapa = d.etapa || 0;
+    const prog = d.progresso || 0;
+    const st = d.status || "aguardando";
+
+    for (let n = 1; n <= 3; n++) {
+      if (n < etapa) {
+        pintarCard(n, "completo", 100);
+      } else if (n === etapa) {
+        if (st === "completo") pintarCard(n, "completo", 100);
+        else if (st === "erro") pintarCard(n, "erro", prog);
+        else pintarCard(n, "andamento", prog);
+      } else {
+        pintarCard(n, "aguardando", 0);
+      }
+    }
+    if (st === "completo" && etapa >= 3) { for (let n = 1; n <= 3; n++) pintarCard(n, "completo", 100); }
+
+    const logEl = document.getElementById("evilLog");
+    if (logEl) {
+      const colado = logEl.scrollTop + logEl.clientHeight >= logEl.scrollHeight - 20;
+      logEl.textContent = d.log || "Aguardando início da sequência…";
+      if (colado) logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    const geral = document.getElementById("evilStatusGeral");
+    if (geral) {
+      const rot = {aguardando: "🟡 aguardando", em_andamento: "🔵 em andamento", completo: "🟢 completo", erro: "🔴 erro"};
+      geral.textContent = "— " + (rot[st] || st) + (d.bssid ? " · " + d.bssid : "");
+    }
+
+    const resEl = document.getElementById("evilResultado");
+    if (resEl) {
+      if (st === "completo" && d.resultado) {
+        resEl.style.display = "block";
+        const achou = /SENHA|FOUND|Passphrase|✅/i.test(d.resultado) && !/não encontrada/i.test(d.resultado);
+        resEl.style.background = achou ? "rgba(43,255,136,.12)" : "rgba(255,176,32,.12)";
+        resEl.style.color = achou ? "var(--verde)" : "var(--ambar)";
+        resEl.style.border = "1px solid " + (achou ? "var(--verde)" : "var(--ambar)");
+        resEl.textContent = (achou ? "🟢 " : "🟡 ") + d.resultado;
+      } else if (st === "erro") {
+        resEl.style.display = "block";
+        resEl.style.background = "rgba(255,77,94,.12)";
+        resEl.style.color = "var(--vermelho)";
+        resEl.style.border = "1px solid var(--vermelho)";
+        resEl.textContent = "🔴 " + (d.resultado || "Erro na sequência");
+      }
+    }
+  }
+
+  async function poll() {
+    try {
+      const d = await api("/api/status_sequencia_wpa2");
+      render(d);
+      if (!d.ativo && (d.status === "completo" || d.status === "erro")) {
+        pararPolling();
+      }
+    } catch (e) {
+      // falha pontual de rede: continua tentando
+    }
+  }
+
+  function iniciarPolling() {
+    if (timer) clearInterval(timer);
+    poll();
+    timer = setInterval(poll, 1000);
+  }
+  function pararPolling() {
+    if (timer) { clearInterval(timer); timer = null; }
+    rodando = false;
+    const btn = document.getElementById("evilBtn");
+    if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA"; }
+  }
+
+  window.iniciarSequenciaEvil = async function () {
+    const bssid = (document.getElementById("evilBssid").value || "").trim().toUpperCase();
+    const canal = (document.getElementById("evilCanal").value || "6").trim();
+    const wordlist = (document.getElementById("evilWordlist").value || "/usr/share/wordlists/rockyou.txt").trim();
+
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      if (window.toast) toast("BSSID inválido (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      else alert("BSSID inválido (formato AA:BB:CC:DD:EE:FF)");
+      return;
+    }
+
+    const resEl = document.getElementById("evilResultado");
+    if (resEl) resEl.style.display = "none";
+    for (let n = 1; n <= 3; n++) pintarCard(n, "aguardando", 0);
+    const logEl = document.getElementById("evilLog");
+    if (logEl) logEl.textContent = "🚀 Iniciando sequência…";
+
+    const btn = document.getElementById("evilBtn");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
+    rodando = true;
+
+    try {
+      await post("/api/executar_sequencia_wpa2", {bssid: bssid, canal: canal, wordlist: wordlist});
+      iniciarPolling();
+    } catch (e) {
+      pararPolling();
+      if (logEl) logEl.textContent = "🔴 Erro ao iniciar: " + e.message;
+      if (window.toast) toast(e.message, "var(--vermelho)");
+    }
+  };
+
+  // Ao abrir a aba Evil, sincroniza com qualquer sequência já em andamento
+  document.getElementById("abas").addEventListener("click", function (ev) {
+    const b = ev.target.closest('.aba[data-tab="evil"]');
+    if (!b) return;
+    if (window.S && S.token) poll();
+  });
 })();
 </script>
 </body>
