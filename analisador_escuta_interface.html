@@ -3522,15 +3522,13 @@ function salvarConfigEvilTwin() {
 }
 
 function usarNoEvilTwin(ssid, bssid, canal) {
-  const configSalva = carregarConfigSalvasEvilTwin();
-  const isValidaSalva = validarConfigEvilTwin(configSalva);
-
-  // Se existe config válida salva, usa ela; senão usa dados da rede
-  const ssidFinal = isValidaSalva ? configSalva.ssid : ssid;
-  const bssidFinal = isValidaSalva ? configSalva.bssid : bssid;
-  const canalFinal = isValidaSalva ? configSalva.canal : canal;
-  const tipoFinal = isValidaSalva ? (configSalva.tipoInjecao || 'probe') : 'probe';
-  const macFinal = isValidaSalva ? (configSalva.macEstacao || '') : '';
+  // 🔄 SEMPRE usar dados da REDE NOVA clicada (não usar cache antigo)
+  // Isso evita ficar preso em BSSID/SSID antigos
+  const ssidFinal = ssid;
+  const bssidFinal = bssid;
+  const canalFinal = canal;
+  const tipoFinal = 'probe';
+  const macFinal = '';
 
   // Preencher TODOS os campos - EVIL TWIN
   document.getElementById('ssidEvilTwin').value = ssidFinal;
