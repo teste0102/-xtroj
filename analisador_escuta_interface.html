@@ -1253,24 +1253,48 @@ Aguardando início da sequência...
         #evilResultado{margin-top:12px;padding:12px 14px;border-radius:8px;font-weight:700;display:none}
       </style>
       <div class="painel"><div class="tit">😈 Sequência WPA2 em Tempo Real</div><div class="corpo">
-        <p class="mute" style="margin-top:0">Acompanhe visualmente cada etapa do ataque: <b>Deauth</b> → <b>Captura de Handshake</b> → <b>Quebra WPA2 (GPU)</b>. Use somente em redes que você administra ou tem autorização formal.</p>
-
-        <!-- Parâmetros -->
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">SSID (nome da rede)
-            <input id="evilSSID" placeholder="ex: WiFi_Publica" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">BSSID alvo
-            <input id="evilBssid" placeholder="AA:BB:CC:DD:EE:FF" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace;text-transform:uppercase">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal da Rede Alvo (1-14)
-            <input id="evilCanal" value="6" placeholder="ex: 6, 11" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace" title="Canal ESPECÍFICO onde a rede alvo está operando. Vem automático da rede detectada lá em cima. ⚠️ DIFERENTE do 'Canal da placa' que pode fazer HOP (varrer vários canais)">
-          </label>
-          <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Wordlist
-            <input id="evilWordlist" value="/usr/share/wordlists/rockyou.txt" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
-          </label>
+        <!-- TABS A e B -->
+        <div style="display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid var(--line);padding-bottom:10px">
+          <button id="tabOpA" onclick="S.opSeq='A';$('#tabOpA').style.borderBottom='3px solid var(--ciano)';$('#tabOpB').style.borderBottom='none';$('#conteudoA').style.display='block';$('#conteudoB').style.display='none'" class="btn" style="flex:1;background:var(--bg2);border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:8px;font-weight:bold;color:var(--ciano)">🔄 Opção A: Evil Twin + Injeção + Desassoc</button>
+          <button id="tabOpB" onclick="S.opSeq='B';$('#tabOpB').style.borderBottom='3px solid var(--ciano)';$('#tabOpA').style.borderBottom='none';$('#conteudoA').style.display='none';$('#conteudoB').style.display='block'" class="btn" style="flex:1;background:var(--bg2);border:none;border-radius:0;padding:8px;font-weight:bold;color:var(--dim)">⚡ Opção B: Deauth → Handshake → Crack GPU</button>
         </div>
-        <button id="evilBtn" onclick="iniciarSequenciaEvil()" class="btn cheio" style="background:linear-gradient(135deg,#ff4d5e,#b48cff);border:1px solid #ff4d5e;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA</button>
+
+        <!-- CONTEÚDO A: Evil Twin + Injeção + Desassociação -->
+        <div id="conteudoA" style="display:block">
+          <p class="mute" style="margin-top:0">Acompanhe visualmente cada etapa: <b>Evil Twin</b> → <b>Injeção de Pacotes</b> → <b>Desassociação</b>.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">SSID (nome da rede)
+              <input id="evilSSID_A" placeholder="ex: WiFi_Publica" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">BSSID alvo
+              <input id="evilBssid_A" placeholder="AA:BB:CC:DD:EE:FF" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace;text-transform:uppercase">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal da Rede Alvo (1-14)
+              <input id="evilCanal_A" value="6" placeholder="ex: 6, 11" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+            </label>
+          </div>
+          <button id="evilBtn_A" onclick="iniciarSequenciaEvil_A()" class="btn cheio" style="background:linear-gradient(135deg,#ff4d5e,#b48cff);border:1px solid #ff4d5e;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção A)</button>
+        </div>
+
+        <!-- CONTEÚDO B: Deauth → Handshake → Crack -->
+        <div id="conteudoB" style="display:none">
+          <p class="mute" style="margin-top:0">Acompanhe visualmente cada etapa do ataque completo: <b>Deauth</b> → <b>Captura de Handshake</b> → <b>Quebra WPA2 (GPU)</b>. Wordlist será baixada automaticamente.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:12px 0">
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">SSID (nome da rede)
+              <input id="evilSSID_B" placeholder="ex: WiFi_Publica" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">BSSID alvo
+              <input id="evilBssid_B" placeholder="AA:BB:CC:DD:EE:FF" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace;text-transform:uppercase">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Canal da Rede Alvo (1-14)
+              <input id="evilCanal_B" value="6" placeholder="ex: 6, 11" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+            </label>
+            <label style="display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--dim)">Wordlist (auto-download)
+              <input id="evilWordlist_B" value="/usr/share/wordlists/rockyou.txt" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
+            </label>
+          </div>
+          <button id="evilBtn_B" onclick="iniciarSequenciaEvil_B()" class="btn cheio" style="background:linear-gradient(135deg,#4d9bff,#b48cff);border:1px solid #4d9bff;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção B - Crack)</button>
+        </div>
 
         <!-- Cards por etapa -->
         <div class="evil-grid">
@@ -1325,6 +1349,7 @@ const S = {
   sel: null, cache: new Map(), alertas: [], logs: [], stats: null, status: null,
   aba: "captura", filtro: "", busca: "", modo: "ascii", es: null, sujo: true, tabelas: {},
   ifaces: [], lf: null, lfCarregando: false, modoOk: (() => { try { return sessionStorage.getItem("modoOk") === "1"; } catch { return false; } })(),
+  opSeq: 'A',
 };
 
 // ⚡ CAMINHO B: Estado global da sequência WPA2 (sincronizado com servidor)
@@ -4438,6 +4463,82 @@ function scrollParaEvilTwin() {
     const btn = document.getElementById("evilBtn");
     if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA"; }
   }
+
+  // 🔄 OPÇÃO A: Evil Twin + Injeção + Desassoc
+  window.iniciarSequenciaEvil_A = async function () {
+    const ssid = (document.getElementById("evilSSID_A").value || "").trim() || "DESCONHECIDO";
+    const bssid = (document.getElementById("evilBssid_A").value || "").trim().toUpperCase();
+    const canal = (document.getElementById("evilCanal_A").value || "6").trim();
+
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      if (window.toast) toast("BSSID inválido (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      else alert("BSSID inválido (formato AA:BB:CC:DD:EE:FF)");
+      return;
+    }
+
+    const logEl = document.getElementById("evilLog");
+    if (logEl) logEl.innerHTML = "🚀 <b>Opção A:</b> Evil Twin + Injeção + Desassoc<br>0️⃣ Ativando modo monitor…";
+
+    const btn = document.getElementById("evilBtn_A");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
+
+    try {
+      // Ativar modo monitor
+      await post("/api/wifi_modo", {interface: "wlan0", modo: "monitor"});
+      if (logEl) logEl.innerHTML += "<br>✅ Modo monitor ativado";
+
+      // Executar sequência completa (Evil + Injeção + Desassoc)
+      const iface = "wlan0mon";
+      const result = await post("/api/executar_tudo", {ssid, bssid, canal, interface: iface});
+
+      if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA COMPLETA!");
+      if (window.toast) toast("✅ Opção A concluída!", "var(--verde)", 5000);
+    } catch (e) {
+      if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
+      if (window.toast) toast(e.message, "var(--vermelho)", 7000);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA (Opção A)"; }
+    }
+  };
+
+  // ⚡ OPÇÃO B: Deauth → Handshake → Crack (com download de wordlist)
+  window.iniciarSequenciaEvil_B = async function () {
+    const ssid = (document.getElementById("evilSSID_B").value || "").trim() || "DESCONHECIDO";
+    const bssid = (document.getElementById("evilBssid_B").value || "").trim().toUpperCase();
+    const canal = (document.getElementById("evilCanal_B").value || "6").trim();
+    const wordlist = (document.getElementById("evilWordlist_B").value || "/usr/share/wordlists/rockyou.txt").trim();
+
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      if (window.toast) toast("BSSID inválido (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      else alert("BSSID inválido (formato AA:BB:CC:DD:EE:FF)");
+      return;
+    }
+
+    const logEl = document.getElementById("evilLog");
+    if (logEl) logEl.innerHTML = "🚀 <b>Opção B:</b> Deauth → Handshake → Crack GPU<br>⬇️ Baixando wordlist se necessário…";
+
+    const btn = document.getElementById("evilBtn_B");
+    if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
+
+    try {
+      // Verificar/baixar wordlist
+      const dlResult = await post("/api/download_wordlist", {wordlist});
+      if (logEl) logEl.innerHTML += `<br>✅ Wordlist pronta (${dlResult.tamanho || 'ok'})`;
+
+      // Executar sequência WPA2 completa (Deauth → Handshake → Crack)
+      await post("/api/executar_sequencia_wpa2", {ssid, bssid, canal, wordlist});
+
+      if (logEl) logEl.innerHTML += "<br>⏳ Sequência iniciada - acompanhe abaixo...";
+      iniciarPolling();
+      if (window.toast) toast("✅ Opção B iniciada! Crack em GPU…", "var(--verde)", 5000);
+    } catch (e) {
+      pararPolling();
+      if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
+      if (window.toast) toast(e.message, "var(--vermelho)", 7000);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA (Opção B - Crack)"; }
+    }
+  };
 
   window.iniciarSequenciaEvil = async function () {
     const ssid = (document.getElementById("evilSSID").value || "").trim() || "DESCONHECIDO";
