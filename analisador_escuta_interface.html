@@ -1873,29 +1873,36 @@ async function recarregar() {
   setTimeout(async () => {
     try {
       const modo = await api("/api/wifi_modo");
-      const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
+      const status = await api("/api/status");
 
-      if (!isMonitor) {
-        // ⚠️ PARAR ESCUTA ANTES de trocar modo
-        try {
-          await post("/api/parar", {});
-        } catch (e) {}
+      // Se JÁ está capturando, não tenta iniciar novamente!
+      const jaCaeta = status?.estado === "capturando" || status?.estado === "iniciando";
 
-        // ⚡ Liga modo monitor
-        const iface = $("#selIface")?.value || "wlan0";
-        await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+      if (!jaCaeta) {
+        const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
+
+        if (!isMonitor) {
+          // ⚠️ PARAR ESCUTA ANTES de trocar modo
+          try {
+            await post("/api/parar", {});
+          } catch (e) {}
+
+          // ⚡ Liga modo monitor
+          const iface = $("#selIface")?.value || "wlan0";
+          await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+        }
+
+        // 🎧 Inicia escuta
+        const iface_monitor = modo.monitor || "wlan0mon";
+        await post("/api/iniciar", {
+          interface: iface_monitor,
+          filtro_bpf: "",
+          snaplen: 65535,
+          limite: 0,
+          duracao: 0,
+          incluir_proprio: false
+        });
       }
-
-      // 🎧 Inicia escuta
-      const iface_monitor = modo.monitor || "wlan0mon";
-      await post("/api/iniciar", {
-        interface: iface_monitor,
-        filtro_bpf: "",
-        snaplen: 65535,
-        limite: 0,
-        duracao: 0,
-        incluir_proprio: false
-      });
 
       // 🌐 Conectar SSE + Aguardar captura ficar "capturando" antes de atualizar
       reconectar();
