@@ -4500,13 +4500,17 @@ function scrollParaEvilTwin() {
     }
 
     try {
+      // 🔄 SELECIONAR AUTOMATICAMENTE wlan0 (não deixar "any")
+      const selIface = document.getElementById("selIface");
+      if (selIface) selIface.value = "wlan0";
+
       // ⚠️ PARAR escuta anterior (se houver)
       try {
         await post("/api/parar", {});
       } catch (e) {}
 
       // ⚡ Ativa MODO MONITOR
-      const iface = $("#selIface")?.value || "wlan0";
+      const iface = "wlan0";
       await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
 
       // 🎧 Inicia ESCUTA
