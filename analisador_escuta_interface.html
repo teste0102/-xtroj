@@ -379,8 +379,8 @@ table.dados.lf td{max-width:420px}
 
   <!-- 🎯 BOTÕES REVIEW AUTOMÁTICO A E B NO TOPO (ESQUERDA) -->
   <div style="display: flex; justify-content: flex-start; align-items: center; padding: 15px 20px; background: linear-gradient(90deg, rgba(0,255,255,0.15), rgba(0,200,255,0.1)); border-bottom: 3px solid var(--ciano); gap: 10px; flex-wrap: wrap;">
-    <button class="btn ciano" id="btnReviewAutoA" onclick="S.opSeq='A'; window.iniciarReviewAuto()" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW AUTOMÁTICO (A)</button>
-    <button class="btn ciano" id="btnReviewAutoB" onclick="S.opSeq='B'; S.dashTab='B'; document.getElementById('conteudoA').style.display='none'; document.getElementById('conteudoB').style.display='block'; document.getElementById('btnDashA').style.borderBottom='none'; document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)'; window.iniciarReviewAuto()" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO (B): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW AUTOMÁTICO (B)</button>
+    <button class="btn ciano" id="btnReviewAutoA" onclick="window.iniciarReviewAuto('A')" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW AUTOMÁTICO (A)</button>
+    <button class="btn ciano" id="btnReviewAutoB" onclick="window.iniciarReviewAuto('B')" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO (B): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW AUTOMÁTICO (B)</button>
   </div>
 
   <main>
@@ -4526,7 +4526,23 @@ function scrollParaEvilTwin() {
   }
 
   // 🎯 REVIEW AUTOMÁTICO: Ativa Monitor + Inicia Escuta (SEM pedir nada)
-  window.iniciarReviewAuto = async function() {
+  window.iniciarReviewAuto = async function(op) {
+    S.opSeq = op || 'A';
+
+    // Se for B, trocar para dashboard B
+    if (op === 'B') {
+      const conteudoA = document.getElementById('conteudoA');
+      const conteudoB = document.getElementById('conteudoB');
+      const btnDashA = document.getElementById('btnDashA');
+      const btnDashB = document.getElementById('btnDashB');
+
+      if (conteudoA) conteudoA.style.display = 'none';
+      if (conteudoB) conteudoB.style.display = 'block';
+      if (btnDashA) btnDashA.style.borderBottom = 'none';
+      if (btnDashB) btnDashB.style.borderBottom = '3px solid var(--ciano)';
+      S.dashTab = 'B';
+    }
+
     try {
       // ⚠️ PARAR escuta anterior (se houver)
       try {
@@ -4552,7 +4568,7 @@ function scrollParaEvilTwin() {
       reconectar();
       atualizarModo();
 
-      if (window.toast) toast("✅ Review Automático ativado! Redes aparecem abaixo.", "var(--verde)", 3000);
+      if (window.toast) toast("✅ Review Automático ativado!", "var(--verde)", 3000);
     } catch (e) {
       if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)", 5000);
     }
