@@ -1897,9 +1897,20 @@ async function recarregar() {
         incluir_proprio: false
       });
 
-      // 🌐 Conectar SSE + Atualizar redes
+      // 🌐 Conectar SSE + Atualizar redes IMEDIATAMENTE
       reconectar();
-      atualizarModo();
+      atualizarModo(); // AGORA
+      // Aumentar frequência temporariamente (a cada 2s) até aparecer redes
+      clearInterval(intervaloModo);
+      let cont = 0;
+      intervaloModo = setInterval(() => {
+        atualizarModo();
+        cont++;
+        if (cont >= 10) { // Após 20 segundos (10 × 2s), volta ao normal (5s)
+          clearInterval(intervaloModo);
+          intervaloModo = setInterval(atualizarModo, 5000);
+        }
+      }, 2000);
     } catch (e) {
       console.log("Auto-inicialização: ", e.message);
     }
