@@ -1893,7 +1893,7 @@ async function recarregar() {
         }
 
         // 🎧 Inicia escuta
-        const iface_monitor = modo.monitor || "wlan0mon";
+        const iface_monitor = modo.interfaces?.find(i => i.tipo === "monitor")?.nome || "wlan0mon";
         await post("/api/iniciar", {
           interface: iface_monitor,
           filtro_bpf: "",
@@ -1919,7 +1919,7 @@ async function recarregar() {
         }
       }, 1000);
     } catch (e) {
-      console.log("Auto-inicialização: ", e.message);
+      console.error("🔴 Auto-inicialização FALHOU:", e);
     }
   }, 2000);
 }
