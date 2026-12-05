@@ -1897,9 +1897,11 @@ async function recarregar() {
         incluir_proprio: false
       });
 
-      // 🌐 Conectar SSE + Atualizar redes IMEDIATAMENTE
+      // 🌐 Conectar SSE + Aguardar captura ficar "capturando" antes de atualizar
       reconectar();
-      atualizarModo(); // AGORA
+      // Aguarda 5 segundos para captura entrar em estado "capturando"
+      await new Promise(r => setTimeout(r, 5000));
+      atualizarModo(); // AGORA (após 5s)
       // Aumentar frequência temporariamente (a cada 2s) até aparecer redes
       clearInterval(intervaloModo);
       let cont = 0;
