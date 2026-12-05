@@ -1577,10 +1577,11 @@ $("#btnAutoParar").onclick = async () => {
 // 🎯 REVIEW AUTOMÁTICO: Modo Monitor → Escuta → Procura Redes
 $("#btnReviewAuto").onclick = async () => {
   const iface = $("#selIface").value || "wlan0";
-  if (!confirm(`Iniciar Review Automático?\n\n1. Liga modo monitor em ${iface}\n2. Inicia escuta\n3. Procura redes\n\nVocê escolhe a rede e clica Review para continuar.`)) return;
 
+  if ($("#btnReviewAuto").disabled) return;
   $("#btnReviewAuto").disabled = true;
-  toast(`⏳ Ativando Review Automático…`, "var(--ciano)", 4000);
+
+  toast(`⏳ Review Automático iniciando: (1) modo monitor em ${iface} (2) escuta (3) procura redes…`, "var(--ciano)", 5000);
 
   try {
     // 1️⃣ ATIVAR MODO MONITOR
