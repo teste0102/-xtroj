@@ -1926,7 +1926,8 @@ async function recarregar() {
         incluir_proprio: false
       });
 
-      // 🌐 Atualiza interface e começa a escanear redes
+      // 🌐 Conectar SSE (streaming) + atualizar redes
+      reconectar();
       atualizarModo();
     } catch (e) {
       console.log("Auto-inicialização: ", e.message);
