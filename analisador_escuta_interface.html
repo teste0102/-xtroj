@@ -1592,6 +1592,13 @@ $("#btnReviewAuto").onclick = async () => {
   toast(`⏳ Review Automático iniciando: (1) modo monitor em ${iface} (2) escuta (3) procura redes…`, "var(--ciano)", 5000);
 
   try {
+    // ⚠️ PARAR ESCUTA ANTES de trocar modo
+    try {
+      await post("/api/parar", {});
+    } catch (e) {
+      // OK se não houver escuta ativa
+    }
+
     // 1️⃣ ATIVAR MODO MONITOR
     toast(`1️⃣ Ativando modo monitor em ${iface}…`, "var(--ciano)");
     const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
