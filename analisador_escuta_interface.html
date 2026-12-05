@@ -1809,6 +1809,13 @@ async function recarregar() {
       const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
 
       if (!isMonitor) {
+        // ⚠️ PARAR ESCUTA ANTES de trocar modo
+        try {
+          await post("/api/parar", {});
+        } catch (e) {
+          // OK se não houver escuta ativa
+        }
+
         // ⚡ Liga modo monitor automaticamente
         const iface = $("#selIface")?.value || "wlan0";
         await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
