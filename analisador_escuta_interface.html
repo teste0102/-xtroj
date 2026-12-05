@@ -1296,25 +1296,86 @@ Aguardando início da sequência...
           <button id="evilBtn_B" onclick="iniciarSequenciaEvil_B()" class="btn cheio" style="background:linear-gradient(135deg,#4d9bff,#b48cff);border:1px solid #4d9bff;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção B - Crack)</button>
         </div>
 
-        <!-- Cards por etapa -->
-        <div class="evil-grid">
-          <div class="evil-card st-aguardando" id="evilCard1">
-            <div class="ec-tit">📡 1 · Deauth <span class="ec-badge" id="evilBadge1">🟡 Aguardando</span></div>
-            <div class="ec-sub">Injeção de pacotes de desassociação</div>
-            <div class="barra"><i id="evilBar1"></i></div>
-            <div class="ec-pct" id="evilPct1">0%</div>
+        <!-- DASHBOARD VISUAL COM ABAS A E B -->
+        <div style="display:flex;gap:8px;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:10px">
+          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
+          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
+        </div>
+
+        <!-- DASHBOARD A: Evil Twin -->
+        <div id="dashboardA" style="display:block">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0">
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">👻</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Evil Twin</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--ciano);margin-top:6px" id="dashA_evil">INATIVO</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">📡</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Clients</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--verde);margin-top:6px" id="dashA_clients">0</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">📊</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Pacotes Injetados</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--ambar);margin-top:6px" id="dashA_pkt">0</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">❌</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Desassociações</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--vermelho);margin-top:6px" id="dashA_deauth">0</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">⏱️</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Tempo Decorrido</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--azul);margin-top:6px;font-family:monospace" id="dashA_tempo">00:00:00</div>
+            </div>
           </div>
-          <div class="evil-card st-aguardando" id="evilCard2">
-            <div class="ec-tit">🤝 2 · Handshake <span class="ec-badge" id="evilBadge2">🟡 Aguardando</span></div>
-            <div class="ec-sub">Captura do 4-way handshake (tcpdump)</div>
-            <div class="barra"><i id="evilBar2"></i></div>
-            <div class="ec-pct" id="evilPct2">0%</div>
+        </div>
+
+        <!-- DASHBOARD B: Deauth → Handshake → Crack -->
+        <div id="dashboardB" style="display:none">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0">
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">📡</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Deauth Enviados</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--ciano);margin-top:6px" id="dashB_deauth">0</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">🤝</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Handshake</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--verde);margin-top:6px" id="dashB_hs">❌ NÃO CAPTURADO</div>
+              <div style="font-size:11px;color:var(--dim);margin-top:4px" id="dashB_hsize">0 KB</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px">
+              <div style="font-size:28px;text-align:center">🔓</div>
+              <div style="color:var(--dim);font-size:11px;text-align:center;margin-top:4px">Crack GPU</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--ciano);margin-top:6px;text-align:center" id="dashB_crack">0%</div>
+              <div style="background:var(--bg3);border-radius:4px;height:8px;margin-top:8px;overflow:hidden">
+                <div id="dashB_crackbar" style="height:100%;width:0%;background:linear-gradient(90deg,#00ff00,#ffff00);transition:width 0.3s"></div>
+              </div>
+              <div style="font-size:11px;color:var(--dim);margin-top:4px;text-align:center" id="dashB_speed">0 tries/s</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">⏱️</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Tempo Decorrido</div>
+              <div style="font-size:18px;font-weight:bold;color:var(--azul);margin-top:6px;font-family:monospace" id="dashB_tempo">00:00:00</div>
+            </div>
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">🔑</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">SENHA</div>
+              <div style="font-size:14px;font-weight:bold;color:var(--verde);margin-top:6px;font-family:monospace;word-break:break-all" id="dashB_senha">procurando...</div>
+            </div>
           </div>
-          <div class="evil-card st-aguardando" id="evilCard3">
-            <div class="ec-tit">🔓 3 · Crack <span class="ec-badge" id="evilBadge3">🟡 Aguardando</span></div>
-            <div class="ec-sub">Quebra WPA2 com GPU (Hashcat)</div>
-            <div class="barra"><i id="evilBar3"></i></div>
-            <div class="ec-pct" id="evilPct3">0%</div>
+
+          <!-- INFO ALVO -->
+          <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:12px">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+              <div><span style="color:var(--dim)">🌐 SSID:</span> <b id="dashB_ssid">—</b></div>
+              <div><span style="color:var(--dim)">📶 BSSID:</span> <b id="dashB_bssid">—</b></div>
+              <div><span style="color:var(--dim)">📡 Canal:</span> <b id="dashB_canal">—</b></div>
+              <div><span style="color:var(--dim)">🔒 Wordlist:</span> <b id="dashB_wl">rockyou.txt</b></div>
+            </div>
           </div>
         </div>
 
@@ -4492,6 +4553,7 @@ function scrollParaEvilTwin() {
       const result = await post("/api/executar_tudo", {ssid, bssid, canal, interface: iface});
 
       if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA COMPLETA!");
+      window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
       if (window.toast) toast("✅ Opção A concluída!", "var(--verde)", 5000);
     } catch (e) {
       if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
@@ -4525,11 +4587,17 @@ function scrollParaEvilTwin() {
       const dlResult = await post("/api/download_wordlist", {wordlist});
       if (logEl) logEl.innerHTML += `<br>✅ Wordlist pronta (${dlResult.tamanho || 'ok'})`;
 
+      // Atualizar dashboard com dados iniciais
+      document.getElementById("dashB_ssid").textContent = ssid;
+      document.getElementById("dashB_bssid").textContent = bssid;
+      document.getElementById("dashB_canal").textContent = canal;
+
       // Executar sequência WPA2 completa (Deauth → Handshake → Crack)
       await post("/api/executar_sequencia_wpa2", {ssid, bssid, canal, wordlist});
 
       if (logEl) logEl.innerHTML += "<br>⏳ Sequência iniciada - acompanhe abaixo...";
       iniciarPolling();
+      window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
       if (window.toast) toast("✅ Opção B iniciada! Crack em GPU…", "var(--verde)", 5000);
     } catch (e) {
       pararPolling();
@@ -4572,11 +4640,82 @@ function scrollParaEvilTwin() {
     }
   };
 
+  // 🔄 ATUALIZAR DASHBOARD A CADA 2 SEGUNDOS
+  window.atualizarDashboard = async function() {
+    if (!S.token) return;
+
+    try {
+      // Buscar dados do servidor
+      const data = await api("/api/status_sequencia");
+      if (!data) return;
+
+      // OPÇÃO A: Evil Twin
+      if (S.dashTab === 'A' || S.opSeq === 'A') {
+        document.getElementById("dashA_evil").textContent = data.evil_ativo ? "✅ ATIVO" : "❌ INATIVO";
+        document.getElementById("dashA_evil").style.color = data.evil_ativo ? "var(--verde)" : "var(--dim)";
+        document.getElementById("dashA_clients").textContent = data.clients_conectados || "0";
+        document.getElementById("dashA_pkt").textContent = fmtN(data.pacotes_injetados || 0);
+        document.getElementById("dashA_deauth").textContent = fmtN(data.deauths_enviados || 0);
+        document.getElementById("dashA_tempo").textContent = data.tempo_decorrido || "00:00:00";
+      }
+
+      // OPÇÃO B: Deauth → Handshake → Crack
+      if (S.dashTab === 'B' || S.opSeq === 'B') {
+        document.getElementById("dashB_deauth").textContent = fmtN(data.deauth_sent || 0);
+
+        const hsStatus = document.getElementById("dashB_hs");
+        const hsSize = document.getElementById("dashB_hsize");
+        if (data.handshake_capturado) {
+          hsStatus.textContent = "✅ CAPTURADO";
+          hsStatus.style.color = "var(--verde)";
+          hsSize.textContent = data.handshake_size || "0 KB";
+        } else {
+          hsStatus.textContent = "⏳ BUSCANDO...";
+          hsStatus.style.color = "var(--ambar)";
+          hsSize.textContent = "0 KB";
+        }
+
+        const crackPct = data.crack_progress || 0;
+        document.getElementById("dashB_crack").textContent = crackPct + "%";
+        document.getElementById("dashB_crackbar").style.width = crackPct + "%";
+        document.getElementById("dashB_speed").textContent = (data.hashcat_speed || "0") + " tries/s";
+
+        document.getElementById("dashB_tempo").textContent = data.tempo_decorrido || "00:00:00";
+
+        if (data.senha_encontrada) {
+          document.getElementById("dashB_senha").textContent = data.senha_encontrada;
+          document.getElementById("dashB_senha").style.color = "var(--verde)";
+          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)", 10000);
+        }
+
+        document.getElementById("dashB_ssid").textContent = data.ssid || "—";
+        document.getElementById("dashB_bssid").textContent = data.bssid || "—";
+        document.getElementById("dashB_canal").textContent = data.canal || "—";
+      }
+    } catch (e) {
+      console.log("Dashboard update:", e.message);
+    }
+  };
+
+  // Polling automático a cada 2 segundos quando sequência está ativa
+  window.dashboardInterval = null;
+  window.iniciarPollingDashboard = function() {
+    if (window.dashboardInterval) clearInterval(window.dashboardInterval);
+    window.dashboardInterval = setInterval(() => window.atualizarDashboard(), 2000);
+  };
+  window.pararPollingDashboard = function() {
+    if (window.dashboardInterval) clearInterval(window.dashboardInterval);
+    window.dashboardInterval = null;
+  };
+
   // Ao abrir a aba Evil, sincroniza com qualquer sequência já em andamento
   document.getElementById("abas").addEventListener("click", function (ev) {
     const b = ev.target.closest('.aba[data-tab="evil"]');
     if (!b) return;
-    if (window.S && S.token) poll();
+    if (window.S && S.token) {
+      poll();
+      window.iniciarPollingDashboard();
+    }
   });
 })();
 </script>
