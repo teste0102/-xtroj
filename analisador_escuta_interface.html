@@ -415,10 +415,6 @@ table.dados.lf td{max-width:420px}
     <!-- ======================= CONTROLE DA ESCUTA -->
     <section class="painel" id="painelControle">
       <div class="controle">
-        <!-- 🎯 BOTÃO REVIEW AUTOMÁTICO EM DESTAQUE NO TOPO -->
-        <div class="linha" style="justify-content: center; margin-bottom: 20px; background: rgba(0,255,255,0.05); padding: 15px; border-radius: 8px; border: 2px solid var(--ciano);">
-          <button class="btn ciano" id="btnReviewAuto" style="font-size: 16px; padding: 12px 20px;" title="🎯 REVIEW AUTOMÁTICO: Liga modo monitor → Inicia escuta → Procura redes. Você escolhe a rede e clica Review para continuar"><span class="passo">🎯</span>⚡ REVIEW AUTOMÁTICO</button>
-        </div>
         <div class="grupo">
           <label for="selIface"><span class="passo">2</span>Interface</label>
           <select class="inp" id="selIface" title="Interface onde o tcpdump vai escutar" onfocus="this.size=Math.min(this.options.length, 5)" onblur="this.size=1" onclick="this.focus()"></select>
@@ -514,7 +510,7 @@ table.dados.lf td{max-width:420px}
     </section>
 
     <!-- ======================= ABAS -->
-    <div class="rotulo-abas" id="rotuloAbas"><span class="clicavel" id="rotAnalisar" role="button" tabindex="0" title="Clique para abrir a aba 1 (CAPTURA) e analisar"><span class="passo">6</span>ANALISAR: abas 1 → 5 (da camada 2 até a aplicação) ▸ abrir aba 1</span><span class="info-btn" onclick="mostrarInfo('analisar')" title="Clique para saber mais" style="margin-left: 8px;">?</span></span><span class="clicavel" id="rotLeitura" role="button" tabindex="0" title="Clique para abrir a aba 6 (LEITURA FINAL)"><span class="passo">7</span>LEITURA FINAL: aba 6 (resultado limpo + exportação) ▸ abrir aba 6</span></div>
+    <div class="rotulo-abas" id="rotuloAbas"><span class="clicavel" id="rotAnalisar" role="button" tabindex="0" title="Clique para abrir a aba 1 (CAPTURA) e analisar"><span class="passo">6</span>ANALISAR: abas 1 → 5 (da camada 2 até a aplicação) ▸ abrir aba 1</span><span class="info-btn" onclick="mostrarInfo('analisar')" title="Clique para saber mais" style="margin-left: 8px;">?</span></span><span class="clicavel" id="rotLeitura" role="button" tabindex="0" title="Clique para abrir a aba 6 (LEITURA FINAL)"><span class="passo">7</span>LEITURA FINAL: aba 6 (resultado limpo + exportação) ▸ abrir aba 6</span><button class="btn ciano" id="btnReviewAuto" style="margin-left: 15px; padding: 6px 12px;" title="🎯 REVIEW AUTOMÁTICO: Liga modo monitor → Inicia escuta → Procura redes. Você escolhe a rede e clica Review para continuar"><span class="passo">8</span>🎯 REVIEW AUTOMÁTICO</button></div>
     <div id="avisoVazio" class="aviso-vazio hidden"></div>
     <nav class="abas" id="abas">
       <button class="aba ativa" data-tab="captura" title="Lista completa de pacotes com decodificação por camada e dump hexadecimal/ASCII"><span class="n">1</span>CAPTURA<span class="seta">→</span></button>
