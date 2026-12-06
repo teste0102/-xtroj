@@ -3334,6 +3334,12 @@ style.textContent = `
     to { opacity: 1; transform: translateY(0); }
   }
 
+  /* ✅ FIX #9: Animação piscando para guiar usuário ao botão GPU */
+  @keyframes piscando {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.05); }
+  }
+
   #modalAssistente {
     animation: slideIn 0.3s ease-out;
   }
@@ -5279,7 +5285,21 @@ function scrollParaEvilTwin() {
     if (logEl) logEl.innerHTML = "🔥 <b>BRUTE FORCE GPU:</b> Quebrando criptografia WPA2/WPA3<br>⚡ Iniciando ataque com GPU…";
 
     const btn = document.getElementById("evilBtn");
-    if (btn) { btn.disabled = true; btn.textContent = "🔥 BRUTE FORCE RODANDO…"; }
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "🔥 BRUTE FORCE RODANDO…";
+
+      // ✅ FIX #9: Adicionar animação de piscar no botão como guia visual
+      btn.style.animation = "none";
+      setTimeout(() => {
+        btn.style.animation = "piscando 0.6s infinite";
+      }, 10);
+
+      // Scroll automático até o botão com suavidade
+      setTimeout(() => {
+        btn.scrollIntoView({behavior: 'smooth', block: 'center'});
+      }, 500);
+    }
 
     try {
       console.log("📡 POST /api/executar_brute_force_gpu com:", {ssid, bssid, canal});
@@ -5302,7 +5322,11 @@ function scrollParaEvilTwin() {
       if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
       if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)", 7000);
     } finally {
-      if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA"; }
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "⚡ INICIAR SEQUÊNCIA";
+        btn.style.animation = "none"; // Parar de piscar
+      }
     }
   };
 
