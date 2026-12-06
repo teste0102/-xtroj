@@ -5120,9 +5120,10 @@ function scrollParaEvilTwin() {
       }
       const primeiraRede = M.redes[0]; // ⚡ PEGA A PRIMEIRA (mais forte)
       ssid = primeiraRede.ssid || "DESCONHECIDO";
-      bssid = (primeiraRede.bssid || "").toUpperCase();
+      bssid = (primeiraRede.bssid || "").toUpperCase().trim();
       canal = String(primeiraRede.canal || 6);
       console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
+      console.log("DEBUG primeiraRede:", primeiraRede);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_A").value || "").trim() || "DESCONHECIDO";
@@ -5130,9 +5131,10 @@ function scrollParaEvilTwin() {
       canal = (document.getElementById("evilCanal_A").value || "6").trim();
     }
 
-    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
-      if (window.toast) toast("❌ BSSID inválido (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
-      else alert("BSSID inválido (formato AA:BB:CC:DD:EE:FF)");
+    if (!bssid || !/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      console.log("❌ BSSID INVÁLIDO:", bssid, "M.redes:", M.redes);
+      if (window.toast) toast("❌ BSSID inválido: '" + bssid + "' (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      else alert("BSSID inválido: '" + bssid + "' (formato AA:BB:CC:DD:EE:FF)");
       return;
     }
 
@@ -5179,10 +5181,11 @@ function scrollParaEvilTwin() {
       }
       const primeiraRede = M.redes[0]; // ⚡ PEGA A PRIMEIRA (mais forte)
       ssid = primeiraRede.ssid || "DESCONHECIDO";
-      bssid = (primeiraRede.bssid || "").toUpperCase();
+      bssid = (primeiraRede.bssid || "").toUpperCase().trim();
       canal = String(primeiraRede.canal || 6);
       wordlist = "/usr/share/wordlists/rockyou.txt";
       console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
+      console.log("DEBUG primeiraRede:", primeiraRede);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_B").value || "").trim() || "DESCONHECIDO";
@@ -5191,9 +5194,10 @@ function scrollParaEvilTwin() {
       wordlist = (document.getElementById("evilWordlist_B").value || "/usr/share/wordlists/rockyou.txt").trim();
     }
 
-    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
-      if (window.toast) toast("❌ BSSID inválido (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
-      else alert("BSSID inválido (formato AA:BB:CC:DD:EE:FF)");
+    if (!bssid || !/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      console.log("❌ BSSID INVÁLIDO:", bssid, "M.redes:", M.redes);
+      if (window.toast) toast("❌ BSSID inválido: '" + bssid + "' (formato AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      else alert("BSSID inválido: '" + bssid + "' (formato AA:BB:CC:DD:EE:FF)");
       return;
     }
 
