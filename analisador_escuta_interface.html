@@ -5137,20 +5137,35 @@ function scrollParaEvilTwin() {
     if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
 
     try {
+      // ✅ FIX #6: Melhor feedback em tempo real durante execução
+      console.log("🚀 INICIANDO OPÇÃO A:", {ssid, bssid, canal, S_opSeq: S.opSeq, manual: window.acessoManual_A});
+
       // Ativar modo monitor
+      if (logEl) logEl.innerHTML += "<br>⏳ Ativando modo monitor em wlan0…";
       await post("/api/wifi_modo", {interface: "wlan0", modo: "monitor"});
-      if (logEl) logEl.innerHTML += "<br>✅ Modo monitor ativado";
+      if (logEl) logEl.innerHTML += "<br>✅ Modo monitor ativado em wlan0mon";
+      console.log("✅ Modo monitor ativado");
 
       // Executar sequência completa (Evil + Injeção + Desassoc)
       const iface = "wlan0mon";
+      if (logEl) logEl.innerHTML += "<br>⏳ Enviando comando para servidor… executando Opção A";
+      console.log("📡 POST /api/executar_sequencia_wpa2:", {opcao: "A", bssid, interface: iface});
+
       const result = await post("/api/executar_sequencia_wpa2", {opcao: "A", bssid, interface: iface});
 
-      if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA COMPLETA!");
+      console.log("📊 Resposta do servidor:", result);
+      if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA INICIADA!");
+      if (logEl) logEl.innerHTML += "<br>🔄 Polling iniciado (atualizando a cada 2s…)";
+
+      if (window.toast) toast("✅ Opção A iniciada! Acompanhe abaixo…", "var(--verde)", 5000);
+
+      // ✅ FIX #6: Iniciar polling IMEDIATAMENTE para mostrar progresso
       window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
-      if (window.toast) toast("✅ Opção A concluída!", "var(--verde)", 5000);
+      console.log("🔄 Dashboard polling iniciado");
     } catch (e) {
-      if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
-      if (window.toast) toast(e.message, "var(--vermelho)", 7000);
+      console.error("❌ ERRO em iniciarSequenciaEvil_A:", e);
+      if (logEl) logEl.innerHTML += "<br>❌ ERRO: " + e.message;
+      if (window.toast) toast("❌ ERRO: " + e.message, "var(--vermelho)", 7000);
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA (Opção A)"; }
     }
@@ -5263,9 +5278,15 @@ function scrollParaEvilTwin() {
     if (!S.token) return;
 
     try {
-      // Buscar dados do servidor
+      // ✅ FIX #6: Buscar dados do servidor com melhor feedback
       const data = await api("/api/status_sequencia_wpa2");
-      if (!data) return;
+      if (!data) {
+        console.warn("⚠️ Servidor retornou dados vazios em /api/status_sequencia_wpa2");
+        return;
+      }
+
+      // Log de debug para ver o que o servidor está retornando
+      console.log("📊 Status atualizado:", {etapa: data.etapa, progresso: data.progresso, status: data.status, tempo: data.tempo_decorrido});
 
       // OPÇÃO A: Evil Twin
       if (S.dashTab === 'A' || S.opSeq === 'A') {
