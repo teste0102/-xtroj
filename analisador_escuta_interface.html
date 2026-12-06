@@ -3322,6 +3322,23 @@ function criarModalAssistente() {
   return modal;
 }
 
+// 📊 SCROLL AUTOMÁTICO ATÉ AS MÉTRICAS
+function scrollParaMetricas() {
+  const widget = document.getElementById('bfGPU_metricas_widget');
+  if (widget) {
+    // Smooth scroll até o widget
+    setTimeout(() => {
+      widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      // Adicionar animação de pulse intensivo (3x)
+      widget.style.animation = 'none';
+      setTimeout(() => {
+        widget.style.animation = 'pulseIntensivo 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55) 3';
+      }, 50);
+    }, 100);
+  }
+}
+
 // 📊 ATUALIZAR MÉTRICAS DO BRUTE FORCE (EM TEMPO REAL)
 function atualizarMetricasBruteForce(metricasStr) {
   try {
@@ -3662,6 +3679,26 @@ style.textContent = `
   @keyframes piscando {
     0%, 100% { opacity: 1; transform: scale(1); }
     50% { opacity: 0.5; transform: scale(1.05); }
+  }
+
+  /* 📊 FIX #12: Animação de pulse intensivo para widget de métricas */
+  @keyframes pulseIntensivo {
+    0%, 100% {
+      box-shadow: 0 0 0 0 rgba(43,255,136,0.7), inset 0 0 0 0 rgba(43,255,136,0.2);
+      border-color: var(--verde);
+    }
+    25% {
+      box-shadow: 0 0 20px 10px rgba(43,255,136,0.5), inset 0 0 0 1px rgba(43,255,136,0.3);
+      border-color: rgba(43,255,136,0.9);
+    }
+    50% {
+      box-shadow: 0 0 40px 20px rgba(43,255,136,0.3), inset 0 0 0 2px rgba(43,255,136,0.4);
+      border-color: rgba(43,255,136,0.8);
+    }
+    75% {
+      box-shadow: 0 0 20px 10px rgba(43,255,136,0.5), inset 0 0 0 1px rgba(43,255,136,0.3);
+      border-color: rgba(43,255,136,0.9);
+    }
   }
 
   #modalAssistente {
@@ -5594,6 +5631,11 @@ function scrollParaEvilTwin() {
     document.getElementById("bfGPU_bssid_widget").value = bssid;
     widget.style.display = "block";
     toast("🔥 Widget Brute Force preenchido. Clique 🔥 INICIAR para começar.", "var(--verde)");
+
+    // 📊 FIX #12: SCROLL ATÉ O WIDGET
+    setTimeout(() => {
+      widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 200);
   };
 
   // ✅ FIX #9: Função para fechar widget
@@ -5633,6 +5675,9 @@ function scrollParaEvilTwin() {
       });
 
       toast("✅ Ataque iniciado no servidor", "var(--verde)");
+
+      // 📊 FIX #12: SCROLL AUTOMÁTICO ATÉ O WIDGET DE MÉTRICAS
+      scrollParaMetricas();
 
       // ✅ FIX #9: Receber logs em tempo real via SSE
       if (!!window.EventSource) {
