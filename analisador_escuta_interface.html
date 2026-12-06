@@ -957,16 +957,22 @@ table.dados.lf td{max-width:420px}
               <div id="senhasContainer" style="display:flex; flex-direction:column; gap:10px;">
                 <!-- Chave WiFi -->
                 <div style="display:none;" id="chaveWiFiContainer">
-                  <div style="color:#888; font-size:11px; margin-bottom:4px;">CHAVE DA REDE</div>
-                  <div style="background:#111; padding:8px 10px; border:1px solid #4caf50; border-radius:4px; font-family:monospace; font-size:13px; color:#00ff88; word-break:break-all; cursor:pointer; user-select:all;" id="chaveWiFiDisplay" title="Clique para copiar">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="color:#888; font-size:11px;">CHAVE DA REDE</div>
+                    <button class="btn peq" onclick="copiarTexto('chaveWiFiDisplay')" style="padding:2px 6px; font-size:10px; background:#4caf50;">📋 Copiar</button>
+                  </div>
+                  <div style="background:#111; padding:8px 10px; border:1px solid #4caf50; border-radius:4px; font-family:monospace; font-size:13px; color:#00ff88; word-break:break-all; user-select:all;" id="chaveWiFiDisplay" title="Clique para copiar">
                     [aguardando]
                   </div>
                 </div>
 
                 <!-- Chave E-mail -->
                 <div style="display:none;" id="chaveEmailContainer">
-                  <div style="color:#888; font-size:11px; margin-bottom:4px;">CHAVE E-MAIL</div>
-                  <div style="background:#111; padding:8px 10px; border:1px solid #00bcd4; border-radius:4px; font-family:monospace; font-size:12px; color:#00bcd4; word-break:break-all; cursor:pointer; user-select:all;" id="chaveEmailDisplay" title="Clique para copiar">
+                  <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div style="color:#888; font-size:11px;">CHAVE E-MAIL</div>
+                    <button class="btn peq" onclick="copiarTexto('chaveEmailDisplay')" style="padding:2px 6px; font-size:10px; background:#00bcd4;">📋 Copiar</button>
+                  </div>
+                  <div style="background:#111; padding:8px 10px; border:1px solid #00bcd4; border-radius:4px; font-family:monospace; font-size:12px; color:#00bcd4; word-break:break-all; user-select:all;" id="chaveEmailDisplay" title="Clique para copiar">
                     [aguardando]
                   </div>
                 </div>
@@ -1058,6 +1064,7 @@ table.dados.lf td{max-width:420px}
         <div style="display:flex; gap:10px; margin-top:10px;">
           <button class="btn vermelho" onclick="pararSequenciaEvil()" style="flex:1;">⏹️ PARAR TUDO</button>
           <button class="btn ciano" onclick="limparLogEvil()" style="flex:1;">🗑️ LIMPAR LOG</button>
+          <button class="btn verde" onclick="exportarRelatorio()" style="flex:1;">📥 EXPORTAR</button>
         </div>
 
       </div></div>
@@ -3502,6 +3509,106 @@ function exibirSenhaEncontrada(rede, senha, cripto = "WPA2") {
 
   // Também adicionar ao log
   adicionarLogEvil("[" + formatarHora() + "] 🔐 CREDENCIAL DESCOBERTA: Rede=" + rede + " | Senha=" + senha + " | Crypto=" + cripto);
+
+  // Notificação visual
+  notificacaoSenhaEncontrada(rede, senha);
+
+  // Guardar no histórico
+  salvarNoHistorico(rede, senha, cripto);
+}
+
+// 📋 COPIAR TEXTO COM 1 CLIQUE
+function copiarTexto(elementId) {
+  const elemento = document.getElementById(elementId);
+  const texto = elemento.textContent;
+
+  navigator.clipboard.writeText(texto).then(() => {
+    const btn = event.target;
+    const textoOriginal = btn.textContent;
+    btn.textContent = '✅ Copiado!';
+    btn.style.background = '#4caf50';
+
+    setTimeout(() => {
+      btn.textContent = textoOriginal;
+      btn.style.background = '#2196f3';
+    }, 2000);
+  });
+}
+
+// 🎉 NOTIFICAÇÃO VISUAL - SENHA ENCONTRADA
+function notificacaoSenhaEncontrada(rede, senha) {
+  const titulo = document.querySelector('.tit');
+  if (titulo) {
+    titulo.style.animation = 'blink 0.5s infinite';
+    setTimeout(() => titulo.style.animation = 'none', 3000);
+  }
+
+  if (typeof toast === 'function') {
+    toast('🎉 SENHA ENCONTRADA: ' + rede + ' → ' + senha, 'var(--verde)', 5000);
+  }
+
+  try {
+    const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    const oscillator = audioContext.createOscillator();
+    const gainNode = audioContext.createGain();
+
+    oscillator.connect(gainNode);
+    gainNode.connect(audioContext.destination);
+
+    oscillator.frequency.value = 800;
+    oscillator.type = 'sine';
+
+    gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+    gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+
+    oscillator.start(audioContext.currentTime);
+    oscillator.stop(audioContext.currentTime + 0.5);
+  } catch (e) {}
+}
+
+// 💾 SALVAR NO HISTÓRICO
+function salvarNoHistorico(rede, senha, cripto) {
+  let historico = JSON.parse(localStorage.getItem('atacoWPA2Historico') || '[]');
+
+  historico.unshift({
+    data: new Date().toLocaleString(),
+    rede: rede,
+    senha: senha,
+    cripto: cripto,
+    timestamp: Date.now()
+  });
+
+  if (historico.length > 20) {
+    historico = historico.slice(0, 20);
+  }
+
+  localStorage.setItem('atacoWPA2Historico', JSON.stringify(historico));
+}
+
+// 📊 EXPORTAR RELATÓRIO
+function exportarRelatorio() {
+  const logTexto = document.getElementById('logEvil').textContent;
+  const tempoDecorrido = document.getElementById('tempoDecorrido').textContent;
+  const senhasEncontradas = document.getElementById('senhasEncontradas').textContent;
+
+  let conteudo = '='.repeat(60) + '\n';
+  conteudo += '📊 RELATÓRIO DE ATAQUE WPA2\n';
+  conteudo += '='.repeat(60) + '\n\n';
+  conteudo += 'Data/Hora: ' + new Date().toLocaleString() + '\n';
+  conteudo += 'Tempo decorrido: ' + tempoDecorrido + '\n';
+  conteudo += 'Senhas encontradas: ' + senhasEncontradas + '\n\n';
+  conteudo += '📋 LOG COMPLETO:\n';
+  conteudo += '-'.repeat(60) + '\n';
+  conteudo += logTexto + '\n';
+  conteudo += '='.repeat(60) + '\n';
+
+  const blob = new Blob([conteudo], { type: 'text/plain' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'relatorio_ataque_' + Date.now() + '.txt';
+  a.click();
+  window.URL.revokeObjectURL(url);
 }
 
 </script>
