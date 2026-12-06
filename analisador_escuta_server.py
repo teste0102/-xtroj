@@ -5490,6 +5490,46 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(str(e), 500)
 
+    def _post_ligar(self, d, tok):
+        """LIGAR servidor (executa script LIGAR_ESCUTA_COM_GPU.desktop)"""
+        try:
+            script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
+            if not os.path.exists(script_path):
+                return self._erro(f"Script não encontrado: {script_path}", 404)
+
+            subprocess.Popen(["bash", script_path],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+
+            self._json({"sucesso": True, "msg": "🟢 Servidor LIGANDO...", "status": "ligando"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
+    def _post_desligar(self, d, tok):
+        """DESLIGAR servidor (mata processo e agenda religo automático)"""
+        try:
+            # Matar servidor atual
+            subprocess.run(["pkill", "-f", "analisador_escuta_server"],
+                         capture_output=True)
+
+            self._json({"sucesso": True, "msg": "🔴 Servidor DESLIGADO. Religando em 3 segundos...", "status": "desligando"})
+
+            # Agendar religo automático após 3 segundos
+            def religo_automatico():
+                import time
+                time.sleep(3)
+                script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
+                subprocess.Popen(["bash", script_path],
+                               stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+
+            import threading
+            t = threading.Thread(target=religo_automatico, daemon=True)
+            t.start()
+
+        except Exception as e:
+            self._erro(str(e), 500)
+
 
 # 📊 CALCULAR ESTIMATIVA DE TEMPO DE ATAQUE
 def calcular_estimativa_tempo_ataque(tipo_criptografia="WPA2", wordlist_path="/usr/share/wordlists/rockyou.txt"):
