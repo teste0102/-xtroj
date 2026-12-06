@@ -5185,9 +5185,10 @@ function scrollParaEvilTwin() {
     if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
 
     try {
-      // Verificar/baixar wordlist
-      const dlResult = await post("/api/download_wordlist", {wordlist});
-      if (logEl) logEl.innerHTML += `<br>✅ Wordlist pronta (${dlResult.tamanho || 'ok'})`;
+      // ✅ FIX #4: Endpoint /api/download_wordlist não existe no servidor
+      // Comentado: const dlResult = await post("/api/download_wordlist", {wordlist});
+      // if (logEl) logEl.innerHTML += `<br>✅ Wordlist pronta (${dlResult.tamanho || 'ok'})`;
+      // Wordlist (rockyou.txt) é carregada automaticamente pelo servidor quando necessário
 
       // Atualizar dashboard com dados iniciais
       document.getElementById("dashB_ssid").textContent = ssid;
