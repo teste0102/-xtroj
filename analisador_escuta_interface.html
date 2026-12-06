@@ -2958,7 +2958,6 @@ setInterval(() => {
   });
 }, 500);
 atualizarGuia();
-if (S.token) entrar(); else $("#lgSenha").focus();
 
 // Event listener para botão de quebra WPA
 document.addEventListener("click", function(e) {
@@ -4556,6 +4555,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Carregar histórico ao iniciar
     setTimeout(() => atualizarHistoricoEvil(), 500);
+
+    // ✅ AUTO-LOGIN: Se há token saved, conectar automaticamente
+    if (S.token) entrar(); else $("#lgSenha").focus();
 
     // Listener para modo de canal
     const radios = document.querySelectorAll('input[name="modoCanal"]');
