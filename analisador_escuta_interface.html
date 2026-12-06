@@ -5112,7 +5112,12 @@ function scrollParaEvilTwin() {
       let tentativas = 0;
       const esperarRedes = setInterval(() => {
         tentativas++;
-        if (M.redes && M.redes.length > 0) {
+        // Validar que há redes E que a primeira rede tem BSSID válido
+        const temRedes = M.redes && M.redes.length > 0;
+        const primeiraRede = M.redes && M.redes[0];
+        const bssidValido = primeiraRede && primeiraRede.bssid && /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(primeiraRede.bssid.toUpperCase());
+
+        if (temRedes && bssidValido) {
           clearInterval(esperarRedes);
           if (window.toast) toast("🎯 Iniciando ataque automaticamente...", "var(--amarelo)", 2000);
           // ✅ CHAMAR A OPÇÃO AUTOMÁTICA (Opção A ou B)
