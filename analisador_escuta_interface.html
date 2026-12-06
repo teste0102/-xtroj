@@ -2001,17 +2001,9 @@ async function recarregar() {
       // 🌐 Conectar SSE + Polling RÁPIDO para redes aparecerem INSTANTANEAMENTE
       reconectar();
 
-      // Poll a cada 1 segundo por 10 segundos para garantir que redes aparecem
-      let pollCount = 0;
-      const quickPoll = setInterval(() => {
-        atualizarModo();
-        pollCount++;
-        if (pollCount >= 10) {
-          clearInterval(quickPoll);
-          // Volta ao intervalo normal (5s)
-          intervaloModo = setInterval(atualizarModo, 5000);
-        }
-      }, 1000);
+      // Poll a cada 5 segundos para permitir seleção de redes sem refresh tão rápido
+      // Tempo suficiente para usuário clicar em uma rede antes de atualizar
+      intervaloModo = setInterval(atualizarModo, 5000);
     } catch (e) {
       console.error("🔴 Auto-inicialização FALHOU:", e);
     }
