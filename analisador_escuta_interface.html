@@ -3398,8 +3398,8 @@ async function iniciarSequenciaEvil_A() {
 
   // Chamar endpoint do servidor para iniciar ataque
   try {
-    // Usar BSSID real detectado ou padrão válido
-    const bssidReal = M.alvo?.bssid || "D4:6E:0E:12:34:56";
+    // Usar BSSID real detectado ou padrão válido (SEMPRE EM MAIÚSCULAS!)
+    const bssidReal = (M.alvo?.bssid || "D4:6E:0E:12:34:56").toUpperCase();
     const resultado = await post("/api/iniciar_sequencia_wpa2", {
       opcao: "A",
       interface: "wlan0mon",
@@ -3435,8 +3435,8 @@ async function iniciarSequenciaEvil_B() {
 
   // Chamar endpoint do servidor para iniciar ataque
   try {
-    // Usar BSSID real detectado ou padrão válido
-    const bssidReal = M.alvo?.bssid || "D4:6E:0E:12:34:56";
+    // Usar BSSID real detectado ou padrão válido (SEMPRE EM MAIÚSCULAS!)
+    const bssidReal = (M.alvo?.bssid || "D4:6E:0E:12:34:56").toUpperCase();
     const resultado = await post("/api/iniciar_sequencia_wpa2", {
       opcao: "B",
       interface: "wlan0mon",
