@@ -3978,9 +3978,9 @@ function perguntarOpcaoAtaque(ssid, bssid, canal) {
     background: var(--panel);
     border: 3px solid #2196f3;
     border-radius: 12px;
-    padding: 30px;
+    padding: 40px;
     z-index: 10001;
-    max-width: 500px;
+    max-width: 650px;
     box-shadow: 0 10px 40px rgba(0,0,0,0.5);
   `;
 
@@ -3992,16 +3992,23 @@ function perguntarOpcaoAtaque(ssid, bssid, canal) {
       <div style="font-size: 20px; font-weight: bold; color: #2196f3; margin-bottom: 20px;">
         🎯 QUAL OPÇÃO?
       </div>
-      <div style="font-size: 14px; color: #aaa; margin-bottom: 25px;">
+      <div style="font-size: 14px; color: #aaa; margin-bottom: 30px;">
         Rede: <b>${ssidDisplay}</b> | BSSID: <b>${bssidDisplay}</b>
       </div>
 
-      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-        <button class="btn roxo" style="padding: 15px; font-weight: bold; font-size: 14px;">
+      <!-- ✅ FIX #5: Aumentado modal + espaço entre buttons + botão CANCELAR -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px;">
+        <button class="btn roxo" style="padding: 18px; font-weight: bold; font-size: 14px;">
           🔴 OPÇÃO A<br><small>Evil Twin + Injeção</small>
         </button>
-        <button class="btn roxo" style="padding: 15px; font-weight: bold; font-size: 14px;">
+        <button class="btn roxo" style="padding: 18px; font-weight: bold; font-size: 14px;">
           🔵 OPÇÃO B<br><small>Deauth → Handshake</small>
+        </button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
+        <button id="btnCancelarOpcao" class="btn" style="padding: 12px; font-weight: bold; font-size: 13px; background: #666; border: 1px solid #888; color: #fff;">
+          ✕ CANCELAR
         </button>
       </div>
     </div>
@@ -4009,8 +4016,16 @@ function perguntarOpcaoAtaque(ssid, bssid, canal) {
 
   document.body.appendChild(modal);
 
-  // Adicionar listeners aos botões
+  // ✅ FIX #5: Adicionar listener para botão CANCELAR
+  document.getElementById('btnCancelarOpcao').addEventListener('click', (e) => {
+    e.preventDefault();
+    modal.remove(); // Simplesmente remove o modal
+    console.log("❌ Operação cancelada pelo usuário");
+  });
+
+  // Adicionar listeners aos botões A e B
   modal.querySelectorAll('button').forEach(btn => {
+    if (btn.id === 'btnCancelarOpcao') return; // Pular o botão cancelar (já tem listener acima)
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       const opcao = btn.dataset.opcao;
