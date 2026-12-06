@@ -377,6 +377,32 @@ table.dados.lf td{max-width:420px}
     </div>
   </header>
 
+  <!-- 🔑 PAINEL DE GERENCIAMENTO DE TOKEN -->
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: var(--panel); border-bottom: 2px solid var(--amarelo); gap: 15px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span style="font-weight: bold; color: var(--amarelo); font-size: 14px;">🔐 TOKEN:</span>
+      <span id="tokenContador" style="font-weight: bold; color: #00ff00; min-width: 100px;">Carregando...</span>
+      <span style="color: #aaa; font-size: 12px;" id="tokenInfo">Horas e minutos restantes</span>
+    </div>
+    <div style="display: flex; gap: 8px;">
+      <button class="btn peq" id="btnDeletarToken" title="Deleta o token atual">🗑️ Deletar</button>
+      <button class="btn peq" id="btnGerarToken" title="Gera novo token no servidor">✨ Gerar</button>
+      <button class="btn peq" id="btnColarToken" title="Copia e envia o novo token" style="display: none;">📋 Colar</button>
+    </div>
+  </div>
+
+  <!-- Campo oculto para novo token -->
+  <div id="panelNovoToken" style="display: none; padding: 15px 20px; background: rgba(255,255,0,0.1); border-bottom: 2px solid var(--amarelo);">
+    <div style="margin-bottom: 10px;">
+      <label style="font-weight: bold; color: var(--amarelo);">Novo Token Gerado:</label>
+      <div style="display: flex; gap: 10px; margin-top: 8px;">
+        <input type="text" id="novoTokenInput" readonly style="flex: 1; padding: 8px; background: var(--fundo); border: 1px solid var(--amarelo); border-radius: 4px; color: #0f0; font-family: monospace; font-size: 12px;">
+        <button class="btn peq" onclick="copiarTokenParaClipboard()" title="Copia token">📋 Copiar</button>
+        <button class="btn peq" id="btnEnviarToken" title="Envia token para a aplicação">▶️ Enviar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 🎯 BOTÕES REVIEW AUTOMÁTICO A E B NO TOPO (ESQUERDA) -->
   <div style="display: flex; justify-content: flex-start; align-items: center; padding: 15px 20px; background: linear-gradient(90deg, rgba(0,255,255,0.15), rgba(0,200,255,0.1)); border-bottom: 3px solid var(--ciano); gap: 10px; flex-wrap: wrap;">
     <button class="btn ciano" id="btnReviewAutoA" onclick="window.iniciarReviewAuto('A')" style="font-size: 16px; padding: 12px 24px; font-weight: bold; box-shadow: 0 0 15px rgba(0,255,255,0.4);" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW AUTOMÁTICO (A)</button>
@@ -4035,6 +4061,9 @@ function usarNoEvilTwin(ssid, bssid, canal) {
   const tipoFinal = 'probe';
   const macFinal = '';
 
+  // ⚠️ IMPORTANTE: Salvar dados da rede em M.alvo para serem usados no ataque!
+  M.alvo = {ssid: ssidFinal, bssid: bssidFinal, canal: canalFinal};
+
   // Preencher TODOS os campos - EVIL TWIN
   document.getElementById('ssidEvilTwin').value = ssidFinal;
   document.getElementById('bssidEvilTwin').value = bssidFinal;
@@ -4077,9 +4106,85 @@ function usarNoEvilTwin(ssid, bssid, canal) {
   // Salvar a config atual
   salvarConfigEvilTwin();
 
-  // Scroll para Evil Twin e mostrar modal
-  setTimeout(() => scrollParaEvilTwin(), 150);
-  mostrarModalEvilTwin(ssidFinal, bssidFinal, canalFinal, false);
+  // ⚠️ PARAR AQUI! Não descer para Evil Twin automaticamente
+  // Em vez disso, perguntar ao usuário: OPÇÃO A ou OPÇÃO B?
+  perguntarOpcaoAtaque(ssidFinal, bssidFinal, canalFinal);
+}
+
+// ⚠️ PERGUNTA: OPÇÃO A ou OPÇÃO B?
+function perguntarOpcaoAtaque(ssid, bssid, canal) {
+  const modal = document.createElement('div');
+  modal.id = 'modalOpcao';
+  modal.style.cssText = `
+    position: fixed;
+    top: 150px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--panel);
+    border: 3px solid #2196f3;
+    border-radius: 12px;
+    padding: 30px;
+    z-index: 10001;
+    max-width: 500px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+  `;
+
+  const ssidDisplay = (ssid || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const bssidDisplay = (bssid || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  modal.innerHTML = `
+    <div style="text-align: center;">
+      <div style="font-size: 20px; font-weight: bold; color: #2196f3; margin-bottom: 20px;">
+        🎯 QUAL OPÇÃO?
+      </div>
+      <div style="font-size: 14px; color: #aaa; margin-bottom: 25px;">
+        Rede: <b>${ssidDisplay}</b> | BSSID: <b>${bssidDisplay}</b>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+        <button class="btn roxo" style="padding: 15px; font-weight: bold; font-size: 14px;">
+          🔴 OPÇÃO A<br><small>Evil Twin + Injeção</small>
+        </button>
+        <button class="btn roxo" style="padding: 15px; font-weight: bold; font-size: 14px;">
+          🔵 OPÇÃO B<br><small>Deauth → Handshake</small>
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.appendChild(modal);
+
+  // Adicionar listeners aos botões
+  modal.querySelectorAll('button').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      const opcao = btn.dataset.opcao;
+      const ssidOrig = ssid;
+      const bssidOrig = bssid;
+      const canalOrig = canal;
+      iniciarOpcao(opcao, ssidOrig, bssidOrig, canalOrig);
+    });
+  });
+}
+
+// Iniciar ataque com opção escolhida
+function iniciarOpcao(opcao, ssid, bssid, canal) {
+  // Remover modal de pergunta
+  const modal = document.getElementById('modalOpcao');
+  if (modal) modal.remove();
+
+  // Ir para a aba EVIL LIVE (primeira com data-tab="evil")
+  const abaEvilBtn = document.querySelector('.aba[data-tab="evil"]');
+  if (abaEvilBtn) abaEvilBtn.click();
+
+  // Iniciar o ataque (Opção A ou B)
+  if (opcao === 'A') {
+    console.log("▶️ Iniciando OPÇÃO A com:", {ssid, bssid, canal});
+    iniciarSequenciaEvil_A();
+  } else {
+    console.log("▶️ Iniciando OPÇÃO B com:", {ssid, bssid, canal});
+    iniciarSequenciaEvil_B();
+  }
 }
 
 function mostrarModalEvilTwin(ssid, bssid, canal, ehConfigSalva) {
@@ -4087,11 +4192,14 @@ function mostrarModalEvilTwin(ssid, bssid, canal, ehConfigSalva) {
 
   modal.querySelector('.modal-titulo').textContent = '⚡ CONFIGURAÇÃO DO ATAQUE';
 
+  const ssidSafe = (ssid || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const bssidSafe = (bssid || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
   if (ehConfigSalva) {
-    modal.querySelector('.modal-recomendacao').innerHTML = `📌 Última configuração:<br><b>${esc(ssid)}</b><br>${bssid}<br>Canal ${canal}`;
+    modal.querySelector('.modal-recomendacao').innerHTML = `📌 Última configuração:<br><b>${ssidSafe}</b><br>${bssidSafe}<br>Canal ${canal}`;
     modal.querySelector('.modal-descricao').innerHTML = `Se descer, usa esta configuração salva.`;
   } else {
-    modal.querySelector('.modal-recomendacao').innerHTML = `Rede: <b>${esc(ssid)}</b><br>${bssid}<br>Canal ${canal}`;
+    modal.querySelector('.modal-recomendacao').innerHTML = `Rede: <b>${ssidSafe}</b><br>${bssidSafe}<br>Canal ${canal}`;
     modal.querySelector('.modal-descricao').innerHTML = `Usar ou deixar as salvas?`;
   }
 
@@ -5339,6 +5447,127 @@ function scrollParaEvilTwin() {
       window.iniciarPollingLog();
     }
   });
+
+  // ========================================================================
+  // 🔑 GERENCIAMENTO DE TOKEN
+  // ========================================================================
+
+  let tokenExpiracao = null;
+
+  function atualizarContadorToken() {
+    const tokenElement = document.getElementById('tokenContador');
+    if (!tokenElement) return;
+
+    const token = sessionStorage.getItem('token');
+    if (!token) {
+      tokenElement.textContent = 'Sem token';
+      return;
+    }
+
+    if (!tokenExpiracao) {
+      tokenExpiracao = Date.now() + (24 * 60 * 60 * 1000);
+    }
+
+    const agora = Date.now();
+    const tempoRestante = Math.max(0, tokenExpiracao - agora);
+
+    if (tempoRestante === 0) {
+      tokenElement.textContent = 'EXPIRADO';
+      document.getElementById('tokenInfo').textContent = 'Token expirou. Gere um novo.';
+      return;
+    }
+
+    const totalMinutos = Math.floor(tempoRestante / 60000);
+    const horas = Math.floor(totalMinutos / 60);
+    const minutos = totalMinutos % 60;
+
+    tokenElement.textContent = `${horas}h ${minutos}m`;
+    document.getElementById('tokenInfo').textContent = `${totalMinutos} minutos restantes`;
+  }
+
+  // Iniciar contador
+  if (sessionStorage.getItem('token')) {
+    tokenExpiracao = Date.now() + (24 * 60 * 60 * 1000);
+  }
+  setInterval(atualizarContadorToken, 1000);
+
+  // Botão: Deletar Token
+  document.getElementById('btnDeletarToken').onclick = async function() {
+    if (!confirm('Deletar token atual?')) return;
+    try {
+      const r = await post('/api/deletar_token', {});
+      if (r.ok) {
+        S.token = '';
+        sessionStorage.removeItem('token');
+        sair(false);
+        alert('✅ Token deletado. Faça login novamente.');
+      }
+    } catch (err) {
+      alert('❌ Erro ao deletar: ' + err.message);
+    }
+  };
+
+  // Botão: Gerar Novo Token
+  document.getElementById('btnGerarToken').onclick = async function() {
+    if (!S.token) {
+      alert('❌ Você precisa estar logado');
+      return;
+    }
+    try {
+      const r = await post('/api/gerar_novo_token', {});
+      if (r.ok && r.novo_token) {
+        document.getElementById('novoTokenInput').value = r.novo_token;
+        document.getElementById('panelNovoToken').style.display = 'block';
+        document.getElementById('btnColarToken').style.display = 'inline-block';
+        document.getElementById('btnGerarToken').style.display = 'none';
+        alert('✅ Novo token gerado! Clique em "Colar" para usar.');
+      }
+    } catch (err) {
+      alert('❌ Erro ao gerar: ' + err.message);
+    }
+  };
+
+  // Copiar token para clipboard
+  window.copiarTokenParaClipboard = function() {
+    const token = document.getElementById('novoTokenInput').value;
+    navigator.clipboard.writeText(token).then(() => {
+      alert('✅ Token copiado para clipboard!');
+    }).catch(() => {
+      alert('❌ Erro ao copiar');
+    });
+  };
+
+  // Botão: Enviar Token
+  document.getElementById('btnEnviarToken').onclick = async function() {
+    const novoToken = document.getElementById('novoTokenInput').value;
+    if (!novoToken) {
+      alert('❌ Nenhum token para enviar');
+      return;
+    }
+
+    // Atualizar token na aplicação
+    S.token = novoToken;
+    sessionStorage.setItem('token', novoToken);
+    tokenExpiracao = Date.now() + (24 * 60 * 60 * 1000);
+
+    // Esconder painel
+    document.getElementById('panelNovoToken').style.display = 'none';
+    document.getElementById('btnColarToken').style.display = 'none';
+    document.getElementById('btnGerarToken').style.display = 'inline-block';
+
+    // Atualizar contador
+    atualizarContadorToken();
+
+    alert('✅ Token enviado! Agora você está logado com o novo token.');
+  };
+
+  // Botão: Colar Token (atalho)
+  document.getElementById('btnColarToken').onclick = function() {
+    document.getElementById('btnEnviarToken').click();
+  };
+
+  // Inicializar contador na primeira carga
+  setTimeout(atualizarContadorToken, 500);
 })();
 </script>
 </body>

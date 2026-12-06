@@ -3576,7 +3576,7 @@ def leitura_csv(d):
 
 
 class Autenticacao:
-    def __init__(self, usuario, senha, validade_h=8):
+    def __init__(self, usuario, senha, validade_h=24):
         self.usuario = usuario
         self.sal = secrets.token_bytes(16)
         self.hash = hashlib.pbkdf2_hmac("sha256", senha.encode(), self.sal, 200_000)
@@ -3924,6 +3924,22 @@ class Handler(BaseHTTPRequestHandler):
     # ----------------------------------------------------- POST
     def _post_logout(self, d, tok):
         self.app.auth.logout(tok)
+        self._json({"ok": True})
+
+    def _post_gerar_novo_token(self, d, tok):
+        # Deletar token antigo
+        if tok:
+            self.app.auth.logout(tok)
+        # Gerar novo token
+        novo_tok = self.app.auth.login("admin", "", self.client_address[0])
+        if novo_tok:
+            self._json({"ok": True, "novo_token": novo_tok, "validade_h": 24})
+        else:
+            self._erro(500, "Erro ao gerar novo token")
+
+    def _post_deletar_token(self, d, tok):
+        if tok:
+            self.app.auth.logout(tok)
         self._json({"ok": True})
 
     def _post_iniciar(self, d, tok):
