@@ -5156,6 +5156,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Connection", "keep-alive")
         self.end_headers()
 
+        # Capturar tempo de início
+        tempo_inicio = time.time()
+
         def enviar_log(msg):
             try:
                 self.wfile.write(f"data: {msg}\n\n".encode())
@@ -5210,10 +5213,19 @@ class Handler(BaseHTTPRequestHandler):
                     with open("/tmp/hashcat_result.txt") as f:
                         resultado = f.read().strip()
                     if resultado:
+                        senha_capturada = resultado.split(':')[-1]
+                        tempo_decorrido = int(time.time() - tempo_inicio)
+
+                        # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA
                         enviar_log(f"")
+                        enviar_log(f"🔑 SENHA_CAPTURADA:{senha_capturada}")
                         enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
-                        enviar_log(f"🔑 Senha: {resultado.split(':')[-1]}")
+                        enviar_log(f"🔑 Senha: {senha_capturada}")
+                        enviar_log(f"⏱️ Tempo: {tempo_decorrido}s")
                         enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
+
+                        # Salvar em JSON e TXT
+                        _salvar_senha_quebrada(bssid, ssid, senha_capturada, "OpenCL GPU Brute Force (hashcat)", tempo_decorrido)
                         return
 
             # Fallback: aircrack-ng
@@ -5236,15 +5248,103 @@ class Handler(BaseHTTPRequestHandler):
             if os.path.exists("/tmp/aircrack_result"):
                 with open("/tmp/aircrack_result") as f:
                     senha = f.read().strip()
+                tempo_decorrido = int(time.time() - tempo_inicio)
+
+                # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA
                 enviar_log(f"")
+                enviar_log(f"🔑 SENHA_CAPTURADA:{senha}")
                 enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
                 enviar_log(f"🔑 Senha: {senha}")
+                enviar_log(f"⏱️ Tempo: {tempo_decorrido}s")
                 enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
+
+                # Salvar em JSON e TXT
+                _salvar_senha_quebrada(bssid, ssid, senha, "Brute Force CPU (aircrack-ng)", tempo_decorrido)
             else:
                 enviar_log(f"❌ Senha não encontrada na wordlist")
 
         except Exception as e:
             enviar_log(f"❌ ERRO: {str(e)}")
+
+    def _get_brute_force_gpu_logs(self, qs):
+        """Retorna logs em tempo real do Brute Force GPU via SSE (placeholder)"""
+        # Esta função é um placeholder porque o SSE é enviado diretamente em _post_executar_brute_force_gpu
+        # Se precisar de logs persistentes, adicione aqui
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+        try:
+            self.wfile.write(f"data: 🔥 Stream de logs (não implementado separadamente)\n\n".encode())
+            self.wfile.flush()
+        except:
+            pass
+
+
+def _salvar_senha_quebrada(bssid, ssid, senha, metodo, tempo_segundos):
+    """Salva senha quebrada em JSON e TXT, e adiciona ao histórico"""
+    global _SENHAS_QUEBRADAS, _SENHAS_QUEBRADAS_TRAVA
+
+    try:
+        # Dados da senha quebrada
+        timestamp_iso = agora_iso()
+        registro = {
+            "timestamp": timestamp_iso,
+            "bssid": bssid,
+            "ssid": ssid or "(desconhecido)",
+            "senha": senha,
+            "metodo": metodo,
+            "tempo_segundos": tempo_segundos,
+            "status": "sucesso"
+        }
+
+        # Adicionar ao histórico em memória
+        with _SENHAS_QUEBRADAS_TRAVA:
+            _SENHAS_QUEBRADAS.append(registro)
+
+        # Caminho para salvar arquivos
+        pasta_trabalho = pasta_area_de_trabalho()
+        pasta_trabalho.mkdir(parents=True, exist_ok=True)
+
+        arquivo_json = pasta_trabalho / "senhas_quebradas.json"
+        arquivo_txt = pasta_trabalho / "senhas_quebradas.txt"
+
+        # Salvar JSON (append para múltiplas senhas)
+        senhas_json = []
+        if arquivo_json.exists():
+            try:
+                senhas_json = json.loads(arquivo_json.read_text(encoding="utf-8"))
+            except:
+                senhas_json = []
+
+        senhas_json.append(registro)
+        arquivo_json.write_text(json.dumps(senhas_json, ensure_ascii=False, indent=2), encoding="utf-8")
+        ajustar_dono(arquivo_json)
+
+        # Salvar TXT (append para múltiplas senhas)
+        linhas_txt = []
+        if arquivo_txt.exists():
+            linhas_txt = arquivo_txt.read_text(encoding="utf-8").strip().split("\n")
+
+        linhas_txt.append("")
+        linhas_txt.append("=" * 60)
+        linhas_txt.append(f"Timestamp: {timestamp_iso}")
+        linhas_txt.append(f"BSSID: {bssid}")
+        linhas_txt.append(f"SSID: {ssid or '(desconhecido)'}")
+        linhas_txt.append(f"🔑 SENHA: {senha}")
+        linhas_txt.append(f"Método: {metodo}")
+        linhas_txt.append(f"Tempo: {tempo_segundos}s")
+        linhas_txt.append(f"Status: sucesso")
+        linhas_txt.append("=" * 60)
+
+        arquivo_txt.write_text("\n".join(linhas_txt) + "\n", encoding="utf-8")
+        ajustar_dono(arquivo_txt)
+
+        return True
+    except Exception as e:
+        print(f"❌ Erro ao salvar senha: {e}")
+        return False
 
 
 # =============================================================================
