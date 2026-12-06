@@ -3314,14 +3314,16 @@ function conectarSSE_AtaqueWPA2() {
   }
 
   const url = "/api/stream?token=" + (S.token || "");
+  console.log("🔗 Conectando SSE para ataque WPA2:", url);
   sseConexao = new EventSource(url);
 
   sseConexao.addEventListener("status_sequencia_wpa2", function(e) {
     try {
+      console.log("📡 Evento status_sequencia_wpa2 recebido:", e.data);
       const dados = JSON.parse(e.data);
       atualizarDadosDoServidor(dados);
     } catch (err) {
-      console.error("Erro ao processar dados SSE:", err);
+      console.error("❌ Erro ao processar dados SSE:", err);
     }
   });
 
@@ -5187,7 +5189,7 @@ function scrollParaEvilTwin() {
 
     try {
       // Buscar dados do servidor
-      const data = await api("/api/status_sequencia");
+      const data = await api("/api/status_sequencia_wpa2");
       if (!data) return;
 
       // OPÇÃO A: Evil Twin
