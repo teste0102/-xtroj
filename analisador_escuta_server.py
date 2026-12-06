@@ -3983,7 +3983,28 @@ class Handler(BaseHTTPRequestHandler):
         for r in redes:
             r["sinal"] = r.pop("sinal_dbm")
             r.pop("estacoes", None)
+            # 📊 FIX #13: Adicionar estimativa de tempo de ataque
+            tipo_cripto = r.get("seguranca", "WPA2").upper()
+            tempo_seg, tempo_fmt = calcular_estimativa_tempo_ataque(tipo_cripto)
+            r["tempo_estimado_segundos"] = tempo_seg
+            r["tempo_estimado"] = tempo_fmt
         self._json({"redes": redes})
+
+    def _get_estimativa_tempo_ataque(self, qs):
+        """Retorna estimativa de tempo para quebrar uma rede específica"""
+        tipo_cripto = self._q(qs, "tipo", "WPA2").strip()
+        wordlist = self._q(qs, "wordlist", "/usr/share/wordlists/rockyou.txt").strip()
+
+        tempo_seg, tempo_fmt = calcular_estimativa_tempo_ataque(tipo_cripto, wordlist)
+
+        self._json({
+            "ok": True,
+            "tipo_criptografia": tipo_cripto,
+            "tempo_segundos": tempo_seg,
+            "tempo_formatado": tempo_fmt,
+            "wordlist": wordlist,
+            "tooltip": f"Calculado para {tipo_cripto} com {wordlist}"
+        })
 
     def _get_leitura_final(self, qs):
         fmt = self._q(qs, "formato", "").lower()
@@ -5378,6 +5399,62 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
         except:
             pass
+
+
+# 📊 CALCULAR ESTIMATIVA DE TEMPO DE ATAQUE
+def calcular_estimativa_tempo_ataque(tipo_criptografia="WPA2", wordlist_path="/usr/share/wordlists/rockyou.txt"):
+    """
+    Calcula estimativa de tempo para quebrar senha WPA/WPA2/WPA3
+
+    Fórmula: tempo_segundos = total_senhas / velocidade_tps
+
+    Velocidades típicas (RTX 3060):
+    - WPA2 (modo 2500): ~50.000 tries/seg
+    - WPA3 (modo 22000): ~10.000 tries/seg
+    """
+    try:
+        # Mapear criptografia para velocidade (tries/segundo)
+        velocidades = {
+            "WPA": 50000,      # WPA2
+            "WPA2": 50000,
+            "WPA3": 10000,
+            "OPEN": 0,         # Sem criptografia, não precisa quebrar
+        }
+
+        tipo_norm = str(tipo_criptografia or "WPA2").upper().strip()
+        velocidade_tps = velocidades.get(tipo_norm, 50000)  # Default WPA2
+
+        if velocidade_tps == 0:
+            return 0, "Sem criptografia"
+
+        # Contar linhas da wordlist
+        total_senhas = 0
+        try:
+            if os.path.exists(wordlist_path):
+                with open(wordlist_path, 'r', encoding='utf-8', errors='ignore') as f:
+                    total_senhas = sum(1 for _ in f)
+        except:
+            total_senhas = 14344392  # rockyou.txt padrão
+
+        # Calcular tempo em segundos
+        tempo_segundos = int(total_senhas / velocidade_tps) if velocidade_tps > 0 else 0
+
+        # Formatar em minutos e segundos
+        minutos = tempo_segundos // 60
+        segundos = tempo_segundos % 60
+
+        if minutos > 60:
+            horas = minutos // 60
+            minutos = minutos % 60
+            tempo_fmt = f"{horas}h {minutos}m {segundos}s"
+        elif minutos > 0:
+            tempo_fmt = f"{minutos}m {segundos}s"
+        else:
+            tempo_fmt = f"{segundos}s"
+
+        return tempo_segundos, tempo_fmt
+    except Exception as e:
+        return 0, "N/A"
 
 
 def _salvar_senha_quebrada(bssid, ssid, senha, metodo, tempo_segundos):
