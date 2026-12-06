@@ -4695,6 +4695,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_iniciar_sequencia_wpa2(self, d, tok):
         """Inicia sequência WPA2 em tempo real (Opção A ou B)"""
+        global _SEQ, _SEQ_TRAVA
+
         opcao = str(d.get("opcao") or "A").strip().upper()
         bssid = str(d.get("bssid") or "").strip().upper()
         interface = str(d.get("interface") or "wlan0mon").strip()
@@ -4704,6 +4706,13 @@ class Handler(BaseHTTPRequestHandler):
 
         if not bssid or bssid == "AA:BB:CC:DD:EE:FF":
             return self._erro(400, "BSSID inválido ou padrão. Use um BSSID real.")
+
+        # 🔓 Reset automático de qualquer sequência anterior que pode ter ficado travada
+        with _SEQ_TRAVA:
+            if _SEQ["ativo"]:
+                self.app.log.warning(f"⚠️ Sequência anterior ainda ativa, limpando...", extra=L("ATAQUE"))
+                _SEQ["ativo"] = False  # Liberar lock travado
+            # Agora prosseguir
 
         # Iniciar sequência em thread separada
         import threading
