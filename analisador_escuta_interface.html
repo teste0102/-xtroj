@@ -1943,14 +1943,14 @@ async function recarregar() {
   // 🚀 AUTO-INICIALIZAÇÃO: Modo Monitor + Escuta + SSE (Root)
   setTimeout(async () => {
     try {
-      const modo = await api("/api/wifi_modo");
+      let modo = await api("/api/wifi_modo");
       const status = await api("/api/status");
 
       // Se JÁ está capturando, não tenta iniciar novamente!
       const jaCaeta = status?.estado === "capturando" || status?.estado === "iniciando";
 
       if (!jaCaeta) {
-        const isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
+        let isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
 
         if (!isMonitor) {
           // ⚠️ PARAR ESCUTA ANTES de trocar modo
@@ -1958,23 +1958,44 @@ async function recarregar() {
             await post("/api/parar", {});
           } catch (e) {}
 
-          // ⚡ Liga modo monitor
-          let iface = $("#selIface")?.value || "wlan0";
-          // "any" não é uma interface Wi-Fi válida, usar primeira disponível
-          if (iface === "any") iface = "wlan0";
-          await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+          // ⚡ Tenta ligar modo monitor (pode falhar se sem privilégios, continua mesmo assim)
+          try {
+            let iface = $("#selIface")?.value || "wlan0";
+            // "any" não é uma interface Wi-Fi válida, usar primeira disponível
+            if (iface === "any") iface = "wlan0";
+            await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
+            // Se conseguiu, recarrega o estado das interfaces
+            modo = await api("/api/wifi_modo");
+            isMonitor = modo.interfaces?.some(i => i.tipo === "monitor");
+          } catch (e) {
+            // Se falhar a trocar modo (ex: sem root), continua com modo normal
+            console.warn("⚠️ Sem privilégios para modo monitor, continuando em modo normal:", e.message);
+            isMonitor = false;
+          }
         }
 
-        // 🎧 Inicia escuta
-        const iface_monitor = modo.interfaces?.find(i => i.tipo === "monitor")?.nome || "wlan0mon";
-        await post("/api/iniciar", {
-          interface: iface_monitor,
-          filtro_bpf: "",
-          snaplen: 65535,
-          limite: 0,
-          duracao: 0,
-          incluir_proprio: false
-        });
+        // 🎧 Tenta iniciar escuta em modo monitor (se conseguiu) ou modo normal
+        try {
+          let iface_capture = "wlan0";
+          if (isMonitor) {
+            // Se conseguiu ativar modo monitor, usa interface monitor
+            iface_capture = modo.interfaces?.find(i => i.tipo === "monitor")?.nome || "wlan0mon";
+          } else {
+            // Se não conseguiu, usa "any" para capturar de todas as interfaces
+            iface_capture = "any";
+          }
+
+          await post("/api/iniciar", {
+            interface: iface_capture,
+            filtro_bpf: "",
+            snaplen: 65535,
+            limite: 0,
+            duracao: 0,
+            incluir_proprio: false
+          });
+        } catch (e) {
+          console.warn("⚠️ Não foi possível iniciar escuta:", e.message);
+        }
       }
 
       // 🌐 Conectar SSE + Polling RÁPIDO para redes aparecerem INSTANTANEAMENTE
