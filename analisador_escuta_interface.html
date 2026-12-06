@@ -4053,10 +4053,12 @@ function iniciarOpcao(opcao, ssid, bssid, canal) {
   // Iniciar o ataque (Opção A ou B)
   if (opcao === 'A') {
     console.log("▶️ Iniciando OPÇÃO A com:", {ssid, bssid, canal});
+    S.opSeq = 'A'; // ✅ SETARA tipo de operação
     window.acessoManual_A = false; // ✅ MODO AUTOMÁTICO (usar M.alvo)
     iniciarSequenciaEvil_A();
   } else {
     console.log("▶️ Iniciando OPÇÃO B com:", {ssid, bssid, canal});
+    S.opSeq = 'B'; // ✅ SETAR tipo de operação
     window.acessoManual_B = false; // ✅ MODO AUTOMÁTICO (usar M.alvo)
     iniciarSequenciaEvil_B();
   }
