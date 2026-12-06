@@ -4611,7 +4611,9 @@ class Handler(BaseHTTPRequestHandler):
 
         with _SEQ_TRAVA:
             if _SEQ["ativo"]:
-                return self._erro(409, "Já existe uma sequência WPA2 em andamento")
+                # 🔓 Limpar automaticamente se travou
+                self.app.log.warning(f"⚠️ Sequência anterior ainda ativa, resetando...", extra=L("ATAQUE"))
+                _SEQ["ativo"] = False
 
         def executar_sequencia():
             try:
