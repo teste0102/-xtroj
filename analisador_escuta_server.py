@@ -3617,6 +3617,18 @@ class Autenticacao:
         with self.trava:
             self.sessoes.pop(tok, None)
 
+    def gerar_novo_token(self, tok_antigo):
+        """Gera novo token a partir de um token válido"""
+        with self.trava:
+            if not tok_antigo or tok_antigo not in self.sessoes:
+                return None
+            # Revogar token antigo
+            self.sessoes.pop(tok_antigo, None)
+            # Gerar novo token
+            novo_tok = secrets.token_urlsafe(32)
+            self.sessoes[novo_tok] = time.time() + self.validade
+            return novo_tok
+
 
 class App:
     def __init__(self, args, log, memlog):
@@ -3927,15 +3939,12 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True})
 
     def _post_gerar_novo_token(self, d, tok):
-        # Deletar token antigo
-        if tok:
-            self.app.auth.logout(tok)
-        # Gerar novo token
-        novo_tok = self.app.auth.login("admin", "", self.client_address[0])
+        # Gerar novo token a partir do token atual
+        novo_tok = self.app.auth.gerar_novo_token(tok)
         if novo_tok:
             self._json({"ok": True, "novo_token": novo_tok, "validade_h": 24})
         else:
-            self._erro(500, "Erro ao gerar novo token")
+            self._erro(400, "Token inválido ou expirado. Faça login novamente.")
 
     def _post_deletar_token(self, d, tok):
         if tok:
