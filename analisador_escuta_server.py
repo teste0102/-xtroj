@@ -5124,6 +5124,128 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             return self._erro(500, f"Erro ao analisar .pcapng: {str(e)}")
 
+    # ✅ FIX #9: BRUTE FORCE GPU INDEPENDENTE com logs em tempo real
+    def _post_executar_brute_force_gpu(self, d, tok):
+        """Executa Brute Force GPU para quebrar senha WPA2 com handshake real"""
+        ssid = str(d.get("ssid") or "").strip()
+        bssid = str(d.get("bssid") or "").strip().upper()
+        wordlist = str(d.get("wordlist") or "/usr/share/wordlists/rockyou.txt").strip()
+
+        if not ssid or not bssid:
+            return self._erro(400, "SSID e BSSID são obrigatórios")
+
+        if not re.match(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}", bssid):
+            return self._erro(400, "BSSID inválido (formato: AA:BB:CC:DD:EE:FF)")
+
+        if not os.path.exists(wordlist):
+            return self._erro(404, f"Wordlist não encontrada: {wordlist}")
+
+        # Encontrar arquivo .pcap mais recente com o handshake
+        pcap_dir = Path(self.app.cap.dir)
+        pcap_files = sorted(pcap_dir.glob("*.pcap"), key=lambda p: p.stat().st_mtime, reverse=True)
+
+        if not pcap_files:
+            return self._erro(404, "Nenhum arquivo .pcap encontrado")
+
+        arquivo_cap = str(pcap_files[0])
+
+        # Enviar header SSE
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+
+        def enviar_log(msg):
+            try:
+                self.wfile.write(f"data: {msg}\n\n".encode())
+                self.wfile.flush()
+            except:
+                pass
+
+        enviar_log(f"🔥 BRUTE FORCE GPU INICIADO")
+        enviar_log(f"━━━━━━━━━━━━━━━━━━━━━━━━━")
+        enviar_log(f"📡 SSID: {ssid}")
+        enviar_log(f"🔗 BSSID: {bssid}")
+        enviar_log(f"📚 Wordlist: {wordlist}")
+        enviar_log(f"📄 Arquivo PCAP: {os.path.basename(arquivo_cap)}")
+        enviar_log(f"⏱️ Hora: {datetime.now().strftime('%H:%M:%S')}")
+        enviar_log(f"━━━━━━━━━━━━━━━━━━━━━━━━━")
+        enviar_log(f"")
+        enviar_log(f"⚡ Detectando handshake...")
+
+        try:
+            # Verificar se hashcat está disponível
+            if shutil.which("hashcat"):
+                enviar_log(f"✅ Hashcat detectado (GPU/CPU)")
+                enviar_log(f"🔥 Iniciando crack com hashcat...")
+                enviar_log(f"")
+
+                # Executar hashcat
+                cmd = [
+                    "hashcat",
+                    "-m", "2500",  # WPA2
+                    "-a", "0",     # Dictionary
+                    "-O",          # Optimized
+                    "--workload-profile=4",  # High
+                    arquivo_cap,
+                    wordlist,
+                    "--outfile=/tmp/hashcat_result.txt"
+                ]
+
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+                enviar_log(f"🔄 Processando com hashcat...")
+                while True:
+                    line = proc.stdout.readline()
+                    if not line:
+                        break
+                    if line.strip():
+                        enviar_log(f"  {line.strip()}")
+
+                proc.wait()
+
+                # Verificar resultado
+                if os.path.exists("/tmp/hashcat_result.txt"):
+                    with open("/tmp/hashcat_result.txt") as f:
+                        resultado = f.read().strip()
+                    if resultado:
+                        enviar_log(f"")
+                        enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
+                        enviar_log(f"🔑 Senha: {resultado.split(':')[-1]}")
+                        enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
+                        return
+
+            # Fallback: aircrack-ng
+            enviar_log(f"💻 Usando aircrack-ng (CPU)...")
+            enviar_log(f"")
+
+            cmd = ["aircrack-ng", "-w", wordlist, "-b", bssid, arquivo_cap, "-l", "/tmp/aircrack_result"]
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+            enviar_log(f"🔄 Processando com aircrack-ng...")
+            while True:
+                line = proc.stdout.readline()
+                if not line:
+                    break
+                if "KEY FOUND" in line or "Passphrase" in line:
+                    enviar_log(f"✅ {line.strip()}")
+
+            proc.wait()
+
+            if os.path.exists("/tmp/aircrack_result"):
+                with open("/tmp/aircrack_result") as f:
+                    senha = f.read().strip()
+                enviar_log(f"")
+                enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
+                enviar_log(f"🔑 Senha: {senha}")
+                enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
+            else:
+                enviar_log(f"❌ Senha não encontrada na wordlist")
+
+        except Exception as e:
+            enviar_log(f"❌ ERRO: {str(e)}")
+
 
 # =============================================================================
 #  QUEBRA OFFLINE DE WPA/WPA2
