@@ -3951,6 +3951,13 @@ class Handler(BaseHTTPRequestHandler):
             self.app.auth.logout(tok)
         self._json({"ok": True})
 
+    def _post_reset_sequencia(self, d, tok):
+        """Reset sequência WPA2 (libera o lock se travado)"""
+        global _SEQ, _SEQ_TRAVA
+        with _SEQ_TRAVA:
+            _SEQ["ativo"] = False
+        self._json({"ok": True, "msg": "Sequência resetada"})
+
     def _post_iniciar(self, d, tok):
         st = self.app.cap.iniciar(d.get("interface") or "any", d.get("filtro_bpf", ""), d.get("snaplen", 65535),
                                   d.get("limite", 0), d.get("duracao", 0), bool(d.get("incluir_proprio", False)),
