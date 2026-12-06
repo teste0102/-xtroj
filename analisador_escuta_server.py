@@ -4595,6 +4595,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_executar_sequencia_wpa2(self, d, tok):
         """Executa sequência completa: Deauth → Captura Handshake → Quebra com GPU"""
+        global _SEQ, _SEQ_TRAVA
+
+        # 🔓 RESET IMEDIATO (antes de qualquer validação) - com dados REAIS, sem verificações
+        with _SEQ_TRAVA:
+            if _SEQ["ativo"]:
+                self.app.log.warning(f"⚠️ Limpando sequência anterior...", extra=L("ATAQUE"))
+                _SEQ["ativo"] = False
+
         bssid = str(d.get("bssid") or "").strip().upper()
         canal = str(d.get("canal") or "1").strip()
         iface_monitor = str(d.get("iface_monitor") or "").strip() or self._detectar_monitor_iface()
@@ -4608,12 +4616,6 @@ class Handler(BaseHTTPRequestHandler):
 
         if not os.path.exists(wordlist):
             return self._erro(400, f"Wordlist não encontrada: {wordlist}")
-
-        with _SEQ_TRAVA:
-            if _SEQ["ativo"]:
-                # 🔓 Limpar automaticamente se travou
-                self.app.log.warning(f"⚠️ Sequência anterior ainda ativa, resetando...", extra=L("ATAQUE"))
-                _SEQ["ativo"] = False
 
         def executar_sequencia():
             try:
@@ -4699,6 +4701,12 @@ class Handler(BaseHTTPRequestHandler):
         """Inicia sequência WPA2 em tempo real (Opção A ou B)"""
         global _SEQ, _SEQ_TRAVA
 
+        # 🔓 RESET IMEDIATO (ANTES de qualquer validação) para liberar lock travado
+        with _SEQ_TRAVA:
+            if _SEQ["ativo"]:
+                self.app.log.warning(f"⚠️ Sequência anterior detectada, resetando...", extra=L("ATAQUE"))
+                _SEQ["ativo"] = False
+
         opcao = str(d.get("opcao") or "A").strip().upper()
         bssid = str(d.get("bssid") or "").strip().upper()
         interface = str(d.get("interface") or "wlan0mon").strip()
@@ -4708,13 +4716,6 @@ class Handler(BaseHTTPRequestHandler):
 
         if not bssid or bssid == "AA:BB:CC:DD:EE:FF":
             return self._erro(400, "BSSID inválido ou padrão. Use um BSSID real.")
-
-        # 🔓 Reset automático de qualquer sequência anterior que pode ter ficado travada
-        with _SEQ_TRAVA:
-            if _SEQ["ativo"]:
-                self.app.log.warning(f"⚠️ Sequência anterior ainda ativa, limpando...", extra=L("ATAQUE"))
-                _SEQ["ativo"] = False  # Liberar lock travado
-            # Agora prosseguir
 
         # Iniciar sequência em thread separada
         import threading
