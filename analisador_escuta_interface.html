@@ -3296,6 +3296,7 @@ document.head.appendChild(style);
 
 let ataqueEmProgresso = false;
 let ataqueAtivo = null; // "A" ou "B"
+let sseConexao = null; // Conexão SSE com servidor
 let metricas = {
   taxaPacotes: 0,
   senhasTentadas: 0,
@@ -3305,6 +3306,75 @@ let metricas = {
   pacotesInjetados: 0,
   tempoInicio: 0
 };
+
+// 🔗 CONECTAR AO SERVIDOR VIA SSE
+function conectarSSE_AtaqueWPA2() {
+  if (sseConexao) {
+    sseConexao.close();
+  }
+
+  const url = "/api/stream?token=" + (S.token || "");
+  sseConexao = new EventSource(url);
+
+  sseConexao.addEventListener("status_sequencia_wpa2", function(e) {
+    try {
+      const dados = JSON.parse(e.data);
+      atualizarDadosDoServidor(dados);
+    } catch (err) {
+      console.error("Erro ao processar dados SSE:", err);
+    }
+  });
+
+  sseConexao.onerror = () => {
+    adicionarLogEvil("[" + formatarHora() + "] ⚠️ Conexão SSE perdida. Reconectando...");
+    setTimeout(conectarSSE_AtaqueWPA2, 3000);
+  };
+}
+
+// 📡 ATUALIZAR DADOS DO SERVIDOR
+function atualizarDadosDoServidor(dados) {
+  if (!dados) return;
+
+  // Log de cada ação do servidor
+  if (dados.ip_testado) {
+    const ping = dados.ping_ms || "?";
+    adicionarLogEvil("[" + formatarHora() + "] 🎯 IP testado: " + dados.ip_testado + " (Ping: " + ping + "ms)");
+  }
+
+  if (dados.senha_testada) {
+    adicionarLogEvil("[" + formatarHora() + "] 🔑 Testando senha: " + dados.senha_testada);
+  }
+
+  if (dados.resultado) {
+    if (dados.resultado.sucesso) {
+      adicionarLogEvil("[" + formatarHora() + "] ✅ SUCESSO: " + dados.resultado.mensagem);
+      exibirSenhaEncontrada(dados.rede || "WiFi_Test", dados.resultado.senha, dados.criptografia);
+    } else {
+      adicionarLogEvil("[" + formatarHora() + "] ❌ Falha: " + dados.resultado.mensagem);
+    }
+  }
+
+  // Atualizar métricas
+  if (dados.metricas) {
+    metricas.taxaPacotes = dados.metricas.taxa_pacotes || 0;
+    metricas.senhasTentadas = dados.metricas.tentativas || 0;
+    metricas.senhasEncontradas = dados.metricas.encontradas || 0;
+    metricas.pingMedio = dados.metricas.ping_medio || 0;
+    metricas.clientesConectados = dados.metricas.clientes || 0;
+    metricas.pacotesInjetados = dados.metricas.pacotes || 0;
+    atualizarStatusEvil();
+  }
+
+  // Progresso da captura
+  if (dados.progresso) {
+    adicionarLogEvil("[" + formatarHora() + "] 📊 Progresso: " + dados.progresso + "% (pacotes: " + (dados.metricas?.pacotes || 0) + ")");
+  }
+
+  // Status das etapas
+  if (dados.etapa) {
+    adicionarLogEvil("[" + formatarHora() + "] 📍 Etapa: " + dados.etapa);
+  }
+}
 
 // 🔴 INICIAR OPÇÃO A: Evil Twin + Injeção + Desassoc
 async function iniciarSequenciaEvil_A() {
@@ -3321,10 +3391,24 @@ async function iniciarSequenciaEvil_A() {
   document.getElementById('statusOpcaoA').style.color = "#4caf50";
 
   adicionarLogEvil("[" + formatarHora() + "] ▶️ INICIANDO OPÇÃO A: Evil Twin + Injeção + Desassoc");
-  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor...");
+  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor real...");
 
-  // Simular ataque
-  await simularAtaqueOpcaoA();
+  // Conectar ao servidor real via SSE
+  conectarSSE_AtaqueWPA2();
+
+  // Chamar endpoint do servidor para iniciar ataque
+  try {
+    const resultado = await post("/api/iniciar_sequencia_wpa2", {
+      opcao: "A",
+      interface: "wlan0mon",
+      bssid: "AA:BB:CC:DD:EE:FF"
+    });
+    adicionarLogEvil("[" + formatarHora() + "] ✅ Servidor respondeu: " + (resultado.ok ? "INICIADO" : "ERRO"));
+  } catch (err) {
+    adicionarLogEvil("[" + formatarHora() + "] ❌ Erro ao iniciar: " + err.message);
+    ataqueEmProgresso = false;
+    document.getElementById('statusOpcaoA').textContent = "❌ ERRO";
+  }
 }
 
 // 🔵 INICIAR OPÇÃO B: Deauth → Handshake → Crack GPU
@@ -3342,10 +3426,24 @@ async function iniciarSequenciaEvil_B() {
   document.getElementById('statusOpcaoB').style.color = "#4caf50";
 
   adicionarLogEvil("[" + formatarHora() + "] ▶️ INICIANDO OPÇÃO B: Deauth → Handshake → Crack GPU");
-  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor...");
+  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor real...");
 
-  // Simular ataque
-  await simularAtaqueOpcaoB();
+  // Conectar ao servidor real via SSE
+  conectarSSE_AtaqueWPA2();
+
+  // Chamar endpoint do servidor para iniciar ataque
+  try {
+    const resultado = await post("/api/iniciar_sequencia_wpa2", {
+      opcao: "B",
+      interface: "wlan0mon",
+      bssid: "AA:BB:CC:DD:EE:FF"
+    });
+    adicionarLogEvil("[" + formatarHora() + "] ✅ Servidor respondeu: " + (resultado.ok ? "INICIADO" : "ERRO"));
+  } catch (err) {
+    adicionarLogEvil("[" + formatarHora() + "] ❌ Erro ao iniciar: " + err.message);
+    ataqueEmProgresso = false;
+    document.getElementById('statusOpcaoB').textContent = "❌ ERRO";
+  }
 }
 
 // ⏹️ PARAR ATAQUE
