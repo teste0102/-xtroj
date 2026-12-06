@@ -5752,7 +5752,7 @@ function scrollParaEvilTwin() {
 
   updateVPNUI();
 
-  // 🔄 REFRESH BUTTON - Reiniciar servidor com ROOT
+  // 🔄 REFRESH BUTTON - Reiniciar servidor com reconexão automática
   document.getElementById("btnRefreshRoot").addEventListener("click", async (e) => {
     e.preventDefault();
     const btn = e.target;
@@ -5761,14 +5761,29 @@ function scrollParaEvilTwin() {
 
     try {
       await post("/api/ligar_escuta_root", {});
-      if (window.toast) toast("🔄 Servidor reiniciando com ROOT + MODO MONITOR...", "var(--azul)", 5000);
+      if (window.toast) toast("🔄 Servidor reiniciando - aguarde...", "var(--azul)", 10000);
 
-      // Aguardar servidor reconectar
-      setTimeout(() => {
-        location.reload();
-      }, 3000);
+      // Reconectar com retry automático
+      let tentativas = 0;
+      const maxTentativas = 15;
+      const intervalo = setInterval(async () => {
+        tentativas++;
+        try {
+          const resp = await fetch("http://127.0.0.1:8090/");
+          if (resp.ok) {
+            clearInterval(intervalo);
+            if (window.toast) toast("✅ Servidor online! Recarregando...", "var(--verde)", 3000);
+            setTimeout(() => { location.reload(); }, 500);
+          }
+        } catch (err) {
+          if (tentativas >= maxTentativas) {
+            clearInterval(intervalo);
+            location.reload();
+          }
+        }
+      }, 500);
     } catch (e) {
-      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+      if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)");
       btn.disabled = false;
       btn.textContent = "🔄 REFRESH";
     }
