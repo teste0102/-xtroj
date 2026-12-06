@@ -5474,6 +5474,22 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(str(e), 500)
 
+    def _post_ligar_escuta_root(self, d, tok):
+        """Reinicia servidor com ROOT + ativa MODO MONITOR"""
+        try:
+            script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
+            if not os.path.exists(script_path):
+                return self._erro(f"Script não encontrado: {script_path}", 404)
+
+            # Executar script em background
+            subprocess.Popen(["bash", script_path],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL)
+
+            self._json({"sucesso": True, "msg": "🔄 Servidor reiniciando - aguarde 3 segundos"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
 
 # 📊 CALCULAR ESTIMATIVA DE TEMPO DE ATAQUE
 def calcular_estimativa_tempo_ataque(tipo_criptografia="WPA2", wordlist_path="/usr/share/wordlists/rockyou.txt"):

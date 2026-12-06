@@ -376,6 +376,7 @@ table.dados.lf td{max-width:420px}
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
     </div>
+    <button id="btnRefreshRoot" class="btn peq" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 REFRESH</button>
     <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
     <div class="guia" id="guia" title="Guia de passos: mostra o próximo passo conforme o estado da escuta">
@@ -5750,6 +5751,28 @@ function scrollParaEvilTwin() {
   });
 
   updateVPNUI();
+
+  // 🔄 REFRESH BUTTON - Reiniciar servidor com ROOT
+  document.getElementById("btnRefreshRoot").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "⏳...";
+
+    try {
+      await post("/api/ligar_escuta_root", {});
+      if (window.toast) toast("🔄 Servidor reiniciando com ROOT + MODO MONITOR...", "var(--azul)", 5000);
+
+      // Aguardar servidor reconectar
+      setTimeout(() => {
+        location.reload();
+      }, 3000);
+    } catch (e) {
+      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+      btn.disabled = false;
+      btn.textContent = "🔄 REFRESH";
+    }
+  });
 
   // ✅ FIX #9: Event listener para botão Brute Force GPU no widget
   document.getElementById("bfGPU_btn_widget").addEventListener("click", async (e) => {
