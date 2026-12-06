@@ -5836,11 +5836,8 @@ function scrollParaEvilTwin() {
         btn.style.background = "#2bff88";
         btn.disabled = false;
 
-        if (window.toast) toast("✅ Servidor online! Recarregando...", "var(--verde)", 1500);
-
-        setTimeout(() => {
-          location.reload(true);
-        }, 300);
+        // ⚡ RELOAD INSTANTÂNEO - sem delay, sem toast, sem conversa
+        location.reload(false);
 
       } catch (err) {
         if (tentativas >= maxTentativas) {
