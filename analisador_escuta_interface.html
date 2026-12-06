@@ -2076,7 +2076,13 @@ class TabelaVirtual {
     const chave = "tabela_" + (el.id || "default");
     try {
       const salvo = JSON.parse(localStorage.getItem(chave));
-      if (salvo && salvo.length === cols.length) this.cols = salvo;
+      // 🔧 FIX: Validar que TODA coluna salva tem a função 'f' antes de usar
+      if (salvo && salvo.length === cols.length && salvo.every(col => typeof col.f === 'function')) {
+        this.cols = salvo;
+      } else if (salvo && salvo.length === cols.length) {
+        // Se colunas salvas não têm 'f', copiar 'f' das colunas originais
+        this.cols = salvo.map((col, i) => ({...col, f: cols[i].f}));
+      }
     } catch {}
     el.innerHTML = `<div class="vt" style="--cols:${this.cols.map(c => c.w).join(" ")};--minw:${minw}px;--alt:${altura}px"><div class="vt-in">
       <div class="vt-cab">${this.cols.map((c, i) => `<div title="${esc(c.t)}" class="vt-col-h" data-idx="${i}" style="display:flex;align-items:center;position:relative;">${esc(c.t)}<div class="vt-resize" style="position:absolute;right:0;width:4px;height:100%;cursor:col-resize;background:transparent;"></div></div>`).join("")}</div>
