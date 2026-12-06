@@ -1959,7 +1959,9 @@ async function recarregar() {
           } catch (e) {}
 
           // ⚡ Liga modo monitor
-          const iface = $("#selIface")?.value || "wlan0";
+          let iface = $("#selIface")?.value || "wlan0";
+          // "any" não é uma interface Wi-Fi válida, usar primeira disponível
+          if (iface === "any") iface = "wlan0";
           await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
         }
 
