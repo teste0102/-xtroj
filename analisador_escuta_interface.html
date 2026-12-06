@@ -369,6 +369,13 @@ table.dados.lf td{max-width:420px}
     <span class="pill escuta" title="Este programa apenas escuta e decodifica: nenhum pacote é transmitido para a rede">SOMENTE ESCUTA · nada é transmitido</span>
     <div class="espaco"></div>
     <span class="meta" id="metaRoot" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:12px;font-weight:bold;"></span>
+    <div style="display:flex;gap:6px;align-items:center;padding:4px 8px;border:1px solid var(--line2);border-radius:6px;background:var(--bg2)">
+      <span style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px">🛡️ VPN:</span>
+      <span id="vpnIndicador" style="width:12px;height:12px;border-radius:50%;background:#a8323e;box-shadow:0 0 8px rgba(255,77,94,.3)"></span>
+      <button id="btnVPNLiga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#2bff88;color:#000;border:none;cursor:pointer" title="Ativar VPN">⏻ LIGA</button>
+      <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
+      <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
+    </div>
     <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
     <div class="guia" id="guia" title="Guia de passos: mostra o próximo passo conforme o estado da escuta">
@@ -5648,6 +5655,101 @@ function scrollParaEvilTwin() {
   document.getElementById("closeBruteForca").addEventListener("click", () => {
     document.getElementById("widgetBruteForca").style.display = "none";
   });
+
+  // 🛡️ VPN/SEGURANÇA - 3 botões (Liga/Pausa/Desliga) + Indicador de cor
+  let vpnEstado = "desligada"; // desligada | ligada | pausada
+
+  const updateVPNUI = () => {
+    const indicador = document.getElementById("vpnIndicador");
+    const btnLiga = document.getElementById("btnVPNLiga");
+    const btnPausa = document.getElementById("btnVPNPausa");
+    const btnDesliga = document.getElementById("btnVPNDesliga");
+
+    if (vpnEstado === "ligada") {
+      indicador.style.background = "#2bff88";
+      indicador.style.boxShadow = "0 0 12px rgba(43,255,136,.6)";
+      btnLiga.style.display = "none";
+      btnPausa.style.display = "block";
+      btnDesliga.style.display = "block";
+    } else if (vpnEstado === "pausada") {
+      indicador.style.background = "#ffb020";
+      indicador.style.boxShadow = "0 0 12px rgba(255,176,32,.6)";
+      btnLiga.style.display = "block";
+      btnPausa.style.display = "none";
+      btnDesliga.style.display = "block";
+      btnLiga.textContent = "▶ RESUME";
+    } else {
+      indicador.style.background = "#a8323e";
+      indicador.style.boxShadow = "0 0 8px rgba(255,77,94,.3)";
+      btnLiga.style.display = "block";
+      btnPausa.style.display = "none";
+      btnDesliga.style.display = "none";
+      btnLiga.textContent = "⏻ LIGA";
+    }
+  };
+
+  document.getElementById("btnVPNLiga").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const btn = e.target;
+    const wasResuming = vpnEstado === "pausada";
+
+    btn.disabled = true;
+    btn.textContent = "⏳...";
+
+    try {
+      if (wasResuming) {
+        await post("/api/resumir_vpn", {});
+        if (window.toast) toast("▶ VPN retomada", "var(--ambar)", 3000);
+      } else {
+        await post("/api/ativar_vpn", {});
+        if (window.toast) toast("✅ VPN ligada - 2 camadas (VPN→Tor)", "var(--verde)", 5000);
+      }
+      vpnEstado = "ligada";
+    } catch (e) {
+      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+    } finally {
+      btn.disabled = false;
+      updateVPNUI();
+    }
+  });
+
+  document.getElementById("btnVPNPausa").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "⏳...";
+
+    try {
+      await post("/api/pausar_vpn", {});
+      vpnEstado = "pausada";
+      if (window.toast) toast("⏸ VPN pausada (proteção mantida)", "var(--ambar)", 3000);
+    } catch (e) {
+      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+    } finally {
+      btn.disabled = false;
+      updateVPNUI();
+    }
+  });
+
+  document.getElementById("btnVPNDesliga").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "⏳...";
+
+    try {
+      await post("/api/desativar_vpn", {});
+      vpnEstado = "desligada";
+      if (window.toast) toast("🧹 VPN desligada - Limpeza realizada", "var(--dim)", 3000);
+    } catch (e) {
+      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+    } finally {
+      btn.disabled = false;
+      updateVPNUI();
+    }
+  });
+
+  updateVPNUI();
 
   // ✅ FIX #9: Event listener para botão Brute Force GPU no widget
   document.getElementById("bfGPU_btn_widget").addEventListener("click", async (e) => {

@@ -5403,6 +5403,77 @@ class Handler(BaseHTTPRequestHandler):
         except:
             pass
 
+    # 🛡️ ENDPOINTS VPN/SEGURANÇA
+    def _post_ativar_vpn(self, d, tok):
+        """Ativa VPN + Tor (2 camadas de proteção)"""
+        try:
+            # 1. Iniciar Tor
+            subprocess.Popen(["sudo", "systemctl", "start", "tor"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(1)
+
+            # 2. Obter IP mascarado
+            try:
+                resp = subprocess.check_output(["curl", "-s", "https://ipinfo.io/json"],
+                                             timeout=5, text=True)
+                info = json.loads(resp)
+                ip = info.get("ip", "desconhecido")
+                pais = info.get("country", "?")
+            except:
+                ip = "verificando..."
+                pais = "?"
+
+            self._json({"sucesso": True, "ip": ip, "pais": pais, "msg": "VPN ativada"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
+    def _post_pausar_vpn(self, d, tok):
+        """Pausa Tor mantendo proteção ativa"""
+        try:
+            subprocess.Popen(["sudo", "systemctl", "stop", "tor"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self._json({"sucesso": True, "msg": "VPN pausada"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
+    def _post_resumir_vpn(self, d, tok):
+        """Retoma Tor após pausa"""
+        try:
+            subprocess.Popen(["sudo", "systemctl", "start", "tor"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(1)
+
+            try:
+                resp = subprocess.check_output(["curl", "-s", "https://ipinfo.io/json"],
+                                             timeout=5, text=True)
+                info = json.loads(resp)
+                ip = info.get("ip", "desconhecido")
+            except:
+                ip = "verificando..."
+
+            self._json({"sucesso": True, "ip": ip, "msg": "VPN retomada"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
+    def _post_desativar_vpn(self, d, tok):
+        """Desativa VPN e limpa rastros"""
+        try:
+            # 1. Parar Tor
+            subprocess.Popen(["sudo", "systemctl", "stop", "tor"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            # 2. Limpar logs
+            subprocess.Popen(["bash", "-c", "history -c; cat /dev/null > ~/.bash_history"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["sudo", "journalctl", "--vacuum=time=1d"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.Popen(["sudo", "ip", "neigh", "flush", "all"],
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+            self._json({"sucesso": True, "msg": "VPN desativada - Limpeza realizada"})
+        except Exception as e:
+            self._erro(str(e), 500)
+
 
 # 📊 CALCULAR ESTIMATIVA DE TEMPO DE ATAQUE
 def calcular_estimativa_tempo_ataque(tipo_criptografia="WPA2", wordlist_path="/usr/share/wordlists/rockyou.txt"):

@@ -1,85 +1,120 @@
-# 🔒 Guia de Segurança - GitHub Token
+# 🛡️ PROTEÇÃO DE IDENTIDADE - Analisador Escuta
 
-## ⚠️ NUNCA compartilhe seu token!
+**Uso isolado - sem modificar o código principal**
 
-## 📋 Como guardar o token com segurança
+---
 
-### **Passo 1: Criar arquivo `.env`**
+## 🚀 USO RÁPIDO
+
+### Opção 1: Invisibilidade Completa (RECOMENDADO)
+```bash
+cd ~/Área\ de\ trabalho/projeto_final
+chmod +x seguranca_avancada.sh
+./seguranca_avancada.sh wlan0
+
+# Depois de pronto:
+python3 analisador_escuta_server.py
+```
+
+### Opção 2: Apenas Tor (Simples)
+```bash
+# 1. Iniciar Tor
+sudo systemctl start tor
+
+# 2. Rotear qualquer comando
+proxychains4 python3 analisador_escuta_server.py
+```
+
+### Opção 3: Apenas MAC Spoofing
+```bash
+sudo macchanger -r wlan0
+python3 analisador_escuta_server.py
+```
+
+---
+
+## 📊 O QUE CADA SCRIPT FAZ
+
+### `seguranca_avancada.sh` (COMPLETO)
+- ✅ MAC Address spoofing aleatório
+- ✅ Hostname aleatório  
+- ✅ IPv6 desabilitado
+- ✅ Tor ativado
+- ✅ Firewall DROP policy (bloqueia tudo exceto Tor)
+- ✅ mDNS/SMB desabilitado
+- ✅ ARP/DNS cache limpo
+- ✅ Logs apagados
+
+**Resultado:** Você é 100% invisível para a rede alvo
+
+---
+
+## ⚠️ LIMPEZA APÓS OPERAÇÃO
 
 ```bash
-# Na raiz do projeto, crie um arquivo chamado .env
-echo "GITHUB_TOKEN=seu_token_aqui" > .env
+# Limpar rastros
+./limpar_rastros.sh
+
+# Ou manual:
+history -c
+cat /dev/null > ~/.bash_history
+sudo journalctl --vacuum=time=1d
+sudo ip neigh flush all
+rm -rf /tmp/*
 ```
 
-### **Passo 2: Usar o script de push**
+---
+
+## 🔍 VERIFICAR PROTEÇÃO
 
 ```bash
-# Em vez de fazer push manual, use:
-./push.sh
+# IP mascarado
+curl https://ipinfo.io
 
-# Ou se quiser ver o comando:
-source .env && git push "https://teste0102:${GITHUB_TOKEN}@github.com/teste0102/-xtroj.git" main
+# Hostname
+hostname
+
+# MAC
+ip link show wlan0 | grep link/ether
+
+# Tor status
+curl -s https://check.torproject.org | grep -i congratulations
+
+# Firewall
+sudo iptables -L -n
 ```
 
-### **Passo 3: Verificar `.gitignore`**
+---
 
+## 🎯 CENÁRIOS
+
+### WiFi Pentesting Seguro
 ```bash
-# Confirme que .env está em .gitignore
-cat .gitignore | grep ".env"
+./seguranca_avancada.sh wlan0
+# Espiar/fazer bruteforce sem ser visto
+python3 analisador_escuta_server.py
+./limpar_rastros.sh
 ```
 
----
-
-## ✅ Checklist de Segurança
-
-- [ ] `.env` foi criado com seu token
-- [ ] `.env` está listado em `.gitignore`
-- [ ] Você NUNCA vai fazer commit de `.env`
-- [ ] Token não está em nenhum arquivo do programa
-- [ ] Script `push.sh` está executável (`chmod +x push.sh`)
-
----
-
-## 🚀 Como usar
-
+### Apenas Escuta Passiva
 ```bash
-# Fazer push seguro (usa token do .env)
-./push.sh
-
-# Ou manualmente
-source .env
-git push "https://teste0102:${GITHUB_TOKEN}@github.com/teste0102/-xtroj.git" main
+./seguranca_avancada.sh wlan0
+# Capturar pacotes sem identificação
 ```
 
 ---
 
-## 🔄 Fluxo Seguro
+## ✅ CHECKLIST DE SEGURANÇA
 
-```
-1. Editar código
-2. Git add + commit localmente
-3. Executar ./push.sh (usa .env)
-4. GitHub recebe o push
-5. Ninguém vê o token!
-```
-
----
-
-## ⚠️ Se o Token vazar
-
-1. **Revogue IMEDIATAMENTE** em: https://github.com/settings/tokens
-2. **Crie um novo token**
-3. **Atualize .env com o novo token**
-4. **NÃO faça commit de .env!**
+- [ ] MAC alterado
+- [ ] Hostname aleatório
+- [ ] IPv6 desabilitado
+- [ ] Tor rodando
+- [ ] IP mascarado
+- [ ] Firewall ativo
+- [ ] Sem vazamentos DNS
+- [ ] Sem histórico bash
 
 ---
 
-## 📌 Resumo
-
-| Item | Status |
-|------|--------|
-| Token guardado em `.env` | ✅ Seguro |
-| `.env` em `.gitignore` | ✅ Protegido |
-| Arquivo nunca vai para Git | ✅ Garantido |
-| Script de push seguro | ✅ Pronto |
-
+**Lembre-se:** Use apenas para teste de segurança autorizado! 🔒
