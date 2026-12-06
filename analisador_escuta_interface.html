@@ -5111,19 +5111,19 @@ function scrollParaEvilTwin() {
     console.log("🔍 iniciarSequenciaEvil_A: S.opSeq=" + S.opSeq + ", acessoManual_A=" + window.acessoManual_A + ", M.redes.length=" + (M.redes?.length || 0));
 
     if (S.opSeq === 'A' && (window.acessoManual_A === false || window.acessoManual_A === undefined)) {
-      // AUTOMÁTICO: usar primeira rede detectada
-      console.log("✅ MODO AUTOMÁTICO DETECTADO - buscando redes");
-      if (!M.redes || M.redes.length === 0) {
-        if (window.toast) toast("❌ Nenhuma rede detectada. Inicie a escuta primeiro.", "var(--vermelho)");
-        else alert("Nenhuma rede detectada. Inicie a escuta primeiro.");
+      // AUTOMÁTICO: usar rede selecionada (M.alvo) ou primeira rede
+      console.log("✅ MODO AUTOMÁTICO DETECTADO");
+      let redeAlvo = M.alvo || (M.redes && M.redes[0]) || null;
+      if (!redeAlvo) {
+        if (window.toast) toast("❌ Nenhuma rede selecionada. Clique em uma rede em Evil Twin primeiro.", "var(--vermelho)");
+        else alert("Nenhuma rede selecionada. Clique em uma rede em Evil Twin primeiro.");
         return;
       }
-      const primeiraRede = M.redes[0]; // ⚡ PEGA A PRIMEIRA (mais forte)
-      ssid = primeiraRede.ssid || "DESCONHECIDO";
-      bssid = (primeiraRede.bssid || "").toUpperCase().trim();
-      canal = String(primeiraRede.canal || 6);
-      console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
-      console.log("DEBUG primeiraRede:", primeiraRede);
+      ssid = redeAlvo.ssid || "DESCONHECIDO";
+      bssid = (redeAlvo.bssid || "").toUpperCase().trim();
+      canal = String(redeAlvo.canal || redeAlvo.canal_rede || 6);
+      console.log("🌐 Rede selecionada: " + ssid + " (" + bssid + ") Canal " + canal);
+      console.log("DEBUG redeAlvo:", redeAlvo);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_A").value || "").trim() || "DESCONHECIDO";
@@ -5172,20 +5172,20 @@ function scrollParaEvilTwin() {
     console.log("🔍 iniciarSequenciaEvil_B: S.opSeq=" + S.opSeq + ", acessoManual_B=" + window.acessoManual_B + ", M.redes.length=" + (M.redes?.length || 0));
 
     if (S.opSeq === 'B' && (window.acessoManual_B === false || window.acessoManual_B === undefined)) {
-      // AUTOMÁTICO: usar primeira rede detectada
-      console.log("✅ MODO AUTOMÁTICO DETECTADO - buscando redes");
-      if (!M.redes || M.redes.length === 0) {
-        if (window.toast) toast("❌ Nenhuma rede detectada. Inicie a escuta primeiro.", "var(--vermelho)");
-        else alert("Nenhuma rede detectada. Inicie a escuta primeiro.");
+      // AUTOMÁTICO: usar rede selecionada (M.alvo) ou primeira rede
+      console.log("✅ MODO AUTOMÁTICO DETECTADO");
+      let redeAlvo = M.alvo || (M.redes && M.redes[0]) || null;
+      if (!redeAlvo) {
+        if (window.toast) toast("❌ Nenhuma rede selecionada. Clique em uma rede em Evil Twin primeiro.", "var(--vermelho)");
+        else alert("Nenhuma rede selecionada. Clique em uma rede em Evil Twin primeiro.");
         return;
       }
-      const primeiraRede = M.redes[0]; // ⚡ PEGA A PRIMEIRA (mais forte)
-      ssid = primeiraRede.ssid || "DESCONHECIDO";
-      bssid = (primeiraRede.bssid || "").toUpperCase().trim();
-      canal = String(primeiraRede.canal || 6);
+      ssid = redeAlvo.ssid || "DESCONHECIDO";
+      bssid = (redeAlvo.bssid || "").toUpperCase().trim();
+      canal = String(redeAlvo.canal || redeAlvo.canal_rede || 6);
       wordlist = "/usr/share/wordlists/rockyou.txt";
-      console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
-      console.log("DEBUG primeiraRede:", primeiraRede);
+      console.log("🌐 Rede selecionada: " + ssid + " (" + bssid + ") Canal " + canal);
+      console.log("DEBUG redeAlvo:", redeAlvo);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_B").value || "").trim() || "DESCONHECIDO";
