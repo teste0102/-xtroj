@@ -1652,6 +1652,8 @@ async function entrar() {
     await Promise.all([carregarInterfaces(), carregarSessoes()]);
     M.ultMon = null;
     await atualizarModo();
+    // ⚡ Garantir que redes aparecem imediatamente após login
+    setTimeout(() => { desenhaRedes(); }, 100);
     await recarregar();
     if (S.aba === "leitura") carregarLeitura();
   } catch (e) { if (S.token) toast(e.message, "var(--vermelho)"); }
