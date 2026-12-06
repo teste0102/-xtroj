@@ -5510,15 +5510,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self._json({"sucesso": True, "msg": "🔴 Servidor DESLIGADO. Religando em 3 segundos...", "status": "desligando"})
 
-            # Script robusto que mata o servidor e religa em background (sobrevive à morte do servidor)
-            script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
-            shell_cmd = f"sleep 1 && pkill -f 'analisador_escuta_server' && sleep 3 && bash {script_path}"
-
-            # Executar em background com start_new_session para sobreviver ao pkill
-            subprocess.Popen(["bash", "-c", shell_cmd],
-                           stdout=subprocess.DEVNULL,
-                           stderr=subprocess.DEVNULL,
-                           start_new_session=True)  # Cria nova session para sobreviver
+            # RÁPIDO: usar os.system() com nohup para garantir que roda
+            script_path = str(pasta_area_de_trabalho() / "projeto_final" / "desligar_e_religar.sh")
+            os.system(f"nohup bash {script_path} >/dev/null 2>&1 &")
 
         except Exception as e:
             self._erro(str(e), 500)

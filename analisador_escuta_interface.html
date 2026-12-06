@@ -5766,7 +5766,13 @@ function scrollParaEvilTwin() {
   // 🔴/🟢 TOGGLE LIGAR/DESLIGAR - Clica para desligar, religa automaticamente em 3s
   let statusServidor = "ligado";
 
-  document.getElementById("btnRefreshRoot").addEventListener("click", async (e) => {
+  // Inicializar botão com estado correto quando página carrega
+  const btnRefreshRoot = document.getElementById("btnRefreshRoot");
+  btnRefreshRoot.textContent = "🟢 LIGADO";
+  btnRefreshRoot.style.background = "#2bff88";
+  btnRefreshRoot.style.color = "#fff";
+
+  btnRefreshRoot.addEventListener("click", async (e) => {
     e.preventDefault();
     const btn = e.target;
     btn.disabled = true;
