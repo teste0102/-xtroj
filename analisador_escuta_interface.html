@@ -5836,18 +5836,11 @@ function scrollParaEvilTwin() {
         btn.style.background = "#2bff88";
         btn.disabled = false;
 
-        if (window.toast) toast("✅ Servidor online! Recarregando redes e dados...", "var(--verde)", 2000);
-
-        // ⚡ Carrega interfaces imediatamente após reconexão (evita falta de redes após restart)
-        try {
-          await carregarInterfaces();
-          desenhaCards();
-          console.log("✅ Redes recarregadas após reconexão");
-        } catch (e) { console.warn("⚠️ Erro ao recarregar redes:", e); }
+        if (window.toast) toast("✅ Servidor online! Recarregando...", "var(--verde)", 1500);
 
         setTimeout(() => {
           location.reload(true);
-        }, 500);
+        }, 300);
 
       } catch (err) {
         if (tentativas >= maxTentativas) {
