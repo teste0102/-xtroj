@@ -3896,6 +3896,21 @@ class Handler(BaseHTTPRequestHandler):
                 ult_alerta = 0
             if agora - t_status >= 1:
                 enviar("status", self.app.cap.status())
+                # Enviar status da sequência WPA2 se estiver ativa
+                global _SEQ, _SEQ_TRAVA
+                with _SEQ_TRAVA:
+                    if _SEQ.get("ativo"):
+                        enviar("status_sequencia_wpa2", {
+                            "ativo": _SEQ["ativo"],
+                            "etapa": _SEQ.get("etapa", ""),
+                            "progresso": _SEQ.get("progresso", 0),
+                            "log": _SEQ.get("log", []),
+                            "bssid": _SEQ.get("bssid"),
+                            "ssid": _SEQ.get("ssid"),
+                            "canal": _SEQ.get("canal"),
+                            "tempo_decorrido": int(time.time() - _SEQ.get("tempo_inicio", time.time())),
+                            "resultado": _SEQ.get("resultado")
+                        })
                 t_status = agora
             if agora - t_stats >= 2:
                 enviar("estatisticas", self.app.an.estatisticas(10))
