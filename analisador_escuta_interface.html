@@ -1083,6 +1083,7 @@ table.dados.lf td{max-width:420px}
 
         <!-- BOTÕES DE CONTROLE -->
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px;">
+          <!-- ✅ FIX #1: Buttons setam window.acessoManual_A/B + S.opSeq (Modo Manual do painel EVIL LIVE) -->
           <button class="btn roxo" onclick="(function(){window.acessoManual_A=true;S.opSeq='A';const b=document.getElementById('evilBssid_A').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_A()})()" style="font-weight:bold; padding:12px;">🔴 OPÇÃO A: Evil Twin + Injeção</button>
           <button class="btn roxo" onclick="(function(){window.acessoManual_B=true;S.opSeq='B';const b=document.getElementById('evilBssid_B').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_B()})()" style="font-weight:bold; padding:12px;">🔵 OPÇÃO B: Deauth → Handshake → Crack</button>
         </div>
@@ -1345,6 +1346,7 @@ table.dados.lf td{max-width:420px}
               <input id="evilCanal_A" value="6" placeholder="ex: 6, 11" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
             </label>
           </div>
+          <!-- ✅ FIX #1: Button INICIAR SEQUÊNCIA A (painel EVIL LIVE) setando flags corretos -->
           <button id="evilBtn_A" onclick="(function(){window.acessoManual_A=true;S.opSeq='A';const b=document.getElementById('evilBssid_A').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_A()})()" class="btn cheio" style="background:linear-gradient(135deg,#ff4d5e,#b48cff);border:1px solid #ff4d5e;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção A)</button>
         </div>
 
@@ -1365,6 +1367,7 @@ table.dados.lf td{max-width:420px}
               <input id="evilWordlist_B" value="/usr/share/wordlists/rockyou.txt" style="padding:9px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);color:var(--txt);font-family:monospace">
             </label>
           </div>
+          <!-- ✅ FIX #1: Button INICIAR SEQUÊNCIA B (painel EVIL LIVE) setando flags corretos -->
           <button id="evilBtn_B" onclick="(function(){window.acessoManual_B=true;S.opSeq='B';const b=document.getElementById('evilBssid_B').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_B()})()" class="btn cheio" style="background:linear-gradient(135deg,#4d9bff,#b48cff);border:1px solid #4d9bff;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção B - Crack)</button>
         </div>
 
@@ -2001,8 +2004,9 @@ async function recarregar() {
       // 🌐 Conectar SSE + Polling RÁPIDO para redes aparecerem INSTANTANEAMENTE
       reconectar();
 
-      // Poll a cada 5 segundos para permitir seleção de redes sem refresh tão rápido
-      // Tempo suficiente para usuário clicar em uma rede antes de atualizar
+      // ✅ FIX #3: Intervalo de refresh das redes = 5 segundos (era 1s, impossível selecionar)
+      // Tempo suficiente para usuário clicar em ⚡ Evil Twin + escolher OPÇÃO A/B + iniciar
+      // NÃO reduzir abaixo de 5 segundos ou ficará impossível interagir com as redes!
       intervaloModo = setInterval(atualizarModo, 5000);
     } catch (e) {
       console.error("🔴 Auto-inicialização FALHOU:", e);
@@ -4042,15 +4046,16 @@ function iniciarOpcao(opcao, ssid, bssid, canal) {
   const abaEvilBtn = document.querySelector('.aba[data-tab="evil"]');
   if (abaEvilBtn) abaEvilBtn.click();
 
+  // ✅ FIX #2: Setar S.opSeq ANTES de chamar função (crítico para detectar modo automático)
   // Iniciar o ataque (Opção A ou B)
   if (opcao === 'A') {
     console.log("▶️ Iniciando OPÇÃO A com:", {ssid, bssid, canal});
-    S.opSeq = 'A'; // ✅ SETARA tipo de operação
+    S.opSeq = 'A'; // ✅ FIX #2: SETAR tipo de operação (permite detectar if S.opSeq === 'A')
     window.acessoManual_A = false; // ✅ MODO AUTOMÁTICO (usar M.alvo)
     iniciarSequenciaEvil_A();
   } else {
     console.log("▶️ Iniciando OPÇÃO B com:", {ssid, bssid, canal});
-    S.opSeq = 'B'; // ✅ SETAR tipo de operação
+    S.opSeq = 'B'; // ✅ FIX #2: SETAR tipo de operação (permite detectar if S.opSeq === 'B')
     window.acessoManual_B = false; // ✅ MODO AUTOMÁTICO (usar M.alvo)
     iniciarSequenciaEvil_B();
   }
