@@ -5752,7 +5752,7 @@ function scrollParaEvilTwin() {
 
   updateVPNUI();
 
-  // 🔄 REFRESH BUTTON - Reiniciar servidor com reconexão automática
+  // 🔄 REFRESH BUTTON - Reiniciar servidor com reconexão automática (MELHORADO)
   document.getElementById("btnRefreshRoot").addEventListener("click", async (e) => {
     e.preventDefault();
     const btn = e.target;
@@ -5763,25 +5763,52 @@ function scrollParaEvilTwin() {
       await post("/api/ligar_escuta_root", {});
       if (window.toast) toast("🔄 Servidor reiniciando - aguarde...", "var(--azul)", 10000);
 
-      // Reconectar com retry automático
+      // ✅ MELHORADO: Reconectar com retry robusto e forçar reload
       let tentativas = 0;
-      const maxTentativas = 15;
+      const maxTentativas = 20;  // 10 segundos máximo (500ms × 20)
+      let reconectouComSucesso = false;
+
       const intervalo = setInterval(async () => {
         tentativas++;
         try {
-          const resp = await fetch("http://127.0.0.1:8090/");
-          if (resp.ok) {
-            clearInterval(intervalo);
-            if (window.toast) toast("✅ Servidor online! Recarregando...", "var(--verde)", 3000);
-            setTimeout(() => { location.reload(); }, 500);
-          }
+          // Teste simples: fazer fetch de qualquer recurso
+          const ctrl = new AbortController();
+          const timeout = setTimeout(() => ctrl.abort(), 2000);
+
+          const resp = await fetch("http://127.0.0.1:8090/", {
+            signal: ctrl.signal,
+            mode: 'no-cors'  // Evitar CORS issues
+          });
+
+          clearTimeout(timeout);
+          reconectouComSucesso = true;
+          clearInterval(intervalo);
+
+          if (window.toast) toast("✅ Servidor online! Recarregando...", "var(--verde)", 2000);
+
+          // Forçar reload após 500ms
+          setTimeout(() => {
+            console.log("Recarregando página após reconexão...");
+            location.reload(true);  // true = força bypass do cache
+          }, 500);
+
         } catch (err) {
+          // Continuar tentando
+          if (tentativas % 4 === 0) {
+            console.log(`Tentativa ${tentativas}/${maxTentativas}: Aguardando servidor...`);
+          }
+
           if (tentativas >= maxTentativas) {
             clearInterval(intervalo);
-            location.reload();
+            console.log("Máximo de tentativas atingido. Forçando reload...");
+            // Forçar reload mesmo se não conseguiu detectar
+            setTimeout(() => {
+              location.reload(true);
+            }, 1000);
           }
         }
       }, 500);
+
     } catch (e) {
       if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)");
       btn.disabled = false;
