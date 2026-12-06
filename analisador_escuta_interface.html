@@ -5203,8 +5203,11 @@ function scrollParaEvilTwin() {
     // 🎯 SE FOR REVIEW AUTOMÁTICO: pegar PRIMEIRA REDE detectada
     let ssid, bssid, canal;
 
-    if (S.opSeq === 'A' && (!window.acessoManual_A)) {
+    console.log("🔍 iniciarSequenciaEvil_A: S.opSeq=" + S.opSeq + ", acessoManual_A=" + window.acessoManual_A + ", M.redes.length=" + (M.redes?.length || 0));
+
+    if (S.opSeq === 'A' && (window.acessoManual_A === false || window.acessoManual_A === undefined)) {
       // AUTOMÁTICO: usar primeira rede detectada
+      console.log("✅ MODO AUTOMÁTICO DETECTADO - buscando redes");
       if (!M.redes || M.redes.length === 0) {
         if (window.toast) toast("❌ Nenhuma rede detectada. Inicie a escuta primeiro.", "var(--vermelho)");
         else alert("Nenhuma rede detectada. Inicie a escuta primeiro.");
@@ -5214,6 +5217,7 @@ function scrollParaEvilTwin() {
       ssid = primeiraRede.ssid || "DESCONHECIDO";
       bssid = (primeiraRede.bssid || "").toUpperCase();
       canal = String(primeiraRede.canal || 6);
+      console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_A").value || "").trim() || "DESCONHECIDO";
@@ -5258,8 +5262,11 @@ function scrollParaEvilTwin() {
     // 🎯 SE FOR REVIEW AUTOMÁTICO: pegar PRIMEIRA REDE detectada
     let ssid, bssid, canal, wordlist;
 
-    if (S.opSeq === 'B' && (!window.acessoManual_B)) {
+    console.log("🔍 iniciarSequenciaEvil_B: S.opSeq=" + S.opSeq + ", acessoManual_B=" + window.acessoManual_B + ", M.redes.length=" + (M.redes?.length || 0));
+
+    if (S.opSeq === 'B' && (window.acessoManual_B === false || window.acessoManual_B === undefined)) {
       // AUTOMÁTICO: usar primeira rede detectada
+      console.log("✅ MODO AUTOMÁTICO DETECTADO - buscando redes");
       if (!M.redes || M.redes.length === 0) {
         if (window.toast) toast("❌ Nenhuma rede detectada. Inicie a escuta primeiro.", "var(--vermelho)");
         else alert("Nenhuma rede detectada. Inicie a escuta primeiro.");
@@ -5270,6 +5277,7 @@ function scrollParaEvilTwin() {
       bssid = (primeiraRede.bssid || "").toUpperCase();
       canal = String(primeiraRede.canal || 6);
       wordlist = "/usr/share/wordlists/rockyou.txt";
+      console.log("🌐 Primeira rede: " + ssid + " (" + bssid + ") Canal " + canal);
     } else {
       // MANUAL: ler dos inputs
       ssid = (document.getElementById("evilSSID_B").value || "").trim() || "DESCONHECIDO";
