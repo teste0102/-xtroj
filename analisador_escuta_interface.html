@@ -2860,13 +2860,18 @@ function atualizarGuia() {
 const LF_KPIS = [["pacotes", "Pacotes", "var(--verde)"], ["protocolos", "Protocolos", "var(--ciano)"], ["ips_unicos", "IPs únicos", "var(--roxo)"],
   ["conversas_ip", "Conversas IP", "var(--azul)"], ["dns_nomes", "Nomes DNS", "var(--p-dns)"], ["http_requisicoes", "Requisições HTTP", "var(--p-http)"],
   ["tls_sni", "SNI TLS", "var(--p-tls)"], ["banners", "Banners", "var(--p-ssh)"], ["dhcp_clientes", "Clientes DHCP", "var(--p-arp)"],
-  ["wifi_redes", "Redes Wi-Fi", "var(--ciano)"], ["eapol_completos", "EAPOL completos", "var(--ambar)"], ["credenciais", "Credenciais", "var(--vermelho)"], ["alertas", "Alertas", "var(--vermelho)"]];
+  ["wifi_redes", "Redes Wi-Fi", "var(--ciano)"], ["eapol_completos", "EAPOL completos", "var(--ambar)"], ["credenciais", "Credenciais", "var(--vermelho)"],
+  ["senhas_quebradas", "Senhas Quebradas", "var(--verde2)"],  // ✅ FIX #8: Adicionar KPI para senhas quebradas
+  ["alertas", "Alertas", "var(--vermelho)"]];
 const H = h => ({h});
 const lista = xs => (xs || []).join(", ");
 const sevH = s => H(`<span class="sev ${esc(s)}">${esc(s)}</span>`);
 const LF_SECOES = [
   {id: "alertas", t: "Alertas de segurança", larga: true, d: d => d.alertas.lista, cab: ["Hora", "Severidade", "Tipo", "MITRE", "Origem → Destino", "Mensagem", "#"],
    l: a => [hora(a.timestamp), sevH(a.severidade), a.tipo, a.mitre_attack || "—", `${a.origem || "—"} → ${a.destino || "—"}`, a.mensagem, a.pacote_id], vazio: "nenhum alerta"},
+  // ✅ FIX #8: Adicionar seção para senhas quebradas pelo Evil Twin
+  {id: "senhas_quebradas", t: "Senhas Quebradas (Evil Twin — Opção A/B)", larga: true, d: d => d.senhas_quebradas || [], cab: ["Hora", "BSSID", "SSID", "Senha", "Método", "Tempo (s)"],
+   l: s => [hora(s.timestamp), s.bssid, s.ssid || "—", H(`<code style="color: var(--verde); background: var(--bg2); padding: 2px 6px; border-radius: 3px;">${esc(s.senha)}</code>`), s.metodo, s.tempo_segundos || "—"], vazio: "nenhuma senha quebrada"},
   {id: "credenciais", t: "Credenciais em texto claro (mascaradas)", larga: true, d: d => d.credenciais, cab: ["Hora", "Tipo", "Protocolo", "Origem", "Destino", "Valor (mascarado)", "#"],
    l: c => [hora(c.timestamp), c.tipo, c.protocolo, c.origem, c.destino, c.valor_mascarado, c.pacote_id], vazio: "nenhuma credencial em texto claro detectada"},
   {id: "protocolos", t: "Distribuição por protocolo", d: d => d.protocolos.camada_mais_alta, cab: ["Protocolo", "Pacotes", "%"], l: p => [p.protocolo, fmtN(p.pacotes), p.percentual + "%"]},

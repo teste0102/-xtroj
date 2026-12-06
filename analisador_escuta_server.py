@@ -3449,6 +3449,8 @@ def montar_leitura(an, info, pasta, pcap, estado, descartados, finalizada, cache
         "wifi": {"redes": col["wifi_redes"], "probes": col["wifi_probes"]},
         "eapol": col["eapol"],
         "credenciais": creds,
+        # ✅ FIX #8: Incluir senhas quebradas do Evil Twin na LEITURA FINAL
+        "senhas_quebradas": list(_SENHAS_QUEBRADAS),
         "alertas": {"total": len(alertas), "por_severidade": {k: sev.get(k, 0) for k in ("ALTA", "MEDIA", "BAIXA")},
                     "por_tipo": sorted(por_tipo.values(), key=lambda x: (ordem_sev.get(x["severidade"], 9), -x["quantidade"])),
                     "lista": [{k: a.get(k) for k in ("timestamp", "severidade", "tipo", "mensagem", "origem", "destino", "mitre_attack", "pacote_id")}
@@ -3460,7 +3462,8 @@ def montar_leitura(an, info, pasta, pcap, estado, descartados, finalizada, cache
         "tls_sni": len({x["sni"] for x in col["tls_clientes"] if x["sni"]}), "banners": len(col["banners"]),
         "dhcp_clientes": len(col["dhcp"]), "wifi_redes": len(col["wifi_redes"]), "wifi_probes": len(col["wifi_probes"]),
         "eapol_handshakes": len(col["eapol"]), "eapol_completos": sum(1 for e in col["eapol"] if e["completo"]),
-        "credenciais": len(creds), "alertas": len(alertas),
+        "credenciais": len(creds), "senhas_quebradas": len(_SENHAS_QUEBRADAS),  # ✅ FIX #8: Contar senhas quebradas
+        "alertas": len(alertas),
     }
     return d
 
@@ -3494,6 +3497,9 @@ def _secoes_tabelas(d):
          [[x["bssid"], x["ssid"], x["estacao"], j(x["mensagens"]), "SIM" if x["completo"] else "não", x["quadros"], x["primeiro"], x["ultimo"]] for x in d["eapol"]]),
         ("credenciais", "Credenciais em texto claro (mascaradas)", ["timestamp", "tipo", "protocolo", "origem", "destino", "valor_mascarado", "pacote_id"],
          [[x["timestamp"], x["tipo"], x["protocolo"], x["origem"], x["destino"], x["valor_mascarado"], x["pacote_id"]] for x in d["credenciais"]]),
+        # ✅ FIX #8: Adicionar seção de senhas quebradas para export CSV/TXT
+        ("senhas_quebradas", "Senhas Quebradas (Evil Twin — Opção A/B)", ["timestamp", "bssid", "ssid", "senha", "metodo", "tempo_segundos"],
+         [[x["timestamp"], x["bssid"], x["ssid"], x["senha"], x["metodo"], x["tempo_segundos"]] for x in d.get("senhas_quebradas", [])]),
         ("alertas", "Alertas de segurança", ["timestamp", "severidade", "tipo", "mitre_attack", "origem", "destino", "mensagem", "pacote_id"],
          [[x["timestamp"], x["severidade"], x["tipo"], x["mitre_attack"] or "", x["origem"], x["destino"], x["mensagem"], x["pacote_id"]] for x in d["alertas"]["lista"]]),
     ]
@@ -4790,13 +4796,24 @@ class Handler(BaseHTTPRequestHandler):
             senha_encontrada = self._quebrar_senha_wpa2(cap_file, bssid, str(wordlist))
             if senha_encontrada:
                 self._log_ataque(f"✅ SENHA ENCONTRADA (DADOS REAIS): {senha_encontrada}")
+                tempo_decorrido = int(time.time() - _SEQ["tempo_inicio"])
                 with _SEQ_TRAVA:
                     _SEQ["resultado"] = {
                         "sucesso": True,
                         "senha": senha_encontrada,
                         "bssid": bssid,
-                        "tempo": int(time.time() - _SEQ["tempo_inicio"])
+                        "tempo": tempo_decorrido
                     }
+                # ✅ FIX #8: Adicionar senha quebrada ao histórico para LEITURA FINAL
+                with _SENHAS_QUEBRADAS_TRAVA:
+                    _SENHAS_QUEBRADAS.append({
+                        "timestamp": agora_iso(),
+                        "bssid": bssid,
+                        "ssid": _SEQ.get("ssid", "(desconhecido)"),
+                        "senha": senha_encontrada,
+                        "metodo": "A (Evil Twin + Injeção + Desassoc)",
+                        "tempo_segundos": tempo_decorrido
+                    })
             else:
                 self._log_ataque(f"❌ Nenhuma senha funcionou com a wordlist")
                 with _SEQ_TRAVA:
@@ -4842,13 +4859,24 @@ class Handler(BaseHTTPRequestHandler):
             senha_encontrada = self._quebrar_senha_wpa2(cap_file, bssid, str(wordlist))
             if senha_encontrada:
                 self._log_ataque(f"✅ SENHA ENCONTRADA (DADOS REAIS): {senha_encontrada}")
+                tempo_decorrido = int(time.time() - _SEQ["tempo_inicio"])
                 with _SEQ_TRAVA:
                     _SEQ["resultado"] = {
                         "sucesso": True,
                         "senha": senha_encontrada,
                         "bssid": bssid,
-                        "tempo": int(time.time() - _SEQ["tempo_inicio"])
+                        "tempo": tempo_decorrido
                     }
+                # ✅ FIX #8: Adicionar senha quebrada ao histórico para LEITURA FINAL
+                with _SENHAS_QUEBRADAS_TRAVA:
+                    _SENHAS_QUEBRADAS.append({
+                        "timestamp": agora_iso(),
+                        "bssid": bssid,
+                        "ssid": _SEQ.get("ssid", "(desconhecido)"),
+                        "senha": senha_encontrada,
+                        "metodo": "B (Deauth → Handshake → Crack GPU/CPU)",
+                        "tempo_segundos": tempo_decorrido
+                    })
             else:
                 self._log_ataque(f"❌ Crack falhou - nenhuma senha funcionou")
                 with _SEQ_TRAVA:
@@ -5112,12 +5140,17 @@ _QUEBRA = {"ativo": False, "estado": "ocioso", "log": "", "senha": None, "pronto
 
 # ----------------------------------------------------------------------
 # Estado da SEQUÊNCIA WPA2 em tempo real (aba "Evil"): Deauth → Handshake → Crack
+# ✅ FIX #8: Adicionar suporte para armazenar senhas quebradas do Evil Twin
 # ----------------------------------------------------------------------
 _SEQ_TRAVA = threading.Lock()
 _SEQ = {"ativo": False, "etapa": 0, "progresso": 0, "log": "",
         "status": "aguardando", "resultado": None, "bssid": None,
         "ssid": None, "canal": None, "tempo_inicio": 0.0,
         "etapa_inicio": 0.0, "etapa_dur": 1.0}
+
+# ✅ FIX #8: Histórico de senhas quebradas pelo Evil Twin (Opção A/B)
+_SENHAS_QUEBRADAS_TRAVA = threading.Lock()
+_SENHAS_QUEBRADAS = []  # Lista de dicts: {"timestamp": "", "bssid": "", "ssid": "", "senha": "", "metodo": "A|B", "tempo_segundos": 0}
 
 
 def _seq_reset(bssid, ssid=None, canal=None):
