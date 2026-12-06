@@ -1596,6 +1596,17 @@ $("#formLogin").addEventListener("submit", async ev => {
   } catch (e) { $("#lgErro").textContent = "✖ " + (e.message === "Failed to fetch" ? "Servidor inacessível em " + (S.api || location.origin) : e.message); }
   finally { $("#lgBotao").disabled = false; }
 });
+
+// ✅ AUTO-LOGIN: Se campos estão preenchidos, entra automaticamente
+setTimeout(() => {
+  const usuario = $("#lgUsuario").value;
+  const senha = $("#lgSenha").value;
+  if (usuario && senha && $("#login").classList.contains("hidden") === false) {
+    console.log("Auto-login detectado - clicando botão...");
+    $("#lgBotao").click();
+  }
+}, 500);
+
 function sair(chamarApi = true) {
   if (chamarApi && S.token) post("/api/logout").catch(() => {});
   S.token = ""; sessionStorage.removeItem("token");
