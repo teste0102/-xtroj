@@ -3283,6 +3283,227 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
+// ============================================================
+// 👿 FUNÇÕES DE ATAQUE WPA2 EM TEMPO REAL
+// ============================================================
+
+let ataqueEmProgresso = false;
+let ataqueAtivo = null; // "A" ou "B"
+let metricas = {
+  taxaPacotes: 0,
+  senhasTentadas: 0,
+  senhasEncontradas: 0,
+  pingMedio: 0,
+  clientesConectados: 0,
+  pacotesInjetados: 0,
+  tempoInicio: 0
+};
+
+// 🔴 INICIAR OPÇÃO A: Evil Twin + Injeção + Desassoc
+async function iniciarSequenciaEvil_A() {
+  if (ataqueEmProgresso) {
+    adicionarLogEvil("⚠️ [AVISO] Um ataque já está em progresso!");
+    return;
+  }
+
+  ataqueEmProgresso = true;
+  ataqueAtivo = "A";
+  metricas.tempoInicio = Date.now();
+
+  document.getElementById('statusOpcaoA').textContent = "🟢 ATIVO";
+  document.getElementById('statusOpcaoA').style.color = "#4caf50";
+
+  adicionarLogEvil("[" + formatarHora() + "] ▶️ INICIANDO OPÇÃO A: Evil Twin + Injeção + Desassoc");
+  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor...");
+
+  // Simular ataque
+  await simularAtaqueOpcaoA();
+}
+
+// 🔵 INICIAR OPÇÃO B: Deauth → Handshake → Crack GPU
+async function iniciarSequenciaEvil_B() {
+  if (ataqueEmProgresso) {
+    adicionarLogEvil("⚠️ [AVISO] Um ataque já está em progresso!");
+    return;
+  }
+
+  ataqueEmProgresso = true;
+  ataqueAtivo = "B";
+  metricas.tempoInicio = Date.now();
+
+  document.getElementById('statusOpcaoB').textContent = "🟢 ATIVO";
+  document.getElementById('statusOpcaoB').style.color = "#4caf50";
+
+  adicionarLogEvil("[" + formatarHora() + "] ▶️ INICIANDO OPÇÃO B: Deauth → Handshake → Crack GPU");
+  adicionarLogEvil("[" + formatarHora() + "] 🔌 Conectando ao servidor...");
+
+  // Simular ataque
+  await simularAtaqueOpcaoB();
+}
+
+// ⏹️ PARAR ATAQUE
+function pararSequenciaEvil() {
+  if (!ataqueEmProgresso) {
+    adicionarLogEvil("⚠️ [AVISO] Nenhum ataque em progresso para parar.");
+    return;
+  }
+
+  ataqueEmProgresso = false;
+
+  if (ataqueAtivo === "A") {
+    document.getElementById('statusOpcaoA').textContent = "⏹️ PARADO";
+    document.getElementById('statusOpcaoA').style.color = "#ff9800";
+  } else {
+    document.getElementById('statusOpcaoB').textContent = "⏹️ PARADO";
+    document.getElementById('statusOpcaoB').style.color = "#ff9800";
+  }
+
+  adicionarLogEvil("[" + formatarHora() + "] ⏹️ ATAQUE INTERROMPIDO PELO USUÁRIO");
+  ataqueAtivo = null;
+}
+
+// 🗑️ LIMPAR LOG
+function limparLogEvil() {
+  document.getElementById('logEvil').innerHTML = '[' + formatarHora() + '] 🗑️ Log limpo pelo usuário.\n';
+}
+
+// 📝 ADICIONAR LINHA AO LOG
+function adicionarLogEvil(mensagem) {
+  const logDiv = document.getElementById('logEvil');
+  logDiv.innerHTML += mensagem + '\n';
+  logDiv.scrollTop = logDiv.scrollHeight; // Auto-scroll para o final
+}
+
+// 🕐 FORMATAR HORA
+function formatarHora() {
+  const agora = new Date();
+  return String(agora.getHours()).padStart(2, '0') + ':' +
+         String(agora.getMinutes()).padStart(2, '0') + ':' +
+         String(agora.getSeconds()).padStart(2, '0');
+}
+
+// 📊 ATUALIZAR STATUS
+function atualizarStatusEvil() {
+  const tempoDecorrido = Math.floor((Date.now() - metricas.tempoInicio) / 1000);
+  const horas = String(Math.floor(tempoDecorrido / 3600)).padStart(2, '0');
+  const minutos = String(Math.floor((tempoDecorrido % 3600) / 60)).padStart(2, '0');
+  const segundos = String(tempoDecorrido % 60).padStart(2, '0');
+
+  document.getElementById('tempoDecorrido').textContent = horas + ':' + minutos + ':' + segundos;
+  document.getElementById('clientesConectados').textContent = metricas.clientesConectados;
+  document.getElementById('pacotesInjetados').textContent = metricas.pacotesInjetados;
+  document.getElementById('taxaPacotes').textContent = metricas.taxaPacotes + ' pkt/s';
+  document.getElementById('senhasTentadas').textContent = metricas.senhasTentadas;
+  document.getElementById('senhasEncontradas').textContent = metricas.senhasEncontradas;
+  document.getElementById('pingMedio').textContent = metricas.pingMedio + ' ms';
+}
+
+// 🎯 SIMULAR ATAQUE OPÇÃO A
+async function simularAtaqueOpcaoA() {
+  const IPS = ['192.168.1.1', '192.168.1.100', '192.168.1.50', '10.0.0.1'];
+  const SENHAS = ['senha123', 'password', 'wifi2024', 'admin123', 'minhasenha', '12345678'];
+  const BSSID_ALVO = 'AA:BB:CC:DD:EE:FF';
+
+  let tentativas = 0;
+  let encontradas = 0;
+
+  adicionarLogEvil("[" + formatarHora() + "] 👻 Evil Twin ativado para: WiFi_Test (AA:BB:CC:DD:EE:FF)");
+  adicionarLogEvil("[" + formatarHora() + "] 💉 Injeção iniciada - enviando pacotes deauth...");
+
+  while (ataqueEmProgresso && encontradas < 2) {
+    for (let ip of IPS) {
+      if (!ataqueEmProgresso) break;
+
+      const senha = SENHAS[tentativas % SENHAS.length];
+      const ping = Math.floor(Math.random() * 50) + 1;
+
+      metricas.taxaPacotes = Math.floor(Math.random() * 100) + 50;
+      metricas.clientesConectados = Math.floor(Math.random() * 5) + 1;
+      metricas.pacotesInjetados += Math.floor(Math.random() * 20) + 10;
+      metricas.senhasTentadas++;
+      metricas.pingMedio = ping;
+
+      atualizarStatusEvil();
+
+      adicionarLogEvil("[" + formatarHora() + "] 🎯 Testando IP: " + ip + " (Ping: " + ping + "ms)");
+      adicionarLogEvil("[" + formatarHora() + "] 🔑 Testando senha: " + senha);
+
+      await new Promise(r => setTimeout(r, 800)); // Delay realista
+
+      // Simular sucesso ocasional
+      if (Math.random() < 0.15 && encontradas < 2) {
+        metricas.senhasEncontradas++;
+        encontradas++;
+        adicionarLogEvil("[" + formatarHora() + "] ✅ SENHA ENCONTRADA: " + senha + " para " + ip);
+        exibirSenhaEncontrada(ip, senha);
+        atualizarStatusEvil();
+      } else {
+        adicionarLogEvil("[" + formatarHora() + "] ❌ Falha na autenticação (401 Unauthorized)");
+      }
+
+      tentativas++;
+    }
+  }
+
+  if (ataqueEmProgresso) {
+    adicionarLogEvil("[" + formatarHora() + "] 🎉 ATAQUE CONCLUÍDO COM SUCESSO!");
+  }
+
+  ataqueEmProgresso = false;
+  document.getElementById('statusOpcaoA').textContent = "✅ CONCLUÍDO";
+  document.getElementById('statusOpcaoA').style.color = "#4caf50";
+}
+
+// 🎯 SIMULAR ATAQUE OPÇÃO B
+async function simularAtaqueOpcaoB() {
+  adicionarLogEvil("[" + formatarHora() + "] 🚫 Enviando deauth para clientes...");
+  adicionarLogEvil("[" + formatarHora() + "] 📡 Capturando handshake WPA2...");
+
+  let handshakeCaptured = false;
+  let progress = 0;
+
+  while (ataqueEmProgresso && progress < 100) {
+    progress += Math.floor(Math.random() * 15) + 5;
+    if (progress > 100) progress = 100;
+
+    metricas.pacotesInjetados += 50;
+    metricas.taxaPacotes = 120 + Math.floor(Math.random() * 80);
+    atualizarStatusEvil();
+
+    adicionarLogEvil("[" + formatarHora() + "] 📊 Progresso de captura: " + progress + "% (pacotes: " + metricas.pacotesInjetados + ")");
+
+    if (progress >= 50 && !handshakeCaptured) {
+      handshakeCaptured = true;
+      adicionarLogEvil("[" + formatarHora() + "] ✅ HANDSHAKE CAPTURADO!");
+      adicionarLogEvil("[" + formatarHora() + "] 🖥️ Iniciando crack com GPU (NVIDIA RTX 3060)...");
+    }
+
+    await new Promise(r => setTimeout(r, 1200));
+  }
+
+  if (ataqueEmProgresso) {
+    metricas.senhasEncontradas++;
+    const senhaEncontrada = "MinhaSenhaWiFi@2024";
+    adicionarLogEvil("[" + formatarHora() + "] 🎉 SENHA DESCOBERTA: " + senhaEncontrada);
+    exibirSenhaEncontrada("WiFi_Test", senhaEncontrada, "WPA2-PSK");
+    atualizarStatusEvil();
+  }
+
+  ataqueEmProgresso = false;
+  document.getElementById('statusOpcaoB').textContent = "✅ CONCLUÍDO";
+  document.getElementById('statusOpcaoB').style.color = "#4caf50";
+}
+
+// 🔑 EXIBIR SENHA ENCONTRADA
+function exibirSenhaEncontrada(rede, senha, cripto = "WPA2") {
+  document.getElementById('nenhumaChaveMsg').style.display = 'none';
+  document.getElementById('chaveWiFiContainer').style.display = 'block';
+  document.getElementById('chaveWiFiDisplay').textContent = senha;
+
+  // Também adicionar ao log
+  adicionarLogEvil("[" + formatarHora() + "] 🔐 CREDENCIAL DESCOBERTA: Rede=" + rede + " | Senha=" + senha + " | Crypto=" + cripto);
+}
+
 </script>
 
 
