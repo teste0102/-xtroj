@@ -4739,8 +4739,12 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             with _SEQ_TRAVA:
                 _SEQ["resultado"] = {"erro": str(e), "sucesso": False}
-                _SEQ["ativo"] = False
             self.app.log.error(f"Erro no ataque WPA2: {e}", extra=L("ATAQUE"))
+        finally:
+            # 🔓 SEMPRE resetar _SEQ["ativo"] ao final para liberar lock
+            with _SEQ_TRAVA:
+                _SEQ["ativo"] = False
+            self.app.log.info(f"=== FIM DA SEQUÊNCIA WPA2 (Opção {opcao}) ===", extra=L("ATAQUE"))
 
     def _ataque_opcao_a(self, bssid, interface):
         """Opção A: Evil Twin + Injeção + Desassoc"""
