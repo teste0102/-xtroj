@@ -5506,26 +5506,19 @@ class Handler(BaseHTTPRequestHandler):
             self._erro(str(e), 500)
 
     def _post_desligar(self, d, tok):
-        """DESLIGAR servidor (mata processo e agenda religo automático)"""
+        """DESLIGAR servidor (mata processo e religa automaticamente em background robusto)"""
         try:
-            # Matar servidor atual
-            subprocess.run(["pkill", "-f", "analisador_escuta_server"],
-                         capture_output=True)
-
             self._json({"sucesso": True, "msg": "🔴 Servidor DESLIGADO. Religando em 3 segundos...", "status": "desligando"})
 
-            # Agendar religo automático após 3 segundos
-            def religo_automatico():
-                import time
-                time.sleep(3)
-                script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
-                subprocess.Popen(["bash", script_path],
-                               stdout=subprocess.DEVNULL,
-                               stderr=subprocess.DEVNULL)
+            # Script robusto que mata o servidor e religa em background (sobrevive à morte do servidor)
+            script_path = str(pasta_area_de_trabalho() / "projeto_final" / "ligar_escuta_root.sh")
+            shell_cmd = f"sleep 1 && pkill -f 'analisador_escuta_server' && sleep 3 && bash {script_path}"
 
-            import threading
-            t = threading.Thread(target=religo_automatico, daemon=True)
-            t.start()
+            # Executar em background com start_new_session para sobreviver ao pkill
+            subprocess.Popen(["bash", "-c", shell_cmd],
+                           stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL,
+                           start_new_session=True)  # Cria nova session para sobreviver
 
         except Exception as e:
             self._erro(str(e), 500)
