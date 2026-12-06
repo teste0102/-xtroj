@@ -5161,12 +5161,15 @@ class Handler(BaseHTTPRequestHandler):
         if not os.path.exists(wordlist):
             return self._erro(404, f"Wordlist não encontrada: {wordlist}")
 
-        # Encontrar arquivo .pcap mais recente com o handshake
-        pcap_dir = Path(self.app.cap.dir)
+        # 🔧 Encontrar arquivo .pcap mais recente com o handshake
+        if not self.app.cap.pasta:
+            return self._erro(500, "Diretório de captura não definido. Inicie a captura primeiro.")
+
+        pcap_dir = Path(self.app.cap.pasta)
         pcap_files = sorted(pcap_dir.glob("*.pcap"), key=lambda p: p.stat().st_mtime, reverse=True)
 
         if not pcap_files:
-            return self._erro(404, "Nenhum arquivo .pcap encontrado")
+            return self._erro(404, "Nenhum arquivo .pcap encontrado na pasta de captura")
 
         arquivo_cap = str(pcap_files[0])
 
