@@ -4862,26 +4862,6 @@ class Handler(BaseHTTPRequestHandler):
             with _SEQ_TRAVA:
                 _SEQ["ativo"] = False
 
-            time.sleep(1.2)
-
-            # Simular sucesso
-            if i == 1:
-                self._log_ataque(f"✅ SENHA DESCOBERTA: {senha}")
-                with _SEQ_TRAVA:
-                    _SEQ["resultado"] = {
-                        "sucesso": True,
-                        "senha": senha,
-                        "bssid": bssid,
-                        "metodo": "GPU Hashcat",
-                        "tempo": int(time.time() - _SEQ["tempo_inicio"])
-                    }
-                    _SEQ["ativo"] = False
-                return
-
-        with _SEQ_TRAVA:
-            _SEQ["ativo"] = False
-            _SEQ["resultado"] = {"sucesso": False, "motivo": "Nenhuma senha funcionou"}
-
     def _log_ataque(self, mensagem):
         """Adiciona mensagem ao log de ataque"""
         global _SEQ, _SEQ_TRAVA
