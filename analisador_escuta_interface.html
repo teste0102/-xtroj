@@ -438,6 +438,33 @@ table.dados.lf td{max-width:420px}
       </div>
     </section>
 
+    <!-- ======================= ✅ FIX #9: BRUTE FORCE GPU INDEPENDENTE -->
+    <section class="painel" id="painelBruteForcaGPU" style="border: 2px solid #ff6b00; background: rgba(255, 107, 0, 0.05);">
+      <h3 style="color: #ff9500;">🔥 BRUTE FORCE GPU — Quebra de Senha com Aceleração</h3>
+      <div class="corpo">
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; margin-bottom: 20px;">
+          <div>
+            <label for="bfGPU_ssid">SSID</label>
+            <input type="text" id="bfGPU_ssid" class="inp" placeholder="Nome da rede" style="width: 100%;">
+          </div>
+          <div>
+            <label for="bfGPU_bssid">BSSID</label>
+            <input type="text" id="bfGPU_bssid" class="inp" placeholder="AA:BB:CC:DD:EE:FF" style="width: 100%;">
+          </div>
+          <div>
+            <label for="bfGPU_wordlist">Wordlist</label>
+            <input type="text" id="bfGPU_wordlist" class="inp" placeholder="/usr/share/wordlists/rockyou.txt" style="width: 100%;">
+          </div>
+        </div>
+        <button id="bfGPU_btn" class="btn cheio" style="background: linear-gradient(135deg, #ff6b00, #ff9500); border: 1px solid #ff6b00; color: #fff; font-weight: bold; padding: 15px; font-size: 16px; margin-bottom: 20px;">
+          🔥 INICIAR BRUTE FORCE GPU
+        </button>
+        <div style="border: 1px solid #ff6b00; border-radius: 8px; padding: 12px; background: rgba(0,0,0,0.3); min-height: 150px; max-height: 300px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px; color: #0f0; line-height: 1.4; user-select: text; -webkit-user-select: text;">
+          <div id="bfGPU_log" style="white-space: pre-wrap; word-wrap: break-word;">📡 Aguardando entrada de dados...\n</div>
+        </div>
+      </div>
+    </section>
+
     <!-- ======================= 2 INTERFACES (cards) -->
     <section class="painel" id="painelIfaces">
       <h3><span class="passo">2</span> Interface — como no Wireshark (clique na que tem tráfego) <span class="cont"><label class="chk" title="Mostra também interfaces desligadas e virtuais (dbus, nflog, usbmon…)"><input type="checkbox" id="chkTodas"> mostrar todas</label></span></h3>
@@ -4018,16 +4045,13 @@ function perguntarOpcaoAtaque(ssid, bssid, canal) {
       </div>
 
       <!-- ✅ FIX #5: Aumentado modal + espaço entre buttons + botão CANCELAR -->
-      <!-- ✅ FIX #9: Adicionado 3º botão BRUTE FORCE GPU para quebrar criptografia -->
-      <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 25px;">
+      <!-- ✅ FIX #9 (revertido): Botão BRUTE FORCE GPU é INDEPENDENTE, não fica na modal -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px; margin-bottom: 25px;">
         <button class="btn roxo" data-opcao="A" style="padding: 18px; font-weight: bold; font-size: 14px;">
           🔴 OPÇÃO A<br><small>Evil Twin + Injeção</small>
         </button>
         <button class="btn roxo" data-opcao="B" style="padding: 18px; font-weight: bold; font-size: 14px;">
           🔵 OPÇÃO B<br><small>Deauth → Handshake</small>
-        </button>
-        <button class="btn" data-opcao="GPU" style="padding: 18px; font-weight: bold; font-size: 14px; background: linear-gradient(135deg, #ff6b00, #ff9500); border: 1px solid #ff6b00; color: #fff;">
-          🔥 BRUTE FORCE<br><small>GPU</small>
         </button>
       </div>
 
@@ -4098,11 +4122,6 @@ function iniciarOpcao(opcao, ssid, bssid, canal) {
     S.opSeq = 'B'; // ✅ FIX #2: SETAR tipo de operação (permite detectar if S.opSeq === 'B')
     window.acessoManual_B = false; // ✅ MODO AUTOMÁTICO (usar M.alvo)
     iniciarSequenciaEvil_B();
-  } else if (opcao === 'GPU') {
-    // ✅ FIX #9: BRUTE FORCE COM GPU para quebrar criptografia
-    console.log("🔥 Iniciando BRUTE FORCE GPU com:", {ssid, bssid, canal});
-    S.opSeq = 'GPU';
-    iniciarBruteForcaGPU(ssid, bssid, canal);
   }
 }
 
@@ -5272,63 +5291,74 @@ function scrollParaEvilTwin() {
   };
 
   // ✅ FIX #9: BRUTE FORCE GPU para quebrar criptografia WPA2/WPA3
-  window.iniciarBruteForcaGPU = async function (ssid, bssid, canal) {
-    console.log("🔥 Iniciando BRUTE FORCE GPU com:", {ssid, bssid, canal});
+  // ✅ FIX #9 (refeito): BRUTE FORCE GPU INDEPENDENTE com logs em tempo real
+  window.iniciarBruteForcaGPU_Independente = async function () {
+    const ssid = document.getElementById("bfGPU_ssid").value.trim();
+    const bssid = document.getElementById("bfGPU_bssid").value.trim().toUpperCase();
+    const wordlist = document.getElementById("bfGPU_wordlist").value.trim() || "/usr/share/wordlists/rockyou.txt";
+    const logEl = document.getElementById("bfGPU_log");
+    const btn = document.getElementById("bfGPU_btn");
 
-    if (!ssid || !bssid || !canal) {
-      if (window.toast) toast("❌ Dados incompletos para Brute Force GPU", "var(--vermelho)");
-      else alert("Dados incompletos para Brute Force GPU");
+    if (!ssid || !bssid) {
+      toast("❌ Preencha SSID e BSSID", "var(--vermelho)");
       return;
     }
 
-    const logEl = document.getElementById("evilLog");
-    if (logEl) logEl.innerHTML = "🔥 <b>BRUTE FORCE GPU:</b> Quebrando criptografia WPA2/WPA3<br>⚡ Iniciando ataque com GPU…";
-
-    const btn = document.getElementById("evilBtn");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "🔥 BRUTE FORCE RODANDO…";
-
-      // ✅ FIX #9: Adicionar animação de piscar no botão como guia visual
-      btn.style.animation = "none";
-      setTimeout(() => {
-        btn.style.animation = "piscando 0.6s infinite";
-      }, 10);
-
-      // Scroll automático até o botão com suavidade
-      setTimeout(() => {
-        btn.scrollIntoView({behavior: 'smooth', block: 'center'});
-      }, 500);
+    if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      toast("❌ BSSID inválido (formato: AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      return;
     }
+
+    btn.disabled = true;
+    btn.textContent = "🔥 ATACANDO...";
+    logEl.innerHTML = `🔥 BRUTE FORCE GPU INICIADO\n━━━━━━━━━━━━━━━━━━━━━━━━━\n📡 SSID: ${ssid}\n🔗 BSSID: ${bssid}\n📚 Wordlist: ${wordlist}\n⏱️ Hora: ${new Date().toLocaleTimeString()}\n━━━━━━━━━━━━━━━━━━━━━━━━━\n\n`;
 
     try {
-      console.log("📡 POST /api/executar_brute_force_gpu com:", {ssid, bssid, canal});
-      // ✅ FIX #9: Enviar requisição para backend executar brute force com GPU
+      console.log("🔥 Iniciando Brute Force GPU:", {ssid, bssid, wordlist});
+
       const result = await post("/api/executar_brute_force_gpu", {
         ssid: ssid,
-        bssid: bssid.toUpperCase().trim(),
-        canal: String(canal)
+        bssid: bssid,
+        wordlist: wordlist
       });
 
-      console.log("✅ Brute Force GPU iniciado:", result);
-      if (window.toast) toast("🔥 Brute Force GPU iniciado. Verificando resultado…", "var(--amarelo)", 5000);
+      logEl.innerHTML += `✅ Ataque iniciado no servidor\n`;
 
-      // Iniciar polling para acompanhar progresso
-      iniciarPolling();
+      // ✅ FIX #9: Receber logs em tempo real via SSE
+      if (!!window.EventSource) {
+        const eventSource = new EventSource(`/api/brute_force_gpu_logs?ssid=${encodeURIComponent(ssid)}&bssid=${encodeURIComponent(bssid)}`);
+
+        eventSource.onmessage = (e) => {
+          const linha = e.data.trim();
+          if (linha) {
+            logEl.innerHTML += linha + "\n";
+            logEl.scrollTop = logEl.scrollHeight; // Auto-scroll
+          }
+        };
+
+        eventSource.onerror = (e) => {
+          if (eventSource.readyState === 2) { // CLOSED
+            eventSource.close();
+            logEl.innerHTML += `\n━━━━━━━━━━━━━━━━━━━━━━━━━\n✅ Ataque finalizado\n⏱️ Hora final: ${new Date().toLocaleTimeString()}\n`;
+            btn.disabled = false;
+            btn.textContent = "🔥 INICIAR BRUTE FORCE GPU";
+          }
+        };
+      }
 
     } catch (e) {
-      console.error("❌ Erro ao iniciar Brute Force GPU:", e);
-      pararPolling();
-      if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
-      if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)", 7000);
-    } finally {
-      if (btn) {
-        btn.disabled = false;
-        btn.textContent = "⚡ INICIAR SEQUÊNCIA";
-        btn.style.animation = "none"; // Parar de piscar
-      }
+      logEl.innerHTML += `\n❌ ERRO: ${e.message}\n`;
+      btn.disabled = false;
+      btn.textContent = "🔥 INICIAR BRUTE FORCE GPU";
+      toast("❌ " + e.message, "var(--vermelho)");
     }
   };
+
+  // ✅ FIX #9: Event listener para botão Brute Force GPU
+  document.getElementById("bfGPU_btn").addEventListener("click", (e) => {
+    e.preventDefault();
+    window.iniciarBruteForcaGPU_Independente();
+  });
 
   window.iniciarSequenciaEvil = async function () {
     const ssid = (document.getElementById("evilSSID").value || "").trim() || "DESCONHECIDO";
