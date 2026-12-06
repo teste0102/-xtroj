@@ -3497,6 +3497,11 @@ function pararSequenciaEvil() {
 
   adicionarLogEvil("[" + formatarHora() + "] ⏹️ ATAQUE INTERROMPIDO PELO USUÁRIO");
   ataqueAtivo = null;
+
+  // 🌐 REFRESCAR REDES após parar
+  setTimeout(() => {
+    atualizarModo();
+  }, 500);
 }
 
 // 🗑️ LIMPAR LOG
@@ -4549,8 +4554,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('btnExecutarTudo');
     if (btn) btn.onclick = executarTudo;
 
-    // Carregar histórico ao iniciar
-    setTimeout(() => atualizarHistoricoEvil(), 500);
+    // 🌐 CARREGAR REDES NO INÍCIO (mostrar automaticamente)
+    setTimeout(() => {
+      reconectar();
+      atualizarModo();
+      atualizarHistoricoEvil();
+    }, 500);
 
     // Listener para modo de canal
     const radios = document.querySelectorAll('input[name="modoCanal"]');
