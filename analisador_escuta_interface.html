@@ -5836,8 +5836,10 @@ function scrollParaEvilTwin() {
         btn.style.background = "#2bff88";
         btn.disabled = false;
 
-        // ⚡ RELOAD INSTANTÂNEO - sem delay, sem toast, sem conversa
-        location.reload(false);
+        // ⚡ Espera 1s para servidor estar 100% pronto, depois reload INSTANTÂNEO
+        setTimeout(() => {
+          location.reload(false);
+        }, 1000);
 
       } catch (err) {
         if (tentativas >= maxTentativas) {
