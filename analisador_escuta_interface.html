@@ -1697,6 +1697,11 @@ $("#btnIniciar").onclick = async () => {
   const mn = monNome();
   if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor ativo em ${mn}, mas a escuta será em "${$("#selIface").value}" (sem quadros 802.11).`, "var(--ambar)", 9000);
   try {
+    // ✅ FIX #7: Limpar Alvo MAC ANTES de iniciar captura normal também
+    console.log("🧹 Limpando Alvo MAC para capturar TODO tráfego…");
+    await post("/api/alvo_mac", {macs: []});
+    $("#inpAlvo").value = ""; // Limpar campo visual também
+
     // ===== AÇÃO 1: Enviar solicitação de início =====
     toast(`⏳ Iniciando escuta...`, "var(--ciano)", 5000);
 
@@ -1734,11 +1739,16 @@ $("#btnAuto").onclick = async () => {
   if (!confirm(`Ligar o modo monitor em ${iface} e escutar por 30 minutos? A internet dessa placa vai cair.`)) return;
   $("#btnAuto").disabled = true;
   try {
+    // ✅ FIX #7: Limpar Alvo MAC ANTES de iniciar captura (para não filtrar por MAC específico)
+    console.log("🧹 Limpando Alvo MAC para capturar TODO tráfego WiFi…");
+    await post("/api/alvo_mac", {macs: []});
+    $("#inpAlvo").value = ""; // Limpar campo visual também
+
     const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
     AUTO_IFACE = m.monitor || iface;
     const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false});
     limparLocal(); S.lf = null; atualizarStatus(d.status);
-    toast(`Escuta automática em ${AUTO_IFACE}: 30 min, depois grava a leitura final`, "var(--verde)", 9000);
+    toast(`✅ Alvo MAC limpo · Escuta automática em ${AUTO_IFACE}: 30 min, capturando TODO tráfego WiFi`, "var(--verde)", 9000);
     reconectar(); atualizarModo();
   } catch (e) { toast(e.message, "var(--vermelho)", 9000); $("#btnAuto").disabled = false; }
 };
