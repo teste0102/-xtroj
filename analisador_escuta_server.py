@@ -5159,12 +5159,53 @@ class Handler(BaseHTTPRequestHandler):
         # Capturar tempo de início
         tempo_inicio = time.time()
 
+        # Variáveis para rastrear métricas
+        metricas = {
+            "tentativas": 0,
+            "total_tentativas": 0,
+            "velocidade_tps": 0,
+            "progresso_pct": 0,
+            "tempo_restante": 0,
+            "status": "Iniciando...",
+            "gpu_temp": 0,
+            "gpu_util": 0
+        }
+
         def enviar_log(msg):
             try:
                 self.wfile.write(f"data: {msg}\n\n".encode())
                 self.wfile.flush()
             except:
                 pass
+
+        def enviar_metrica(msg):
+            """Envia métrica em formato especial para o frontend"""
+            try:
+                self.wfile.write(f"data: 📊 METRICA:{msg}\n\n".encode())
+                self.wfile.flush()
+            except:
+                pass
+
+        def obter_metricas_gpu():
+            """Obtém temperatura e utilização da GPU NVIDIA"""
+            temp = 0
+            util = 0
+            try:
+                # Tentar obter informações com nvidia-smi
+                resultado = subprocess.run(
+                    ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu", "--format=csv,noheader,nounits"],
+                    capture_output=True,
+                    text=True,
+                    timeout=2
+                )
+                if resultado.returncode == 0:
+                    partes = resultado.stdout.strip().split(",")
+                    if len(partes) >= 2:
+                        temp = int(float(partes[0].strip()))
+                        util = int(float(partes[1].strip()))
+            except:
+                pass
+            return temp, util
 
         enviar_log(f"🔥 BRUTE FORCE GPU INICIADO")
         enviar_log(f"━━━━━━━━━━━━━━━━━━━━━━━━━")
@@ -5199,12 +5240,55 @@ class Handler(BaseHTTPRequestHandler):
                 proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
                 enviar_log(f"🔄 Processando com hashcat...")
+                tempo_ultima_metrica = time.time()
+
                 while True:
                     line = proc.stdout.readline()
                     if not line:
                         break
-                    if line.strip():
-                        enviar_log(f"  {line.strip()}")
+
+                    linha_limpa = line.strip()
+                    if linha_limpa:
+                        enviar_log(f"  {linha_limpa}")
+
+                        # Extrair métricas do hashcat
+                        if "Speed" in linha_limpa:
+                            # Exemplo: "Speed: 234.5 MH/s (GPU) / 12.3 MH/s (CPU)"
+                            try:
+                                parts = linha_limpa.split("Speed:")
+                                if len(parts) > 1:
+                                    speed_str = parts[1].split("MH/s")[0].strip()
+                                    metricas["velocidade_tps"] = float(speed_str) * 1000000 if "M" in parts[1] else float(speed_str)
+                            except:
+                                pass
+
+                        if "Progress" in linha_limpa:
+                            # Exemplo: "Progress: 123456/14344392 (0.86%)"
+                            try:
+                                import re as re_metricas
+                                match = re_metricas.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+\.?\d*)%\)", linha_limpa)
+                                if match:
+                                    metricas["tentativas"] = int(match.group(1))
+                                    metricas["total_tentativas"] = int(match.group(2))
+                                    metricas["progresso_pct"] = float(match.group(3))
+
+                                    # Calcular tempo restante
+                                    tempo_decorrido = time.time() - tempo_inicio
+                                    if metricas["tentativas"] > 0 and tempo_decorrido > 0:
+                                        tps = metricas["tentativas"] / tempo_decorrido
+                                        restantes = metricas["total_tentativas"] - metricas["tentativas"]
+                                        metricas["tempo_restante"] = int(restantes / tps) if tps > 0 else 0
+                            except:
+                                pass
+
+                        # Enviar métricas a cada 1 segundo
+                        agora = time.time()
+                        if agora - tempo_ultima_metrica >= 1:
+                            tempo_decorrido = int(agora - tempo_inicio)
+                            gpu_temp, gpu_util = obter_metricas_gpu()
+                            msg_metricas = f"tentativas={metricas['tentativas']};total={metricas['total_tentativas']};velocidade={int(metricas['velocidade_tps'])};progresso={metricas['progresso_pct']:.2f};tempo_restante={metricas['tempo_restante']};tempo_decorrido={tempo_decorrido};gpu_temp={gpu_temp};gpu_util={gpu_util}"
+                            enviar_metrica(msg_metricas)
+                            tempo_ultima_metrica = agora
 
                 proc.wait()
 
@@ -5236,12 +5320,26 @@ class Handler(BaseHTTPRequestHandler):
             proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 
             enviar_log(f"🔄 Processando com aircrack-ng...")
+            tempo_ultima_metrica = time.time()
+
             while True:
                 line = proc.stdout.readline()
                 if not line:
                     break
-                if "KEY FOUND" in line or "Passphrase" in line:
-                    enviar_log(f"✅ {line.strip()}")
+
+                linha_limpa = line.strip()
+                if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
+                    enviar_log(f"✅ {linha_limpa}")
+
+                # Enviar métricas a cada 1 segundo
+                agora = time.time()
+                if agora - tempo_ultima_metrica >= 1:
+                    tempo_decorrido = int(agora - tempo_inicio)
+                    gpu_temp, gpu_util = obter_metricas_gpu()
+                    # Aircrack-ng não fornece progresso detalhado, então enviamos apenas tempo decorrido
+                    msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util}"
+                    enviar_metrica(msg_metricas)
+                    tempo_ultima_metrica = agora
 
             proc.wait()
 

@@ -3322,6 +3322,106 @@ function criarModalAssistente() {
   return modal;
 }
 
+// 📊 ATUALIZAR MÉTRICAS DO BRUTE FORCE (EM TEMPO REAL)
+function atualizarMetricasBruteForce(metricasStr) {
+  try {
+    const metricas = {};
+    metricasStr.split(";").forEach(item => {
+      const [key, value] = item.split("=");
+      metricas[key.trim()] = value.trim();
+    });
+
+    // Criar widget de métricas se não existir
+    let widget = document.getElementById('bfGPU_metricas_widget');
+    if (!widget) {
+      widget = document.createElement('div');
+      widget.id = 'bfGPU_metricas_widget';
+      widget.style.cssText = `
+        position: fixed;
+        bottom: 20px;
+        right: 20px;
+        width: 320px;
+        background: rgba(13, 18, 25, 0.95);
+        border: 2px solid var(--verde);
+        border-radius: 12px;
+        padding: 16px;
+        z-index: 9999;
+        font-size: 12px;
+        font-family: var(--mono);
+        box-shadow: 0 10px 40px rgba(43,255,136,.2);
+        max-height: 400px;
+        overflow-y: auto;
+      `;
+      document.body.appendChild(widget);
+    }
+
+    // Formatar números com separador de milhares
+    const fmt = (n) => {
+      const num = parseInt(n) || 0;
+      return num.toLocaleString('pt-BR');
+    };
+
+    // Montar conteúdo
+    let html = '<div style="color: var(--verde); font-weight: bold; margin-bottom: 12px; font-size: 14px;">📊 MÉTRICAS BRUTE FORCE GPU</div>';
+
+    if (metricas.tentativas && metricas.total) {
+      html += `<div style="margin-bottom: 8px; color: var(--txt);">
+        <span style="color: var(--dim);">Tentativas:</span> ${fmt(metricas.tentativas)} / ${fmt(metricas.total)}
+      </div>`;
+    }
+
+    if (metricas.progresso) {
+      const progresso = parseFloat(metricas.progresso);
+      html += `<div style="margin-bottom: 8px;">
+        <div style="color: var(--dim); font-size: 11px;">Progresso: ${progresso.toFixed(2)}%</div>
+        <div style="width: 100%; height: 6px; background: rgba(43,255,136,.1); border-radius: 3px; overflow: hidden;">
+          <div style="width: ${progresso}%; height: 100%; background: var(--verde); transition: width 0.3s;"></div>
+        </div>
+      </div>`;
+    }
+
+    if (metricas.velocidade) {
+      html += `<div style="margin-bottom: 8px; color: var(--txt);">
+        <span style="color: var(--dim);">Velocidade:</span> ${fmt(metricas.velocidade)} tries/s
+      </div>`;
+    }
+
+    if (metricas.tempo_decorrido) {
+      html += `<div style="margin-bottom: 8px; color: var(--txt);">
+        <span style="color: var(--dim);">Tempo:</span> ${parseInt(metricas.tempo_decorrido)}s
+      </div>`;
+    }
+
+    if (metricas.tempo_restante && parseInt(metricas.tempo_restante) > 0) {
+      html += `<div style="margin-bottom: 8px; color: var(--txt);">
+        <span style="color: var(--dim);">Restante:</span> ~${parseInt(metricas.tempo_restante)}s
+      </div>`;
+    }
+
+    if (metricas.gpu_temp && parseInt(metricas.gpu_temp) > 0) {
+      const temp = parseInt(metricas.gpu_temp);
+      const tempColor = temp > 80 ? 'var(--vermelho)' : temp > 60 ? 'var(--ambar)' : 'var(--verde)';
+      html += `<div style="margin-bottom: 8px;">
+        <span style="color: var(--dim);">🌡️ GPU Temp:</span> <span style="color: ${tempColor};">${temp}°C</span>
+      </div>`;
+    }
+
+    if (metricas.gpu_util && parseInt(metricas.gpu_util) > 0) {
+      const util = parseInt(metricas.gpu_util);
+      html += `<div style="margin-bottom: 8px;">
+        <div style="color: var(--dim); font-size: 11px;">GPU Util: ${util}%</div>
+        <div style="width: 100%; height: 6px; background: rgba(56,214,255,.1); border-radius: 3px; overflow: hidden;">
+          <div style="width: ${util}%; height: 100%; background: var(--ciano); transition: width 0.3s;"></div>
+        </div>
+      </div>`;
+    }
+
+    widget.innerHTML = html;
+  } catch (e) {
+    console.error("Erro ao atualizar métricas:", e);
+  }
+}
+
 // 🔑 EXIBIR MODAL DE SENHA CAPTURADA (BRUTE FORCE GPU)
 function exibirModalSenhaCapturada(senha, ssid, bssid) {
   let modal = document.getElementById('modalSenhaCapturada');
@@ -5541,12 +5641,19 @@ function scrollParaEvilTwin() {
         eventSource.onmessage = (e) => {
           const linha = e.data.trim();
           if (linha) {
+            // 📊 DETECÇÃO DE MÉTRICAS
+            if (linha.startsWith("📊 METRICA:")) {
+              const metricasStr = linha.replace("📊 METRICA:", "").trim();
+              atualizarMetricasBruteForce(metricasStr);
+            }
             // 🔑 DETECÇÃO DE SENHA CAPTURADA
-            if (linha.startsWith("🔑 SENHA_CAPTURADA:")) {
+            else if (linha.startsWith("🔑 SENHA_CAPTURADA:")) {
               const senha = linha.replace("🔑 SENHA_CAPTURADA:", "").trim();
               exibirModalSenhaCapturada(senha, ssid, bssid);
             }
-            toast(linha, "var(--ciano)");
+            else {
+              toast(linha, "var(--ciano)");
+            }
           }
         };
 
