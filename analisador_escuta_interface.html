@@ -3670,7 +3670,7 @@ montarTabelas();
 try { const a = localStorage.getItem("aba"); if (a && a !== "captura") $(`.aba[data-tab="${a}"]`)?.click(); } catch {}
 setInterval(() => { if (S.status && S.stats) $("#stPps").textContent = `${fmtN(S.stats.pps_atual)} pkt/s`; }, 1000);
 setInterval(amostrarAtividade, 1500);
-let intervaloModo = setInterval(atualizarModo, 5000);  // ⚡ Atualiza redes a cada 5s (1.5s era muito rápido para clicar)
+// REMOVIDO: let intervaloModo = setInterval(atualizarModo, 5000);  // Duplicada - já inicializada na linha 2727
 
 // 🔒 Verificar ROOT status a cada 1 minuto
 setInterval(async () => {
