@@ -606,6 +606,7 @@ nav.abas, nav#abas {
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
       <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
+      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)'"><span class="n">🔥</span>BRUTE FORCE</button>
     </nav>
 
     <!-- ======================= ABA 1: CAPTURA -->
@@ -1132,11 +1133,10 @@ nav.abas, nav#abas {
         </div>
 
         <!-- BOTÕES DE CONTROLE -->
-        <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; margin-top:20px;">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:20px;">
           <!-- ✅ FIX #1: Buttons setam window.acessoManual_A/B + S.opSeq (Modo Manual do painel EVIL LIVE) -->
           <button class="btn roxo" onclick="(function(){window.acessoManual_A=true;S.opSeq='A';const b=document.getElementById('evilBssid_A').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_A()})()" style="font-weight:bold; padding:12px;">🔴 OPÇÃO A: Evil Twin + Injeção</button>
           <button class="btn roxo" onclick="(function(){window.acessoManual_B=true;S.opSeq='B';const b=document.getElementById('evilBssid_B').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_B()})()" style="font-weight:bold; padding:12px;">🔵 OPÇÃO B: Deauth → Handshake → Crack</button>
-          <button class="btn" onclick="document.getElementById('dashboardBruteForca').style.display='block';S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none'" style="font-weight:bold; padding:12px; background:linear-gradient(135deg,#ff9500,#ffb020); border:1px solid #ff9500; color:#000; text-shadow:0 0 2px rgba(0,0,0,0.3);">🔥 BRUTE FORCE GPU</button>
         </div>
 
         <div style="display:flex; gap:10px; margin-top:10px;">
