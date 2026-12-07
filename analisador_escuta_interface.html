@@ -2665,6 +2665,7 @@ async function recarregar() {
     try {
       let modo = await api("/api/wifi_modo");
       const status = await api("/api/status");
+      S.status = status;  // ✅ FIX #1: Atribuir S.status!
 
       // Se JÁ está capturando, não tenta iniciar novamente!
       const jaCaeta = status?.estado === "capturando" || status?.estado === "iniciando";
@@ -2728,7 +2729,7 @@ async function recarregar() {
     } catch (e) {
       console.error("🔴 Auto-inicialização FALHOU:", e);
     }
-  }, 2000);
+  }, 3500);  // ✅ FIX #2: Aumentado de 2000ms para 3500ms (garantir SSE conectada)
 }
 function reconectar() {
   if (S.es) S.es.close();
@@ -3269,7 +3270,14 @@ async function atualizarModo() {
         desenhaRedes();
       }
     } catch (e) { console.error("❌ Erro ao buscar wifi_redes:", e); }
-  } else $("#mdRedes").innerHTML = "";
+  } else {
+    // ✅ FIX #3: Chamar desenhaRedes() para mostrar mensagem apropriada em vez de limpar tudo
+    if (modoAtual() === "monitor" && M.redes && M.redes.length > 0) {
+      desenhaRedes();  // Mantém redes visíveis + mostra "Captura não está ativa"
+    } else {
+      $("#mdRedes").innerHTML = "";
+    }
+  }
 }
 function canalRedeHtml(r) {
   const c = r.canal_rede, fora = (r.ouvida_nos_canais || []).filter(x => x !== c);
