@@ -346,6 +346,195 @@ def ajustar_dono(caminho):
 
 
 # =============================================================================
+#  GERENCIAMENTO DE WORDLISTS E CACHE
+# =============================================================================
+
+class WordlistManager:
+    """Gerenciador de wordlists com cache inteligente para análise de senhas."""
+
+    def __init__(self):
+        self.cache_dir = "/tmp/wordlist_cache"
+        self.cache_memoria = {}
+        self.wordlists = {
+            "rockyou": "/usr/share/wordlists/rockyou.txt",
+            "fasttrack": "/usr/share/wordlists/fasttrack.txt",
+            "common": "/usr/share/wordlists/common.txt",
+            "passwords": "/usr/share/wordlists/passwords.txt",
+        }
+        # Criar diretório de cache se não existir
+        try:
+            os.makedirs(self.cache_dir, exist_ok=True)
+        except (OSError, PermissionError):
+            logging.warning(f"Não foi possível criar {self.cache_dir}")
+
+    def listar_wordlists_disponiveis(self):
+        """
+        Lista todas as wordlists disponíveis no sistema.
+
+        Returns:
+            dict: Dicionário com metadados das wordlists disponíveis
+                  {nome: {caminho, tamanho_mb, senhas}}
+        """
+        disponiveis = {}
+        for nome, caminho in self.wordlists.items():
+            if os.path.exists(caminho):
+                try:
+                    tamanho = os.path.getsize(caminho)
+                    linhas = sum(1 for _ in open(caminho, 'r', errors='ignore'))
+                    disponiveis[nome] = {
+                        "caminho": caminho,
+                        "tamanho_mb": round(tamanho / (1024 * 1024), 2),
+                        "senhas": linhas,
+                        "disponivel": True
+                    }
+                except (OSError, IOError) as e:
+                    logging.warning(f"Erro ao ler wordlist {nome}: {e}")
+        return disponiveis
+
+    def carregar_wordlist(self, nome, usar_cache=True):
+        """
+        Carrega wordlist (com cache em memória).
+
+        Args:
+            nome (str): Nome da wordlist
+            usar_cache (bool): Se True, carrega em memória; se False, retorna caminho
+
+        Returns:
+            list or str: Lista de senhas (se usar_cache=True) ou caminho do arquivo
+
+        Raises:
+            ValueError: Se wordlist é desconhecida
+            FileNotFoundError: Se wordlist não existe no sistema
+        """
+        if nome not in self.wordlists:
+            raise ValueError(f"Wordlist desconhecida: {nome}")
+
+        caminho = self.wordlists[nome]
+        if not os.path.exists(caminho):
+            raise FileNotFoundError(f"Wordlist não encontrada: {caminho}")
+
+        # Usar cache em memória
+        if usar_cache:
+            # Verificar se já está em cache
+            if nome in self.cache_memoria:
+                logging.info(f"Wordlist {nome} carregada do cache em memória")
+                return self.cache_memoria[nome]
+
+            # Carregar arquivo e cachear
+            try:
+                with open(caminho, 'r', errors='ignore') as f:
+                    senhas = [linha.strip() for linha in f if linha.strip()]
+                self.cache_memoria[nome] = senhas
+                logging.info(f"Wordlist {nome} carregada em memória ({len(senhas)} senhas)")
+                return senhas
+            except (OSError, IOError) as e:
+                raise FileNotFoundError(f"Erro ao ler {caminho}: {e}")
+
+        return caminho  # Retornar caminho se não usar cache
+
+    def priorizar_wordlist(self, senha_alvo_comprimento=8):
+        """
+        Retorna wordlists em ordem de prioridade para brute force.
+        Prioriza wordlists com senhas mais curtas (mais comuns).
+
+        Args:
+            senha_alvo_comprimento (int): Comprimento esperado da senha
+
+        Returns:
+            list: Nomes de wordlists em ordem de prioridade
+        """
+        # Prioridade: senhas curtas primeiro (mais comuns no brute force)
+        return ["rockyou", "fasttrack", "common", "passwords"]
+
+    def validar_wordlist(self, caminho):
+        """
+        Valida que wordlist é legível e contém dados válidos.
+
+        Args:
+            caminho (str): Caminho do arquivo
+
+        Returns:
+            bool: True se válida, False caso contrário
+        """
+        if not os.path.isfile(caminho):
+            return False
+        try:
+            with open(caminho, 'r', errors='ignore') as f:
+                primeira_linha = next(f, None)
+                return primeira_linha is not None
+        except (OSError, IOError):
+            return False
+
+    def obter_estatisticas(self):
+        """
+        Obtém estatísticas das wordlists disponíveis.
+
+        Returns:
+            dict: Estatísticas de tamanho, quantidade de senhas, etc
+        """
+        stats = {
+            "total_wordlists": len(self.wordlists),
+            "wordlists_disponíveis": 0,
+            "tamanho_total_mb": 0,
+            "senhas_totais": 0,
+            "cache_memoria_items": len(self.cache_memoria),
+            "detalhes": {}
+        }
+
+        disponíveis = self.listar_wordlists_disponiveis()
+        for nome, info in disponíveis.items():
+            stats["wordlists_disponíveis"] += 1
+            stats["tamanho_total_mb"] += info["tamanho_mb"]
+            stats["senhas_totais"] += info["senhas"]
+            stats["detalhes"][nome] = info
+
+        stats["tamanho_total_mb"] = round(stats["tamanho_total_mb"], 2)
+        return stats
+
+    def limpar_cache(self):
+        """
+        Limpa o cache de wordlists em memória.
+        """
+        tamanho_antes = len(self.cache_memoria)
+        self.cache_memoria.clear()
+        logging.info(f"Cache limpo: {tamanho_antes} wordlists removidas da memória")
+
+    def estimar_tempo_brute_force(self, wordlist_nome, tentativas_por_segundo=1000):
+        """
+        Estima o tempo para fazer brute force com uma wordlist.
+
+        Args:
+            wordlist_nome (str): Nome da wordlist
+            tentativas_por_segundo (int): Velocidade de hash (padrão 1000 h/s)
+
+        Returns:
+            dict: Tempo estimado em diferentes unidades
+        """
+        try:
+            disponíveis = self.listar_wordlists_disponiveis()
+            if wordlist_nome not in disponíveis:
+                return None
+
+            senhas_total = disponíveis[wordlist_nome]["senhas"]
+            segundos = senhas_total / tentativas_por_segundo
+
+            minutos = segundos / 60
+            horas = minutos / 60
+            dias = horas / 24
+
+            return {
+                "segundos": round(segundos, 2),
+                "minutos": round(minutos, 2),
+                "horas": round(horas, 2),
+                "dias": round(dias, 2),
+                "total_senhas": senhas_total,
+                "tentativas_por_segundo": tentativas_por_segundo
+            }
+        except (KeyError, ValueError):
+            return None
+
+
+# =============================================================================
 #  LOG ESTRUTURADO
 # =============================================================================
 
