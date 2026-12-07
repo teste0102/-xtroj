@@ -34,6 +34,7 @@ import json
 import logging
 import math
 import os
+import queue
 import re
 import secrets
 import shutil
@@ -62,6 +63,17 @@ try:
 except ImportError:
     _CRYPTO_DISPONIVEL = False
     logging.warning("security_layers não disponível (criptografia desativada)")
+
+# 🔥 Wordlist Master: Seleção, Cache, Validação
+try:
+    from wordlist_master import (
+        WordlistSelector, WordlistCache, WordlistValidator,
+        WordlistMasterOrchestrator
+    )
+    _WORDLIST_MASTER_DISPONIVEL = True
+except ImportError:
+    _WORDLIST_MASTER_DISPONIVEL = False
+    logging.warning("wordlist_master não disponível (funcionalidades de wordlist desativadas)")
 
 VERSAO = "1.1"
 NOME_APP = "Analisador de Pacotes — Modo Escuta"
@@ -3833,6 +3845,299 @@ class Autenticacao:
             return novo_tok
 
 
+# =============================================================================
+#  PARALELIZAÇÃO DE WORDLISTS — AGENTE WL-2
+# =============================================================================
+
+class WordlistManager:
+    """Gerencia wordlists disponíveis para cracking WPA2/WPA3"""
+
+    # Localizações padrão de wordlists em Kali Linux
+    WORDLIST_PATHS = {
+        "rockyou": [
+            "/usr/share/wordlists/rockyou.txt",
+            "/usr/share/wordlists/rockyou.txt.gz",
+        ],
+        "fasttrack": [
+            "/usr/share/wordlists/fasttrack.txt",
+            "/usr/share/set/wordlists/fasttrack.txt",
+        ],
+        "common": [
+            "/usr/share/wordlists/common.txt",
+            "/usr/share/dict/words",
+        ],
+        "top-20million": [
+            "/usr/share/wordlists/rockyou.txt",  # fallback
+        ],
+        "xato-net-10-million": [
+            "/tmp/xato-net-10-million-passwords.txt",
+        ],
+        "passwords": [
+            "/usr/share/wordlists/passwords.txt",
+        ]
+    }
+
+    def __init__(self, wordlists_customizadas=None):
+        self.wordlists = {}
+        self.wordlists_customizadas = wordlists_customizadas or {}
+        self._detectar_wordlists()
+
+    def _detectar_wordlists(self):
+        """Detecta quais wordlists estão disponíveis no sistema"""
+        # Adicionar wordlists customizadas primeiro
+        self.wordlists.update(self.wordlists_customizadas)
+
+        # Procurar por wordlists padrão
+        for nome, caminhos in self.WORDLIST_PATHS.items():
+            if nome not in self.wordlists:
+                for caminho in caminhos:
+                    p = Path(caminho)
+                    if p.exists():
+                        self.wordlists[nome] = str(p)
+                        break
+                    # Tentar descompactar .gz
+                    if caminho.endswith('.gz') and not p.exists():
+                        p_gz = Path(caminho)
+                        if p_gz.exists():
+                            try:
+                                import gzip
+                                p_txt = p_gz.with_suffix('')
+                                if not p_txt.exists():
+                                    with gzip.open(p_gz, 'rb') as f_in:
+                                        with open(p_txt, 'wb') as f_out:
+                                            f_out.write(f_in.read())
+                                self.wordlists[nome] = str(p_txt)
+                                break
+                            except Exception:
+                                pass
+
+    def get_wordlist(self, nome):
+        """Obtém o caminho de uma wordlist pelo nome"""
+        return self.wordlists.get(nome)
+
+    def listar_disponiveis(self):
+        """Lista todas as wordlists disponíveis"""
+        return list(self.wordlists.keys())
+
+    def adicionar_customizada(self, nome, caminho):
+        """Adiciona uma wordlist customizada"""
+        p = Path(caminho)
+        if p.exists():
+            self.wordlists[nome] = str(p)
+            return True
+        return False
+
+
+class ParallelWordlistCracker:
+    """Realiza cracking de WPA2/WPA3 com múltiplas wordlists em paralelo"""
+
+    def __init__(self, num_workers=None, wordlist_manager=None, timeout_por_wordlist=3600):
+        self.num_workers = num_workers or max(2, os.cpu_count() or 2)
+        self.wl_manager = wordlist_manager or WordlistManager()
+        self.timeout_por_wordlist = timeout_por_wordlist
+        self.resultado_queue = queue.Queue()
+        self.workers = []
+        self.lock_resultado = threading.Lock()
+        self.resultado_encontrado = False
+        self.stats = {
+            "wordlists_testadas": [],
+            "tempo_inicio": None,
+            "tempo_resultado": None,
+            "wordlist_vencedora": None,
+            "speedup": 1.0
+        }
+
+    def crack_com_multiplas_wordlists(self, caminho_handshake, wordlists_nomes, logger=None):
+        """
+        Testa múltiplas wordlists em paralelo contra um handshake WPA2/WPA3
+
+        Args:
+            caminho_handshake: arquivo .cap do handshake (caminho absoluto)
+            wordlists_nomes: lista de nomes de wordlists ["rockyou", "fasttrack", ...]
+            logger: logger opcional para debug
+
+        Returns:
+            dict com chaves:
+                - sucesso: bool
+                - senha: str (a senha encontrada ou None)
+                - wordlist: str (qual wordlist encontrou)
+                - tempo_total: float
+                - workers_parados: int
+                - stats: dict com detalhes
+
+        Raises:
+            ValueError: se arquivo não existe ou wordlist inválida
+            FileNotFoundError: se hashcat não está instalado
+        """
+        if not Path(caminho_handshake).exists():
+            raise ValueError(f"Arquivo de handshake não encontrado: {caminho_handshake}")
+
+        # Verificar disponibilidade do hashcat
+        if shutil.which("hashcat") is None and shutil.which("hashcat.bin") is None:
+            raise FileNotFoundError("hashcat não está instalado ou não está no PATH")
+
+        self.stats["tempo_inicio"] = time.time()
+        self.resultado_encontrado = False
+        self.stats["wordlists_testadas"] = []
+
+        # Validar wordlists
+        wordlists_validas = []
+        for wl in wordlists_nomes:
+            caminho = self.wl_manager.get_wordlist(wl)
+            if caminho and Path(caminho).exists():
+                wordlists_validas.append((wl, caminho))
+                self.stats["wordlists_testadas"].append(wl)
+            elif logger:
+                logger.warning(f"Wordlist '{wl}' não encontrada", extra=L("CRACK"))
+
+        if not wordlists_validas:
+            raise ValueError(f"Nenhuma wordlist válida encontrada. Disponíveis: {self.wl_manager.listar_disponiveis()}")
+
+        # Limpar fila e workers antigos
+        while not self.resultado_queue.empty():
+            try:
+                self.resultado_queue.get_nowait()
+            except queue.Empty:
+                break
+        self.workers = []
+
+        # Criar threads workers (1 por wordlist)
+        for wl_nome, wl_caminho in wordlists_validas:
+            t = threading.Thread(
+                target=self._worker_wordlist,
+                args=(caminho_handshake, wl_nome, wl_caminho, logger),
+                daemon=False,
+                name=f"Worker-{wl_nome}"
+            )
+            t.start()
+            self.workers.append(t)
+
+        # Aguardar primeiro resultado com timeout
+        resultado = None
+        try:
+            resultado = self.resultado_queue.get(timeout=self.timeout_por_wordlist)
+            self.resultado_encontrado = True
+            self.stats["tempo_resultado"] = time.time()
+        except queue.Empty:
+            self.stats["tempo_resultado"] = time.time()
+
+        # Parar todos os workers
+        workers_ativos = self._parar_workers()
+
+        # Calcular estatísticas
+        tempo_total = self.stats["tempo_resultado"] - self.stats["tempo_inicio"]
+        speedup = tempo_total / max(0.1, (tempo_total / len(wordlists_validas)))
+        self.stats["speedup"] = speedup
+
+        if resultado:
+            self.stats["wordlist_vencedora"] = resultado["wordlist"]
+
+        return {
+            "sucesso": resultado is not None,
+            "senha": resultado.get("senha") if resultado else None,
+            "wordlist": resultado.get("wordlist") if resultado else None,
+            "tempo_total": tempo_total,
+            "workers_parados": workers_ativos,
+            "stats": self.stats,
+            "wordlists_total": len(wordlists_validas)
+        }
+
+    def _worker_wordlist(self, caminho_handshake, wl_nome, wl_caminho, logger=None):
+        """Worker thread que testa uma wordlist contra o handshake"""
+        try:
+            if self.resultado_encontrado:
+                return
+
+            if logger:
+                logger.info(f"[{wl_nome}] Iniciando crack...", extra=L("CRACK"))
+
+            # Encontrar o executável do hashcat
+            hashcat_bin = shutil.which("hashcat") or shutil.which("hashcat.bin")
+            if not hashcat_bin:
+                if logger:
+                    logger.error(f"[{wl_nome}] hashcat não encontrado", extra=L("CRACK"))
+                return
+
+            # Comando hashcat para WPA2 (-m 22000) ou WPA (-m 2500)
+            # Usando -m 22000 (PMKID/WPA2 EAPOL frame) como padrão
+            cmd = [
+                hashcat_bin,
+                "-m", "22000",          # WPA2-PBKDF2-PMKID+EAPOL ou WPA3
+                "-a", "0",               # Ataque dicionário
+                "-O",                    # Otimização de GPU
+                "--workload-profile=4",  # Perfil máximo
+                "--quiet",               # Output silencioso
+                caminho_handshake,
+                wl_caminho
+            ]
+
+            # Executar hashcat
+            try:
+                resultado = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    timeout=self.timeout_por_wordlist,
+                    text=True
+                )
+
+                # Hashcat retorna 0 se encontrou, 1 se não encontrou, outros erros
+                if resultado.returncode == 0:
+                    # Extrair a senha da última linha
+                    output = resultado.stdout.strip()
+                    if output:
+                        # Formato: BSSID:ESSID:MAC:senha ou similar
+                        linhas = output.split('\n')
+                        for linha in reversed(linhas):
+                            if ':' in linha:
+                                # Última coluna é geralmente a senha
+                                partes = linha.split(':')
+                                if len(partes) >= 2:
+                                    senha = partes[-1].strip()
+                                    if senha:
+                                        with self.lock_resultado:
+                                            if not self.resultado_encontrado:
+                                                self.resultado_encontrado = True
+                                                self.resultado_queue.put({
+                                                    "wordlist": wl_nome,
+                                                    "sucesso": True,
+                                                    "senha": senha
+                                                })
+                                                if logger:
+                                                    logger.info(f"[{wl_nome}] SENHA ENCONTRADA: {senha[:4]}***", extra=L("CRACK"))
+                                        return
+
+                    if logger:
+                        logger.debug(f"[{wl_nome}] Crack bem-sucedido (output vazio)", extra=L("CRACK"))
+
+                elif resultado.returncode == 1:
+                    if logger:
+                        logger.debug(f"[{wl_nome}] Nenhuma senha encontrada com esta wordlist", extra=L("CRACK"))
+                else:
+                    if logger:
+                        logger.warning(f"[{wl_nome}] Hashcat retornou código {resultado.returncode}: {resultado.stderr[:200]}", extra=L("CRACK"))
+
+            except subprocess.TimeoutExpired:
+                if logger:
+                    logger.warning(f"[{wl_nome}] Timeout após {self.timeout_por_wordlist}s", extra=L("CRACK"))
+            except Exception as e:
+                if logger:
+                    logger.error(f"[{wl_nome}] Erro ao executar hashcat: {e}", extra=L("CRACK"))
+
+        except Exception as e:
+            if logger:
+                logger.error(f"[{wl_nome}] Erro em worker thread: {e}", extra=L("CRACK"))
+
+    def _parar_workers(self):
+        """Para todos os workers ativos"""
+        ativos = 0
+        for t in self.workers:
+            if t.is_alive():
+                ativos += 1
+                # Dar um tempo para thread finalizar naturalmente
+                t.join(timeout=2.0)
+        return ativos
+
+
 class App:
     def __init__(self, args, log, memlog):
         self.args = args
@@ -5803,6 +6108,221 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"sucesso": True, "ip": ip, "msg": "VPN retomada"})
         except Exception as e:
             self._erro(str(e), 500)
+
+    # ============================================================ WORDLIST MASTER
+    def _get_wordlist_listar(self, qs):
+        """Lista wordlists disponíveis no sistema."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            orchestrator = WordlistMasterOrchestrator()
+            disponiveis = {}
+
+            for nome, caminho in orchestrator.wordlists_disponiveis.items():
+                if os.path.exists(caminho):
+                    tamanho = os.path.getsize(caminho)
+                    linhas = sum(1 for _ in open(caminho, 'r', errors='ignore'))
+                    disponiveis[nome] = {
+                        "caminho": caminho,
+                        "tamanho_mb": round(tamanho / (1024 * 1024), 2),
+                        "senhas": linhas,
+                        "disponivel": True
+                    }
+
+            self._json({"ok": True, "wordlists": disponiveis})
+        except Exception as e:
+            self._erro(500, f"Erro ao listar wordlists: {e}")
+
+    def _get_wordlist_seletor(self, qs):
+        """Auto-seleciona wordlist otimizada para uma senha."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            senha_alvo = (qs.get("senha") or [""])[0]
+            selector = WordlistSelector()
+            recomendacao = selector.selecionar_wordlist_otimizada(
+                senha_alvo=senha_alvo or None,
+                velocidade_prioridade=False
+            )
+            self._json({"ok": True, "recomendacao": recomendacao})
+        except Exception as e:
+            self._erro(500, f"Erro na seleção: {e}")
+
+    def _post_wordlist_cache_memoria(self, d, tok):
+        """Carrega wordlist em cache de memória."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            nome = d.get("nome")
+            if not nome:
+                return self._erro(400, "Campo 'nome' obrigatório")
+
+            orchestrator = WordlistMasterOrchestrator()
+            caminho = orchestrator.wordlists_disponiveis.get(nome)
+            if not caminho:
+                return self._erro(400, f"Wordlist desconhecida: {nome}")
+
+            senhas = orchestrator.cache.cache_em_memoria(nome, caminho)
+            stats = orchestrator.cache.listar_cache_stats()
+
+            self._json({
+                "ok": True,
+                "wordlist": nome,
+                "carregado": senhas is not None,
+                "senhas": len(senhas) if senhas else 0,
+                "cache_stats": stats
+            })
+        except Exception as e:
+            self._erro(500, f"Erro ao carregar em cache: {e}")
+
+    def _post_wordlist_cache_disco(self, d, tok):
+        """Copia wordlist para cache em disco."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            nome = d.get("nome")
+            formato = d.get("formato", "pickle")
+            if not nome:
+                return self._erro(400, "Campo 'nome' obrigatório")
+
+            orchestrator = WordlistMasterOrchestrator()
+            caminho = orchestrator.wordlists_disponiveis.get(nome)
+            if not caminho:
+                return self._erro(400, f"Wordlist desconhecida: {nome}")
+
+            cache_path = orchestrator.cache.cache_em_disco(nome, caminho, formato=formato)
+            stats = orchestrator.cache.listar_cache_stats()
+
+            self._json({
+                "ok": True,
+                "wordlist": nome,
+                "cacheado": cache_path is not None,
+                "cache_path": str(cache_path) if cache_path else None,
+                "cache_stats": stats
+            })
+        except Exception as e:
+            self._erro(500, f"Erro ao cachear em disco: {e}")
+
+    def _get_wordlist_cache_stats(self, qs):
+        """Obtém estatísticas do cache."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            orchestrator = WordlistMasterOrchestrator()
+            stats = orchestrator.cache.listar_cache_stats()
+            self._json({"ok": True, "cache_stats": stats})
+        except Exception as e:
+            self._erro(500, f"Erro ao obter stats: {e}")
+
+    def _post_wordlist_cache_limpar(self, d, tok):
+        """Limpa cache manualmente."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            tipo = d.get("tipo", "todos")
+            orchestrator = WordlistMasterOrchestrator()
+            resultado = orchestrator.cache.limpar_cache(tipo=tipo)
+            self._json({"ok": True, "limpeza": resultado})
+        except Exception as e:
+            self._erro(500, f"Erro ao limpar cache: {e}")
+
+    def _post_wordlist_validar(self, d, tok):
+        """Valida integridade de wordlist."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            nome = d.get("nome")
+            if not nome:
+                return self._erro(400, "Campo 'nome' obrigatório")
+
+            orchestrator = WordlistMasterOrchestrator()
+            caminho = orchestrator.wordlists_disponiveis.get(nome)
+            if not caminho:
+                return self._erro(400, f"Wordlist desconhecida: {nome}")
+
+            resultado = orchestrator.validator.validar_integridade(caminho)
+            self._json({"ok": True, "validacao": resultado})
+        except Exception as e:
+            self._erro(500, f"Erro na validação: {e}")
+
+    def _post_wordlist_duplicatas(self, d, tok):
+        """Detecta duplicatas em wordlist."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            nome = d.get("nome")
+            amostra_pct = d.get("amostra_pct", 100)
+            if not nome:
+                return self._erro(400, "Campo 'nome' obrigatório")
+
+            orchestrator = WordlistMasterOrchestrator()
+            caminho = orchestrator.wordlists_disponiveis.get(nome)
+            if not caminho:
+                return self._erro(400, f"Wordlist desconhecida: {nome}")
+
+            resultado = orchestrator.validator.detectar_duplicatas(
+                caminho, amostra_pct=amostra_pct
+            )
+            self._json({"ok": True, "duplicatas": resultado})
+        except Exception as e:
+            self._erro(500, f"Erro ao detectar duplicatas: {e}")
+
+    def _post_wordlist_cobertura(self, d, tok):
+        """Mede cobertura da wordlist contra senhas conhecidas."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            nome = d.get("nome")
+            senhas_conhecidas = d.get("senhas", [])
+            if not nome:
+                return self._erro(400, "Campo 'nome' obrigatório")
+
+            orchestrator = WordlistMasterOrchestrator()
+            caminho = orchestrator.wordlists_disponiveis.get(nome)
+            if not caminho:
+                return self._erro(400, f"Wordlist desconhecida: {nome}")
+
+            resultado = orchestrator.validator.medir_cobertura(caminho, senhas_conhecidas)
+            self._json({"ok": True, "cobertura": resultado})
+        except Exception as e:
+            self._erro(500, f"Erro ao medir cobertura: {e}")
+
+    def _post_wordlist_auto_selecionar_carregar(self, d, tok):
+        """Auto-seleciona e carrega wordlist otimizada."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            senha_alvo = d.get("senha")
+            orchestrator = WordlistMasterOrchestrator()
+            resultado = orchestrator.auto_selecionar_e_carregar(
+                senha_alvo=senha_alvo,
+                paralelizar=False
+            )
+            self._json({"ok": True, "resultado": resultado})
+        except Exception as e:
+            self._erro(500, f"Erro na auto-seleção: {e}")
+
+    def _get_wordlist_relatorio(self, qs):
+        """Gera relatório completo de wordlists."""
+        if not _WORDLIST_MASTER_DISPONIVEL:
+            return self._erro(500, "Wordlist Master não disponível")
+
+        try:
+            orchestrator = WordlistMasterOrchestrator()
+            relatorio = orchestrator.relatorio_completo()
+            self._json({"ok": True, "relatorio": relatorio})
+        except Exception as e:
+            self._erro(500, f"Erro ao gerar relatório: {e}")
 
     def _post_desativar_vpn(self, d, tok):
         """Desativa VPN e limpa rastros"""
