@@ -3254,7 +3254,7 @@ async function atualizarModo() {
   if (!S.token) return;
   try { const d = await api("/api/wifi_modo"); M.wl = d.interfaces || []; M.hop = d.hop; desenhaModo(); } catch (e) { console.error("❌ Erro ao buscar wifi_modo:", e); }
   const st = S.status || {};
-  if (modoAtual() === "monitor" && (st.estado === "capturando" || st.estado === "iniciando")) {
+  if (modoAtual() === "monitor" && (st.estado === "capturando" || st.estado === "iniciando") && st.linktype !== undefined) {
     try {
       if (!pausarAtualizacaoRedes) {
         const r = await api("/api/wifi_redes");
