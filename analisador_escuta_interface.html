@@ -2297,7 +2297,7 @@ async function entrar() {
     M.ultMon = null;
     await atualizarModo();
     // ⚡ Garantir que redes aparecem após atualizarModo() preencher M.redes
-    setTimeout(() => { desenhaRedes(); }, 1000);
+    // setTimeout(() => { desenhaRedes(); }, 1000);  // ❌ Removido: race condition - atualizarModo() já chama desenhaRedes() na linha 3262
     await recarregar();
     if (S.aba === "leitura") carregarLeitura();
     // Restaurar estado dos botões ao carregar a página
