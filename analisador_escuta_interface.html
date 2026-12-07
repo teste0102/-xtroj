@@ -606,7 +606,7 @@ nav.abas, nav#abas {
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
       <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
-      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="abrirModalBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
+      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="abrirDashboardBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
     </nav>
 
     <!-- ======================= ABA 1: CAPTURA -->
@@ -6507,6 +6507,32 @@ function scrollParaEvilTwin() {
     document.getElementById("widgetBruteForca").style.display = "none";
   });
 
+  // ==================== BRUTE FORCE: DASHBOARD DIRETO ====================
+
+  window.abrirDashboardBruteForca = function() {
+    // ✅ Abre dashboard DIRETO, sem modal
+    // Fechar qualquer modal aberto
+    document.getElementById("modalBruteForcaEscolha").style.display = "none";
+    document.getElementById("overlayBruteForca").style.display = "none";
+
+    // Abrir dashboard
+    S.dashTab = "BF";
+    document.querySelectorAll("[id^=dashboard]").forEach(e => e.style.display = "none");
+    document.getElementById("dashboardBruteForca").style.display = "block";
+    document.getElementById("btnDashBF").style.borderBottom = "3px solid var(--ambar)";
+
+    // Scroll para dashboard
+    setTimeout(() => {
+      document.getElementById("dashboardBruteForca").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+    }, 300);
+
+    console.log("✅ Dashboard Brute Force aberto para visualização");
+    if (window.toast) toast("🔥 Dashboard Brute Force pronto. Selecione rede e operação (A ou B).", "var(--ambar)", 4000);
+  };
+
   // ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ====================
 
   window.abrirModalBruteForca = function() {
@@ -6521,6 +6547,19 @@ function scrollParaEvilTwin() {
   window.fecharModalBruteForca = function() {
     document.getElementById("modalBruteForcaEscolha").style.display = "none";
     document.getElementById("overlayBruteForca").style.display = "none";
+  };
+
+  window.iniciarReviewComBF = function(escolha) {
+    // 🎯 Review com modal A/B (opcional - para fluxo futuro de REVIEW A/B)
+    // 1. Mostrar modal A/B
+    document.getElementById("modalBruteForcaEscolha").style.display = "block";
+    document.getElementById("overlayBruteForca").style.display = "block";
+
+    // 2. Marcar que veio de Review (não de clique direto)
+    window.BF_FROM_REVIEW = escolha;
+
+    console.log("🎯 Review escolhido:", escolha);
+    if (window.toast) toast("Escolha operação: A (Evil Twin) ou B (Deauth→Crack)", "var(--ciano)", 5000);
   };
 
   window.executarBruteForcaComEscolha = function(escolha) {
