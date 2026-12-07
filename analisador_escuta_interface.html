@@ -606,7 +606,7 @@ nav.abas, nav#abas {
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
       <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
-      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)'"><span class="n">🔥</span>BRUTE FORCE</button>
+      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="abrirModalBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
     </nav>
 
     <!-- ======================= ABA 1: CAPTURA -->
@@ -1622,6 +1622,32 @@ Aguardando início da sequência…
     <button id="closeBruteForca" class="btn peq" style="width:100%;font-size:10px;padding:4px">✕ Fechar</button>
   </div>
 </div>
+
+<!-- ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ==================== -->
+<div id="modalBruteForcaEscolha" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid #ff9500;border-radius:12px;padding:24px;z-index:9999;min-width:300px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.5)">
+  <div style="color:#ff9500;font-weight:bold;font-size:16px;margin-bottom:16px">🔥 ESCOLHA A SEQUÊNCIA</div>
+
+  <div style="color:var(--dim);margin-bottom:20px;font-size:14px">
+    Qual operação você quer executar?
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <button class="btn" onclick="executarBruteForcaComEscolha('A')" style="background:#ff4d5e;border-color:#ff4d5e;color:#fff;font-weight:bold;padding:12px;cursor:pointer">
+      🔴 OPÇÃO A<br><small>Evil Twin</small>
+    </button>
+
+    <button class="btn" onclick="executarBruteForcaComEscolha('B')" style="background:#4d9bff;border-color:#4d9bff;color:#fff;font-weight:bold;padding:12px;cursor:pointer">
+      🔵 OPÇÃO B<br><small>Deauth→Crack</small>
+    </button>
+  </div>
+
+  <button class="btn" onclick="fecharModalBruteForca()" style="width:100%;margin-top:12px;background:transparent;color:var(--dim);border-color:var(--dim);cursor:pointer">
+    ❌ CANCELAR
+  </button>
+</div>
+
+<!-- Overlay escuro -->
+<div id="overlayBruteForca" style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:9998" onclick="fecharModalBruteForca()"></div>
 
 <script>
 "use strict";
@@ -6480,6 +6506,47 @@ function scrollParaEvilTwin() {
   document.getElementById("closeBruteForca").addEventListener("click", () => {
     document.getElementById("widgetBruteForca").style.display = "none";
   });
+
+  // ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ====================
+
+  window.abrirModalBruteForca = function() {
+    // Verificar se rede foi selecionada
+    if (!S.status || !S.status.rede_alvo) {
+      toast("❌ Selecione uma rede primeiro!", "var(--vermelho)", 3000);
+      return;
+    }
+
+    // Mostrar modal
+    document.getElementById("modalBruteForcaEscolha").style.display = "block";
+    document.getElementById("overlayBruteForca").style.display = "block";
+  };
+
+  window.fecharModalBruteForca = function() {
+    document.getElementById("modalBruteForcaEscolha").style.display = "none";
+    document.getElementById("overlayBruteForca").style.display = "none";
+  };
+
+  window.executarBruteForcaComEscolha = function(escolha) {
+    // Fechar modal
+    fecharModalBruteForca();
+
+    // Guardar escolha
+    S.bruteForcaEscolha = escolha;
+
+    // Abrir dashboard
+    S.dashTab = "BF";
+    document.querySelectorAll("[id^=dashboard]").forEach(e => e.style.display = "none");
+    document.getElementById("dashboardBruteForca").style.display = "block";
+    document.getElementById("btnDashBF").style.borderBottom = "3px solid var(--ambar)";
+
+    // Scroll para dashboard
+    document.getElementById("dashboardBruteForca").scrollIntoView({ behavior: "smooth", block: "start" });
+
+    // Iniciar sequência (passe para BF-2)
+    if (window.iniciarBruteForcaAutoSeq) {
+      window.iniciarBruteForcaAutoSeq(escolha);
+    }
+  };
 
   // 🛡️ VPN/SEGURANÇA - 3 botões (Liga/Pausa/Desliga) + Indicador de cor
   let vpnEstado = "desligada"; // desligada | ligada | pausada
