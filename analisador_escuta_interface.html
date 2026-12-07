@@ -1421,10 +1421,11 @@ nav.abas, nav#abas {
           <button id="evilBtn_B" onclick="(function(){window.acessoManual_B=true;S.opSeq='B';const b=document.getElementById('evilBssid_B').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_B()})()" class="btn cheio" style="background:linear-gradient(135deg,#4d9bff,#b48cff);border:1px solid #4d9bff;color:#fff;font-weight:bold;padding:13px;font-size:14px">⚡ INICIAR SEQUÊNCIA (Opção B - Crack)</button>
         </div>
 
-        <!-- DASHBOARD VISUAL COM ABAS A E B -->
+        <!-- DASHBOARD VISUAL COM ABAS A, B E BRUTE FORCE -->
         <div style="display:flex;gap:8px;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:10px">
-          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
-          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
+          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
+          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
+          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none'" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
         </div>
 
         <!-- DASHBOARD A: Evil Twin -->
@@ -1500,6 +1501,73 @@ nav.abas, nav#abas {
               <div><span style="color:var(--dim)">📶 BSSID:</span> <b id="dashB_bssid">—</b></div>
               <div><span style="color:var(--dim)">📡 Canal:</span> <b id="dashB_canal">—</b></div>
               <div><span style="color:var(--dim)">🔒 Wordlist:</span> <b id="dashB_wl">rockyou.txt</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DASHBOARD BRUTE FORCE: Monitor dedicado -->
+        <div id="dashboardBruteForca" style="display:none">
+          <!-- CARDS PRINCIPAIS -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
+            <!-- Progresso -->
+            <div style="background:var(--bg2);border:1px solid #ff9500;border-radius:8px;padding:14px;grid-column:span 2">
+              <div style="font-size:12px;color:var(--ambar);font-weight:bold;margin-bottom:8px">🔓 CRACK GPU - PROGRESSO</div>
+              <div style="font-size:36px;font-weight:bold;color:#ffff00;text-align:center;margin:8px 0" id="bfDash_crack">0%</div>
+              <div style="background:var(--bg3);border-radius:4px;height:12px;overflow:hidden;margin:8px 0">
+                <div id="bfDash_crackbar" style="height:100%;width:0%;background:linear-gradient(90deg,#00ff00,#ffff00);transition:width 0.3s"></div>
+              </div>
+              <div style="font-size:11px;color:var(--dim);text-align:center" id="bfDash_speed">0 tries/s</div>
+            </div>
+
+            <!-- SENHA (GRANDE) -->
+            <div style="background:var(--bg2);border:2px solid var(--verde);border-radius:8px;padding:14px;grid-column:span 2;text-align:center">
+              <div style="font-size:12px;color:var(--dim);margin-bottom:6px">🔑 SENHA ENCONTRADA</div>
+              <div style="font-size:24px;font-weight:bold;color:var(--verde);font-family:monospace;word-break:break-all;min-height:40px" id="bfDash_senha">procurando...</div>
+            </div>
+
+            <!-- Status Cards -->
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">🤝</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Handshake</div>
+              <div style="font-size:14px;font-weight:bold;color:var(--verde);margin-top:6px" id="bfDash_hs">❌</div>
+              <div style="font-size:10px;color:var(--dim)" id="bfDash_hsize">0 KB</div>
+            </div>
+
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">⏱️</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Tempo</div>
+              <div style="font-size:14px;font-weight:bold;color:var(--azul);font-family:monospace;margin-top:6px" id="bfDash_tempo">00:00:00</div>
+            </div>
+
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">📡</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Deauth</div>
+              <div style="font-size:14px;font-weight:bold;color:var(--ciano);margin-top:6px" id="bfDash_deauth">0</div>
+            </div>
+
+            <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">🎯</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px">Status</div>
+              <div style="font-size:14px;font-weight:bold;color:var(--ambar);margin-top:6px" id="bfDash_status">Aguardando…</div>
+            </div>
+          </div>
+
+          <!-- INFO ALVO -->
+          <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:12px">
+            <div style="color:var(--ambar);font-weight:bold;margin-bottom:8px">📡 ALVO</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+              <div><span style="color:var(--dim)">🌐 SSID:</span><br><b id="bfDash_ssid">—</b></div>
+              <div><span style="color:var(--dim)">📶 BSSID:</span><br><b id="bfDash_bssid">—</b></div>
+              <div><span style="color:var(--dim)">📡 Canal:</span><br><b id="bfDash_canal">—</b></div>
+              <div><span style="color:var(--dim)">🔒 Wordlist:</span><br><b id="bfDash_wl">rockyou.txt</b></div>
+            </div>
+          </div>
+
+          <!-- LOG VERBOSE -->
+          <div style="margin-top:12px">
+            <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold">📜 LOG EM TEMPO REAL</div>
+            <div style="background:#000;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:monospace;font-size:11px;color:#0f0;overflow-y:auto;max-height:300px" id="bfDash_log">
+Aguardando início…
             </div>
           </div>
         </div>
@@ -6364,14 +6432,26 @@ function scrollParaEvilTwin() {
       document.getElementById("dashB_ssid").textContent = ssid;
       document.getElementById("dashB_bssid").textContent = bssid;
       document.getElementById("dashB_canal").textContent = canal;
+      document.getElementById("bfDash_ssid").textContent = ssid;
+      document.getElementById("bfDash_bssid").textContent = bssid;
+      document.getElementById("bfDash_canal").textContent = canal;
 
       // Executar sequência WPA2 completa (Deauth → Handshake → Crack)
       await post("/api/executar_sequencia_wpa2", {ssid, bssid, canal, wordlist});
 
       if (logEl) logEl.innerHTML += "<br>⏳ Sequência iniciada - acompanhe abaixo...";
+
+      // ✅ ABRIR ABA BRUTE FORCE AUTOMATICAMENTE
+      S.dashTab='BF';
+      document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');
+      document.getElementById('dashboardBruteForca').style.display='block';
+      document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';
+      document.getElementById('btnDashA').style.borderBottom='none';
+      document.getElementById('btnDashB').style.borderBottom='none';
+
       iniciarPolling();
       window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
-      if (window.toast) toast("✅ Opção B iniciada! Crack em GPU…", "var(--verde)", 5000);
+      if (window.toast) toast("✅ Opção B iniciada! Acompanhe em 🔥 BRUTE FORCE…", "var(--verde)", 5000);
     } catch (e) {
       pararPolling();
       if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
@@ -6750,6 +6830,33 @@ function scrollParaEvilTwin() {
         document.getElementById("dashB_ssid").textContent = data.ssid || "—";
         document.getElementById("dashB_bssid").textContent = data.bssid || "—";
         document.getElementById("dashB_canal").textContent = data.canal || "—";
+
+        // ✅ ATUALIZAR NOVO DASHBOARD BRUTE FORCE TAMBÉM
+        document.getElementById("bfDash_crack").textContent = crackPct + "%";
+        document.getElementById("bfDash_crackbar").style.width = crackPct + "%";
+        document.getElementById("bfDash_speed").textContent = (data.hashcat_speed || "0") + " tries/s";
+        document.getElementById("bfDash_tempo").textContent = data.tempo_decorrido || "00:00:00";
+        document.getElementById("bfDash_deauth").textContent = fmtN(data.deauth_sent || 0);
+        document.getElementById("bfDash_ssid").textContent = data.ssid || "—";
+        document.getElementById("bfDash_bssid").textContent = data.bssid || "—";
+        document.getElementById("bfDash_canal").textContent = data.canal || "—";
+
+        const bfHsStatus = document.getElementById("bfDash_hs");
+        const bfHsSize = document.getElementById("bfDash_hsize");
+        if (data.handshake_capturado) {
+          bfHsStatus.textContent = "✅";
+          bfHsStatus.style.color = "var(--verde)";
+          bfHsSize.textContent = data.handshake_size || "0 KB";
+        } else {
+          bfHsStatus.textContent = "⏳";
+          bfHsStatus.style.color = "var(--ambar)";
+          bfHsSize.textContent = "0 KB";
+        }
+
+        if (data.senha_encontrada) {
+          document.getElementById("bfDash_senha").textContent = data.senha_encontrada;
+          document.getElementById("bfDash_senha").style.color = "var(--verde)";
+        }
       }
     } catch (e) {
       console.log("Dashboard update:", e.message);
