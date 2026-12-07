@@ -1,0 +1,14 @@
+# Dependências Python para Camadas 9-12
+# Instalação: pip install -r requirements.txt
+
+# Camada 9: TLS/mTLS
+flask>=2.3.0
+cryptography>=41.0.0
+requests>=2.31.0
+urllib3>=2.0.0
+
+# Camada 12: HSM Integration
+PyKCS11>=1.5.10
+
+# Utilitários
+python-dotenv>=1.0.0
