@@ -6510,11 +6510,8 @@ function scrollParaEvilTwin() {
   // ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ====================
 
   window.abrirModalBruteForca = function() {
-    // Verificar se rede foi selecionada
-    if (!S.status || !S.status.rede_alvo) {
-      toast("❌ Selecione uma rede primeiro!", "var(--vermelho)", 3000);
-      return;
-    }
+    // ✅ DESBLOQUEADO: Permite visualizar dashboard sem rede
+    // Validação de rede só acontece na execução (executarBruteForcaComEscolha)
 
     // Mostrar modal
     document.getElementById("modalBruteForcaEscolha").style.display = "block";
@@ -6551,6 +6548,13 @@ function scrollParaEvilTwin() {
   // 🔥 AGENTE BF-2: Scroll + Dashboard + Execução automática
   window.iniciarBruteForcaAutoSeq = async function(escolha) {
     console.log("🔥 Iniciando Brute Force sequência automática:", escolha);
+
+    // ✅ VALIDAÇÃO MELHORADA: Avisa mas permite visualização
+    if (!S.status || !S.status.rede_alvo) {
+      toast("⚠️ Nenhuma rede selecionada! Escolha uma rede antes de executar.", "var(--ambar)", 4000);
+      console.warn("⚠️ Execução bloqueada: nenhuma rede alvo selecionada");
+      return; // Bloqueia APENAS a execução, não a visualização
+    }
 
     // Guardar no estado global
     window.BF_SEQUENCIA = escolha;
