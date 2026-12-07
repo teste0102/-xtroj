@@ -157,9 +157,9 @@ class WordlistSelector:
             "tem_numero": any(c.isdigit() for c in senha),
             "tem_especial": any(c in "!@#$%^&*()-_+=[]{}|;:,.<>?" for c in senha),
             "entropia_bits": len(senha) * (
-                3 if any(c.isupper() for c in senha) else 0 +
-                3 if any(c.isdigit() for c in senha) else 0 +
-                3 if any(c in "!@#$%^&*()-_+=[]{}|;:,.<>?" for c in senha) else 0
+                (3 if any(c.isupper() for c in senha) else 0) +
+                (3 if any(c.isdigit() for c in senha) else 0) +
+                (3 if any(c in "!@#$%^&*()-_+=[]{}|;:,.<>?" for c in senha) else 0)
             )
         }
 
