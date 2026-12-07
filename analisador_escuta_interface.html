@@ -2277,8 +2277,8 @@ $("#btnSair").onclick = () => sair(true);
 async function entrar() {
   try {
     const st = await api("/api/status");
-    $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     atualizarStatus(st);
+    $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
     $("#hostInfo").textContent = `${st.hostname} · tcpdump: ${st.tcpdump ? "ok" : "NÃO ENCONTRADO"}`;
     // Indicador de ROOT com cores
     const rootSpan = $("#metaRoot");
