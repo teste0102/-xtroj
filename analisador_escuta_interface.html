@@ -2724,7 +2724,7 @@ async function recarregar() {
       // ✅ FIX #3: Intervalo de refresh das redes = 5 segundos (era 1s, impossível selecionar)
       // Tempo suficiente para usuário clicar em ⚡ Evil Twin + escolher OPÇÃO A/B + iniciar
       // NÃO reduzir abaixo de 5 segundos ou ficará impossível interagir com as redes!
-      intervaloModo = setInterval(atualizarModo, 5000);
+      // intervaloModo = setInterval(atualizarModo, 5000);  // Duplicada - já inicializada em 3673
     } catch (e) {
       console.error("🔴 Auto-inicialização FALHOU:", e);
     }
@@ -3670,7 +3670,7 @@ montarTabelas();
 try { const a = localStorage.getItem("aba"); if (a && a !== "captura") $(`.aba[data-tab="${a}"]`)?.click(); } catch {}
 setInterval(() => { if (S.status && S.stats) $("#stPps").textContent = `${fmtN(S.stats.pps_atual)} pkt/s`; }, 1000);
 setInterval(amostrarAtividade, 1500);
-// REMOVIDO: let intervaloModo = setInterval(atualizarModo, 5000);  // Duplicada - já inicializada na linha 2727
+let intervaloModo = setInterval(atualizarModo, 5000);  // ⚡ Atualiza redes a cada 5s (1.5s era muito rápido para clicar)
 
 // 🔒 Verificar ROOT status a cada 1 minuto
 setInterval(async () => {
