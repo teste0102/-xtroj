@@ -2430,7 +2430,8 @@ $("#btnAuto").onclick = async () => {
 
     const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
     AUTO_IFACE = m.monitor || iface;
-    const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false});
+    // ✅ FIX #15: Adicionar hop (varredura de canais) na escuta automática
+    const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false, hop: true, hop_banda: "ambas", hop_intervalo: 0.4});
     limparLocal(); S.lf = null; atualizarStatus(d.status);
     toast(`✅ Alvo MAC limpo · Escuta automática em ${AUTO_IFACE}: 30 min, capturando TODO tráfego WiFi`, "var(--verde)", 9000);
     reconectar(); atualizarModo();
@@ -2712,14 +2713,21 @@ async function recarregar() {
             iface_capture = "any";
           }
 
-          await post("/api/iniciar", {
+          // ✅ FIX #14: Incluir hop na auto-inicialização se em modo monitor
+          const opcoes_auto = {
             interface: iface_capture,
             filtro_bpf: "",
             snaplen: 65535,
             limite: 0,
             duracao: 0,
             incluir_proprio: false
-          });
+          };
+          if (isMonitor) {
+            opcoes_auto.hop = true;
+            opcoes_auto.hop_banda = "ambas";
+            opcoes_auto.hop_intervalo = 0.4;
+          }
+          await post("/api/iniciar", opcoes_auto);
         } catch (e) {
           console.warn("⚠️ Não foi possível iniciar escuta:", e.message);
         }
@@ -6178,13 +6186,17 @@ function scrollParaEvilTwin() {
 
       // 🎧 Inicia ESCUTA
       const iface_monitor = "wlan0mon";
+      // ✅ FIX #16: Adicionar hop (varredura de canais) na escuta monitor
       await post("/api/iniciar", {
         interface: iface_monitor,
         filtro_bpf: "",
         snaplen: 65535,
         limite: 0,
         duracao: 0,
-        incluir_proprio: false
+        incluir_proprio: false,
+        hop: true,
+        hop_banda: "ambas",
+        hop_intervalo: 0.4
       });
 
       // 🌐 Atualiza e redes aparecem
