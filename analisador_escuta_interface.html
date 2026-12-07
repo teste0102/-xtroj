@@ -2685,10 +2685,10 @@ async function recarregar() {
           // ⚡ Tenta ligar modo monitor (pode falhar se sem privilégios, continua mesmo assim)
           try {
             let iface = $("#selIface")?.value || "any";
-            // "any" não é uma interface Wi-Fi válida, usar primeira disponível
+            // "any" não é uma interface Wi-Fi válida, usar primeira disponível NÃO-MONITOR
             if (iface === "any" && M.wl.length > 0) {
-              iface = M.wl[0].nome;  // ✅ FIX #2: Usar primeira interface Wi-Fi
-              console.info(`ℹ️ Interface de monitor automática: ${iface}`);
+              iface = M.wl.find(i => i.tipo !== "monitor")?.nome || M.wl[0].nome;  // ✅ FIX #2 CORRIGIDO: Usar primeira interface NORMAL (não monitor)
+              console.info(`ℹ️ Interface de monitor automática: ${iface} (tipo: ${M.wl.find(i => i.nome === iface)?.tipo || "?"})`);
             }
             await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
             // Se conseguiu, recarrega o estado das interfaces
