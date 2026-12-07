@@ -6863,13 +6863,13 @@ function scrollParaEvilTwin() {
     }
   };
 
-  // Polling automático a cada 2 segundos quando sequência está ativa
+  // Polling automático a cada 500ms quando sequência está ativa (2x mais responsivo)
   window.dashboardInterval = null;
   window.cronometroInterval = null;
   window.iniciarPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
     if (window.cronometroInterval) clearInterval(window.cronometroInterval);
-    window.dashboardInterval = setInterval(() => window.atualizarDashboard(), 2000);
+    window.dashboardInterval = setInterval(() => window.atualizarDashboard(), 500);
     window.cronometroInterval = setInterval(atualizarCronometro, 1000);
   };
   window.pararPollingDashboard = function() {

