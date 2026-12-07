@@ -55,6 +55,14 @@ try:
 except ImportError:  # pragma: no cover - não-Unix
     pwd = None
 
+# ✅ Camada 7-8: Criptografia AES + Auditoria
+try:
+    from security_layers import CryptoManager, AuditLogger
+    _CRYPTO_DISPONIVEL = True
+except ImportError:
+    _CRYPTO_DISPONIVEL = False
+    logging.warning("security_layers não disponível (criptografia desativada)")
+
 VERSAO = "1.1"
 NOME_APP = "Analisador de Pacotes — Modo Escuta"
 ARQ_INTERFACE = "analisador_escuta_interface.html"
@@ -4859,6 +4867,10 @@ class Handler(BaseHTTPRequestHandler):
         global _SEQ, _SEQ_TRAVA
 
         self._log_ataque(f"[Opção A] Iniciando Evil Twin + Injeção + Desassociação")
+        # ✅ CAMADA 7-8: Registrar início do ataque
+        _audit_log("brute_force_iniciado", usuario="admin", bssid=bssid,
+                  ssid=_SEQ.get("ssid", ""), resultado="INICIADO",
+                  detalhes="metodo=OpçãoA, wordlist=rockyou.txt")
 
         try:
             wordlist = Path("/usr/share/wordlists/rockyou.txt")
@@ -4904,13 +4916,26 @@ class Handler(BaseHTTPRequestHandler):
                         "metodo": "A (Evil Twin + Injeção + Desassoc)",
                         "tempo_segundos": tempo_decorrido
                     })
+                # ✅ CAMADA 7-8: Criptografar senha e registrar auditoria
+                _criptografar_senha(senha_encontrada)
+                _audit_log("senha_encontrada", usuario="admin", bssid=bssid,
+                          ssid=_SEQ.get("ssid", ""), resultado="ENCONTRADA",
+                          detalhes=f"tempo={tempo_decorrido}s, metodo=OpçãoA, wordlist={wordlist}")
             else:
                 self._log_ataque(f"❌ Nenhuma senha funcionou com a wordlist")
                 with _SEQ_TRAVA:
                     _SEQ["resultado"] = {"sucesso": False, "motivo": "Nenhuma senha funcionou"}
+                # ✅ CAMADA 7-8: Registrar falha de auditoria
+                _audit_log("brute_force_falhou", usuario="admin", bssid=bssid,
+                          ssid=_SEQ.get("ssid", ""), resultado="NÃO_ENCONTRADA",
+                          detalhes=f"metodo=OpçãoA, wordlist={wordlist}")
 
         except Exception as e:
             self._log_ataque(f"❌ Erro na Opção A: {e}")
+            # ✅ CAMADA 7-8: Registrar erro em auditoria
+            _audit_log("brute_force_erro", usuario="admin", bssid=bssid,
+                      ssid=_SEQ.get("ssid", ""), resultado="ERRO",
+                      detalhes=f"metodo=OpçãoA, erro={str(e)}")
             with _SEQ_TRAVA:
                 _SEQ["resultado"] = {"sucesso": False, "motivo": str(e)}
         finally:
@@ -4922,6 +4947,10 @@ class Handler(BaseHTTPRequestHandler):
         global _SEQ, _SEQ_TRAVA
 
         self._log_ataque(f"[Opção B] Iniciando Deauth → Handshake → Crack com GPU")
+        # ✅ CAMADA 7-8: Registrar início do ataque
+        _audit_log("brute_force_iniciado", usuario="admin", bssid=bssid,
+                  ssid=_SEQ.get("ssid", ""), resultado="INICIADO",
+                  detalhes="metodo=OpçãoB, wordlist=rockyou.txt")
 
         try:
             wordlist = Path("/usr/share/wordlists/rockyou.txt")
@@ -4967,13 +4996,26 @@ class Handler(BaseHTTPRequestHandler):
                         "metodo": "B (Deauth → Handshake → Crack GPU/CPU)",
                         "tempo_segundos": tempo_decorrido
                     })
+                # ✅ CAMADA 7-8: Criptografar senha e registrar auditoria
+                _criptografar_senha(senha_encontrada)
+                _audit_log("senha_encontrada", usuario="admin", bssid=bssid,
+                          ssid=_SEQ.get("ssid", ""), resultado="ENCONTRADA",
+                          detalhes=f"tempo={tempo_decorrido}s, metodo=OpçãoB, wordlist={wordlist}")
             else:
                 self._log_ataque(f"❌ Crack falhou - nenhuma senha funcionou")
                 with _SEQ_TRAVA:
                     _SEQ["resultado"] = {"sucesso": False, "motivo": "Nenhuma senha funcionou"}
+                # ✅ CAMADA 7-8: Registrar falha de auditoria
+                _audit_log("brute_force_falhou", usuario="admin", bssid=bssid,
+                          ssid=_SEQ.get("ssid", ""), resultado="NÃO_ENCONTRADA",
+                          detalhes=f"metodo=OpçãoB, wordlist={wordlist}")
 
         except Exception as e:
             self._log_ataque(f"❌ Erro na Opção B: {e}")
+            # ✅ CAMADA 7-8: Registrar erro em auditoria
+            _audit_log("brute_force_erro", usuario="admin", bssid=bssid,
+                      ssid=_SEQ.get("ssid", ""), resultado="ERRO",
+                      detalhes=f"metodo=OpçãoB, erro={str(e)}")
             with _SEQ_TRAVA:
                 _SEQ["resultado"] = {"sucesso": False, "motivo": str(e)}
         finally:
@@ -5786,6 +5828,53 @@ _SEQ = {"ativo": False, "etapa": 0, "progresso": 0, "log": "",
 _SENHAS_QUEBRADAS_TRAVA = threading.Lock()
 _SENHAS_QUEBRADAS = []  # Lista de dicts: {"timestamp": "", "bssid": "", "ssid": "", "senha": "", "metodo": "A|B", "tempo_segundos": 0}
 
+# ============================================================================
+# ✅ CAMADA 7-8: Criptografia AES + Auditoria
+# ============================================================================
+_CRYPTO = None
+_AUDIT = None
+
+def _init_crypto_and_audit():
+    """Inicializa gerenciadores de criptografia e auditoria"""
+    global _CRYPTO, _AUDIT
+
+    if not _CRYPTO_DISPONIVEL:
+        return
+
+    try:
+        # Criptografia para arquivo de senhas
+        SENHAS_ARQUIVO = "/tmp/senhas_quebradas.bin"
+        _CRYPTO = CryptoManager.from_env()
+
+        # Auditoria
+        AUDITORIA_ARQUIVO = "/tmp/auditoria_brute_force.jsonl"
+        _AUDIT = AuditLogger(AUDITORIA_ARQUIVO)
+
+        logging.info(f"✓ Criptografia iniciada (arquivo: {SENHAS_ARQUIVO})")
+        logging.info(f"✓ Auditoria iniciada (arquivo: {AUDITORIA_ARQUIVO})")
+    except Exception as e:
+        logging.error(f"Erro ao inicializar camadas 7-8: {e}")
+
+
+def _audit_log(acao, usuario="", bssid="", ssid="", resultado="", detalhes=""):
+    """Registra evento em auditoria"""
+    if _AUDIT:
+        try:
+            _AUDIT.log(acao, usuario=usuario, bssid=bssid, ssid=ssid,
+                      resultado=resultado, detalhes=detalhes)
+        except Exception as e:
+            logging.warning(f"Erro ao registrar auditoria: {e}")
+
+
+def _criptografar_senha(senha):
+    """Criptografa e salva uma senha"""
+    if _CRYPTO:
+        try:
+            SENHAS_ARQUIVO = "/tmp/senhas_quebradas.bin"
+            _CRYPTO.save_encrypted_password(senha, SENHAS_ARQUIVO)
+        except Exception as e:
+            logging.warning(f"Erro ao criptografar senha: {e}")
+
 
 def _seq_reset(bssid, ssid=None, canal=None):
     with _SEQ_TRAVA:
@@ -5990,6 +6079,9 @@ def main():
 
     if args.analisar_pcap:
         return modo_offline(args, log)
+
+    # ✅ Inicializar Camadas 7-8 (Criptografia + Auditoria)
+    _init_crypto_and_audit()
 
     app = App(args, log, memlog)
     Handler.app = app
