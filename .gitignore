@@ -1,0 +1,4 @@
+
+# Segurança: nunca enviar tokens
+.env
+.env.local

@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Analisador Escuta",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["analisador_escuta_server.py"],
+      "port": 8090,
+      "url": "http://localhost:8090"
+    }
+  ]
+}
