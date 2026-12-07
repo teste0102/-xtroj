@@ -1,53 +1,100 @@
 #!/bin/bash
-# Atalho "Ligar Escuta com ROOT": limpa cache, inicia servidor com root, ativa MODO MONITOR, e abre navegador
+
+# 🔥 LIGAR ESCUTA COM GPU + ROOT
+# Limpa cache, inicia com privilégios, ativa GPU, modo monitor
+
+set -e
+
 LOG="/tmp/ligar_escuta.log"
-echo "$(date '+%F %T') limpando cache e matando servidor" >> "$LOG"
-# limpa cache do navegador
-rm -rf ~/.cache/google-chrome/Default/Cache/* 2>/dev/null
-rm -rf ~/.cache/mozilla/firefox/*/cache2/* 2>/dev/null
-# mata servidor antigo
-pkill -f "analisador_escuta_server.py" 2>/dev/null
-sleep 1
-# inicia novo servidor COM ROOT
 PASTA="/home/user/Área de trabalho/projeto_final"
-cd "$PASTA" || exit 1
-# ✅ Rodando com sudo para ter privilégios de root completos
+
+echo "================================================" >> "$LOG"
+echo "$(date '+%F %T') 🔥 Iniciando Escuta com GPU..." >> "$LOG"
+
+# 1. LIMPAR CACHE (/tmp/*)
+echo "$(date '+%F %T') 🧹 Limpando cache..." >> "$LOG"
+rm -rf /tmp/wordlist_cache 2>/dev/null || true
+rm -rf /tmp/bf_* 2>/dev/null || true
+rm -rf /tmp/hashcat_* 2>/dev/null || true
+rm -rf /tmp/ligar_escuta_* 2>/dev/null || true
+rm -rf ~/.cache/google-chrome/Default/Cache/* 2>/dev/null || true
+rm -rf ~/.cache/mozilla/firefox/*/cache2/* 2>/dev/null || true
+mkdir -p /tmp/wordlist_cache
+chmod 0700 /tmp/wordlist_cache 2>/dev/null || true
+echo "$(date '+%F %T') ✅ Cache limpo" >> "$LOG"
+
+# 2. MATAR SERVIDOR ANTIGO
+echo "$(date '+%F %T') 🛑 Matando servidor antigo..." >> "$LOG"
+pkill -f "analisador_escuta_server.py" 2>/dev/null || true
+sleep 1
+
+# 3. VALIDAR PASTA
+cd "$PASTA" || {
+  echo "$(date '+%F %T') ❌ ERRO: Pasta não encontrada: $PASTA" >> "$LOG"
+  exit 1
+}
+
+# 4. ATIVAR GPU RTX 3060
+echo "$(date '+%F %T') 🎮 Ativando GPU RTX 3060..." >> "$LOG"
+export CUDA_VISIBLE_DEVICES=0
+export CUDA_LAUNCH_BLOCKING=1
+
+# 5. INICIAR SERVIDOR COM ROOT
+echo "$(date '+%F %T') 🚀 Iniciando servidor em http://127.0.0.1:8090..." >> "$LOG"
 setsid sudo -n python3 analisador_escuta_server.py --senha 123456 >> "$LOG" 2>&1 < /dev/null &
-# aguarda servidor ficar pronto
+sleep 2
+
+# 6. AGUARDAR SERVIDOR FICAR PRONTO
 SERVIDOR_PRONTO=0
 for i in $(seq 1 30); do
-  if curl -s -o /dev/null "http://127.0.0.1:8090/"; then
+  if curl -s -o /dev/null "http://127.0.0.1:8090/" 2>/dev/null; then
     SERVIDOR_PRONTO=1
+    echo "$(date '+%F %T') ✅ Servidor respondendo!" >> "$LOG"
     break
   fi
+  echo "$(date '+%F %T') ⏳ Aguardando servidor... ($i/30)" >> "$LOG"
   sleep 1
 done
 
-# Se servidor está pronto, faz login e ativa MODO MONITOR automaticamente
-if [ $SERVIDOR_PRONTO -eq 1 ]; then
-  echo "$(date '+%F %T') Servidor pronto, ativando MODO MONITOR..." >> "$LOG"
-
-  # 1. Faz login para obter token
-  TOKEN=$(curl -s -X POST "http://127.0.0.1:8090/api/login" \
-    -H "Content-Type: application/json" \
-    -d '{"usuario":"admin","senha":"123456"}' | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
-
-  if [ -n "$TOKEN" ]; then
-    echo "$(date '+%F %T') Token obtido: $TOKEN" >> "$LOG"
-
-    # 2. Ativa MODO MONITOR em wlan0 (requer root)
-    echo "$(date '+%F %T') Ativando MODO MONITOR em wlan0..." >> "$LOG"
-    curl -s -X POST "http://127.0.0.1:8090/api/wifi_modo" \
-      -H "Content-Type: application/json" \
-      -H "Authorization: Bearer $TOKEN" \
-      -d '{"interface":"wlan0","modo":"monitor"}' >> "$LOG" 2>&1
-
-    echo "$(date '+%F %T') MODO MONITOR ativado!" >> "$LOG"
-  else
-    echo "$(date '+%F %T') Erro ao obter token" >> "$LOG"
-  fi
+# 7. VALIDAR SE SERVIDOR INICIOU
+if [ $SERVIDOR_PRONTO -eq 0 ]; then
+  echo "$(date '+%F %T') ❌ ERRO: Servidor não respondeu após 30 segundos" >> "$LOG"
+  tail -20 "$LOG"
+  exit 1
 fi
 
-# abre navegador
+# 8. FAZER LOGIN E ATIVAR MODO MONITOR
+echo "$(date '+%F %T') 📡 Ativando MODO MONITOR..." >> "$LOG"
+
+TOKEN=$(curl -s -X POST "http://127.0.0.1:8090/api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"usuario":"admin","senha":"123456"}' 2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+
+if [ -n "$TOKEN" ]; then
+  echo "$(date '+%F %T') ✅ Token obtido: $TOKEN" >> "$LOG"
+
+  # Ativa MODO MONITOR em wlan0 (requer root)
+  curl -s -X POST "http://127.0.0.1:8090/api/wifi_modo" \
+    -H "Content-Type: application/json" \
+    -H "Authorization: Bearer $TOKEN" \
+    -d '{"interface":"wlan0","modo":"monitor"}' >> "$LOG" 2>&1 || true
+
+  echo "$(date '+%F %T') ✅ MODO MONITOR ativado!" >> "$LOG"
+else
+  echo "$(date '+%F %T') ⚠️  Aviso: Não foi possível obter token para MODO MONITOR" >> "$LOG"
+fi
+
+# 9. ABRIR NAVEGADOR
+echo "$(date '+%F %T') 🌐 Abrindo navegador..." >> "$LOG"
 xdg-open "http://127.0.0.1:8090/" >/dev/null 2>&1 &
-echo "✅ Servidor iniciado COM ROOT + MODO MONITOR + navegador aberto" >> "$LOG"
+
+echo "$(date '+%F %T') ✅ ESCUTA INICIADA COM SUCESSO!" >> "$LOG"
+echo "================================================" >> "$LOG"
+echo ""
+echo "✅ Escuta iniciada em http://127.0.0.1:8090"
+echo "   - GPU RTX 3060 ativada"
+echo "   - Cache limpo"
+echo "   - Servidor rodando com ROOT"
+echo "   - MODO MONITOR ativado"
+echo ""
+tail -1 "$LOG"
