@@ -2737,6 +2737,7 @@ function reconectar() {
   S.es = es;
   es.addEventListener("pacotes", e => adicionar(JSON.parse(e.data)));
   es.addEventListener("status", e => atualizarStatus(JSON.parse(e.data)));
+  es.addEventListener("redes", e => { const r = JSON.parse(e.data); M.redes = r.redes || []; desenhaRedes(); console.log("📡 Redes atualizadas via SSE:", M.redes.length); });
   es.addEventListener("estatisticas", e => { S.stats = JSON.parse(e.data); renderStats(); });
   es.addEventListener("log", e => adicionarLogs(JSON.parse(e.data)));
   es.addEventListener("alerta", e => { const a = JSON.parse(e.data); a.forEach(x => { if (x.id > S.ultAlerta) { S.alertas.push(x); S.ultAlerta = x.id; if (x.severidade === "ALTA") toast(`⚠ ${x.tipo}: ${x.mensagem}`, "var(--vermelho)", 7000); } }); renderAlertas(); });
@@ -3274,7 +3275,19 @@ function desenhaRedes() {
   const _wrapAnt = b.querySelector('.tabela-wrap');
   const _scrollAnt = _wrapAnt ? _wrapAnt.scrollTop : 0;
   const cab = '<div class="sub">Redes detectadas pelo monitor <button id="btnPausarRedes" class="btn peq" onclick="togglePausarRedes()" style="margin-left:20px">⏸️ PAUSAR</button></div>';
-  if (!M.redes.length) { b.innerHTML = cab + '<div class="vazio">Nenhum beacon escutado ainda. Inicie a escuta na placa em modo monitor.</div>'; return; }
+  if (!M.redes.length) {
+    const st = S.status || {};
+    let msg = "Nenhum beacon escutado ainda.";
+
+    if (st.estado !== "capturando" && st.estado !== "iniciando") {
+      msg = "Captura não está ativa. Clique em LIGAR para iniciar.";
+    } else if (modoAtual() !== "monitor") {
+      msg = "Interface não está em modo MONITOR. Troque o modo antes de capturar.";
+    }
+
+    b.innerHTML = cab + `<div class="vazio">${msg}</div>`;
+    return;
+  }
   b.innerHTML = cab + `<div class="tabela-wrap" style="max-height:400px;overflow-y:auto;overflow-x:auto"><table class="dados" style="width:100%;font-size:12px;table-layout:fixed;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--panel)"><tr><th style="width:60px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Sinal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Real-Time</th><th style="width:150px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">SSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Canal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Segurança</th><th style="width:100px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">BSSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Quadros</th><th style="width:200px">Ação</th></tr></thead><tbody>${M.redes.map((r, i) =>
     `<tr style="border-bottom:1px solid var(--line)"><td>${r.sinal != null ? esc(r.sinal) + "dBm" : "—"}</td><td><span class="sinal-tempo-real" data-rede-idx="${i}" style="font-weight:bold;color:#0f0;font-size:11px">—</span></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.ssid || '(oculta')}">${esc(r.ssid || "(oculta)")}</td><td>${r.canal_rede || "—"}</td><td>${esc(r.seguranca || "—")}</td><td style="font-size:11px;font-family:monospace">${esc(r.bssid)}</td><td>${fmtN(r.quadros)}</td><td style="display:flex;gap:4px"><button class="btn peq roxo" onclick="usarNoEvilTwin('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1">⚡ Evil Twin</button><button class="btn peq" onclick="preencherBruteForca('${esc(r.ssid)}', '${esc(r.bssid)}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,.07)">🔥 Brute Force</button></td></tr>`).join("")}</tbody></table></div>`;
   const _wrapNovo = b.querySelector('.tabela-wrap');
