@@ -3252,14 +3252,20 @@ function atualizaModoVisu() {
   $("#mcNorEst").textContent = isMon ? "" : "● ATIVO";
 }
 async function atualizarModo() {
-  if (!S.token) return;
+  if (!S.token || !S.status) return;
   try { const d = await api("/api/wifi_modo"); M.wl = d.interfaces || []; M.hop = d.hop; desenhaModo(); } catch (e) { console.error("❌ Erro ao buscar wifi_modo:", e); }
   const st = S.status || {};
   if (modoAtual() === "monitor" && (st.estado === "capturando" || st.estado === "iniciando") && st.linktype !== undefined) {
     try {
       if (!pausarAtualizacaoRedes) {
         const r = await api("/api/wifi_redes");
-        M.redes = r.redes || [];
+        // Validar resposta do servidor
+        if (r && Array.isArray(r.redes)) {
+          M.redes = r.redes;
+        } else {
+          M.redes = [];
+          console.warn("⚠️ Resposta inválida de /api/wifi_redes:", r);
+        }
         desenhaRedes();
       }
     } catch (e) { console.error("❌ Erro ao buscar wifi_redes:", e); }
