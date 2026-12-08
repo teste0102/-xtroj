@@ -512,6 +512,7 @@ nav.abas, nav#abas {
         <div class="linha">
           <button class="btn verde" id="btnIniciar" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
           <button class="btn vermelho" id="btnParar" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
+          <button class="btn ciano" id="btnReescanear" disabled onclick="reescanearRedes()" title="Para a escuta atual e reinicia o scan para encontrar redes novamente (reseta o contador de tempo)"><span class="passo">🔄</span>REESCANEAR</button>
           <button class="btn roxo" id="btnAtaqueCompleto" disabled title="🎬 FLUXO COMPLETO: Inicia Escuta → Evil Live → Review automático. Próximo: preencha BSSID/Canal/Wordlist na aba Evil Live e clique INICIAR SEQUÊNCIA"><span class="passo">🎬</span>⚡ ATAQUE + REVIEW</button>
           <button class="btn ambar" id="btnAuto" title="Liga o modo monitor na placa selecionada, inicia a escuta e para sozinha em 30 minutos, gravando a leitura final"><span class="passo">★</span>⏱ AUTO 30 MIN</button>
           <button class="btn vermelho" id="btnAutoParar" title="Para a escuta automática, grava a leitura final e volta a placa ao modo normal"><span class="passo">■</span>PARAR AUTO</button>
@@ -2982,6 +2983,43 @@ $("#btnParar").onclick = async () => {
   }
 };
 
+// 🔄 REESCANEAR REDES - Para escuta atual e reinicia para resetar contador
+async function reescanearRedes() {
+  const btn = $("#btnReescanear");
+  btn.disabled = true;
+  try {
+    toast(`⏳ Reiniciando scan de redes...`, "var(--ambar)");
+
+    // 1️⃣ Parar escuta atual
+    await post("/api/parar");
+    await new Promise(resolve => setTimeout(resolve, 1000));
+
+    // 2️⃣ Resetar contador de tempo
+    M.hopping_start_time = null;
+
+    // 3️⃣ Reiniciar escuta com mesmas opções
+    const d = await post("/api/iniciar", {
+      interface: $("#selIface").value,
+      filtro_bpf: $("#inpBpf").value.trim(),
+      snaplen: +$("#inpSnap").value || 65535,
+      limite: +$("#inpLimite").value || 0,
+      duracao: +$("#inpDur").value || 0,
+      incluir_proprio: $("#chkProprio").checked,
+      ...opcoesCanal($("#selIface").value),
+    });
+
+    atualizarStatus(d.status);
+    limparLocal();
+
+    toast(`✅ Scan reiniciado! Redes vão aparecer novamente...`, "var(--verde)", 3000);
+
+  } catch (e) {
+    toast(`❌ Erro: ${e.message}`, "var(--vermelho)");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 // ===== NOVO BOTÃO: ATAQUE COMPLETO + REVIEW =====
 let monitorEvilLive = null;
 $("#btnAtaqueCompleto").onclick = async () => {
@@ -3069,7 +3107,7 @@ function atualizarStatus(st) {
   const canalTxt = st.hop && st.hop.ativo ? ` · varrendo canais (agora ${st.hop.canal ?? "…"})` : (st.canal_atual ? ` · canal ${st.canal_atual}` : "");
   $("#txtEstado").textContent = ativo ? `AO VIVO · ${st.interface}${st.monitor ? canalTxt : ""}` : st.estado.toUpperCase();
   renderAlvo(st);
-  $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo; $("#btnAtaqueCompleto").disabled = ativo;
+  $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo; $("#btnReescanear").disabled = !ativo; $("#btnAtaqueCompleto").disabled = ativo;
   $("#stPkts").textContent = fmtN(st.pacotes);
   $("#stBytes").textContent = fmtB(st.bytes);
   $("#stDur").textContent = fmtDur(st.duracao_s);
