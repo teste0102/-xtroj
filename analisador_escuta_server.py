@@ -6009,9 +6009,9 @@ class Handler(BaseHTTPRequestHandler):
                                 except:
                                     pass
 
-                            # 🔥 Enviar métricas a cada 1 segundo (EM TEMPO REAL)
+                            # 🔥 Enviar métricas a cada 15-30 segundos (exibição periódica)
                             agora = time.time()
-                            if agora - tempo_ultima_metrica >= 1:
+                            if agora - tempo_ultima_metrica >= 15:
                                 tempo_decorrido = int(agora - tempo_inicio)
                                 gpu_temp, gpu_util, vram_usado, vram_total, potencia = obter_metricas_gpu()
                                 msg_metricas = f"tentativas={metricas['tentativas']};total={metricas['total_tentativas']};velocidade={int(metricas['velocidade_tps'])};progresso={metricas['progresso_pct']:.2f};tempo_restante={metricas['tempo_restante']};tempo_decorrido={tempo_decorrido};gpu_temp={gpu_temp};gpu_util={gpu_util};vram_usado={vram_usado};vram_total={vram_total};potencia={potencia:.1f}"
@@ -6112,9 +6112,9 @@ class Handler(BaseHTTPRequestHandler):
                         if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
                             enviar_log(f"✅ {linha_limpa}")
 
-                    # Enviar métricas a cada 1 segundo
+                    # Enviar métricas a cada 15-30 segundos (exibição periódica)
                     agora = time.time()
-                    if agora - tempo_ultima_metrica >= 1:
+                    if agora - tempo_ultima_metrica >= 15:
                         tempo_decorrido = int(agora - tempo_inicio)
                         gpu_temp, gpu_util, vram_usado, vram_total, potencia = obter_metricas_gpu()
                         msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util};vram_usado={vram_usado};vram_total={vram_total};potencia={potencia:.1f}"
@@ -6202,6 +6202,14 @@ class Handler(BaseHTTPRequestHandler):
                      "gpu_temp", "gpu_util", "vram_usado", "vram_total", "potencia")}
             tempo_inicio = _BF.get("tempo_inicio", 0)
             snap["tempo_decorrido"] = max(0, int(time.time() - tempo_inicio)) if tempo_inicio else 0
+
+            # 🛡️ FALLBACK: Garantir que todos os campos numéricos sejam válidos e não nulos
+            snap["tentativas"] = int(snap.get("tentativas") or 0)
+            snap["total_tentativas"] = int(snap.get("total_tentativas") or 0)
+            snap["velocidade_tps"] = int(snap.get("velocidade_tps") or 0)
+            snap["progresso_pct"] = float(snap.get("progresso_pct") or 0)
+            snap["tempo_restante"] = int(snap.get("tempo_restante") or 0)
+            snap["tempo_decorrido"] = int(snap.get("tempo_decorrido") or 0)
         self._json({"ok": True, **snap})
 
     # 🔵 BRUTE FORCE B: Deauth → Handshake → Crack GPU com SSE
@@ -6387,9 +6395,9 @@ class Handler(BaseHTTPRequestHandler):
                             multiplicador = {"K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(unidade, 1)
                             velocidade = int(val * multiplicador)
 
-                    # Enviar atualização a cada segundo
+                    # Enviar atualização a cada 15-30 segundos (exibição periódica)
                     agora = time.time()
-                    if agora - tempo_ultima_metrica >= 1:
+                    if agora - tempo_ultima_metrica >= 15:
                         enviar_evento("gpu_progress", {
                             "deauth_count": deauth_count,
                             "handshake_status": "capturado",
