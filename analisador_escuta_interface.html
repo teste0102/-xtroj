@@ -1454,9 +1454,10 @@ nav.abas, nav#abas {
 
         <!-- DASHBOARD VISUAL COM ABAS A, B E BRUTE FORCE -->
         <div style="display:flex;gap:8px;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:10px">
-          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
-          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
-          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';if(window.iniciarPollingGPUStats)window.iniciarPollingGPUStats()" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
+          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
+          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
+          <button onclick="S.dashTab='ESCUTA';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardEscutaPassiva').style.display='block';document.getElementById('btnDashEscuta').style.borderBottom='3px solid #38d6ff';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none';if(window.iniciarPollingEscutaPassiva)window.iniciarPollingEscutaPassiva()" id="btnDashEscuta" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">📡 ESCUTA</button>
+          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';if(window.iniciarPollingGPUStats)window.iniciarPollingGPUStats()" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
         </div>
 
         <!-- DASHBOARD A: Evil Twin -->
@@ -1532,6 +1533,67 @@ nav.abas, nav#abas {
               <div><span style="color:var(--dim)">📶 BSSID:</span> <b id="dashB_bssid">—</b></div>
               <div><span style="color:var(--dim)">📡 Canal:</span> <b id="dashB_canal">—</b></div>
               <div><span style="color:var(--dim)">🔒 Wordlist:</span> <b id="dashB_wl">rockyou.txt</b></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 🎯 DASHBOARD ESCUTA PASSIVA: Monitor em tempo real -->
+        <div id="dashboardEscutaPassiva" style="display:none">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
+            <!-- Pacotes Capturados -->
+            <div style="background:var(--bg2);border:2px solid #38d6ff;border-radius:8px;padding:14px">
+              <div style="font-size:10px;color:var(--dim);text-transform:uppercase">📡 Pacotes</div>
+              <div style="font-size:28px;font-weight:bold;color:#38d6ff;margin:8px 0" id="escutaDash_pacotes">0</div>
+              <div style="font-size:11px;color:var(--dim)" id="escutaDash_taxa">0 pkt/s</div>
+            </div>
+            <!-- Taxa de Captura -->
+            <div style="background:var(--bg2);border:2px solid #2bff88;border-radius:8px;padding:14px">
+              <div style="font-size:10px;color:var(--dim);text-transform:uppercase">⚡ Taxa</div>
+              <div style="font-size:28px;font-weight:bold;color:#2bff88;margin:8px 0" id="escutaDash_velocidade">0 KB/s</div>
+              <div style="font-size:11px;color:var(--dim)" id="escutaDash_tempo">00:00:00</div>
+            </div>
+            <!-- Redes Detectadas -->
+            <div style="background:var(--bg2);border:2px solid #ffb020;border-radius:8px;padding:14px">
+              <div style="font-size:10px;color:var(--dim);text-transform:uppercase">🌐 Redes</div>
+              <div style="font-size:28px;font-weight:bold;color:#ffb020;margin:8px 0" id="escutaDash_redes">0</div>
+              <div style="font-size:11px;color:var(--dim)" id="escutaDash_handshakes">0 handshakes</div>
+            </div>
+            <!-- Status PCAP Conversion -->
+            <div style="background:var(--bg2);border:2px solid #ff7ac8;border-radius:8px;padding:14px">
+              <div style="font-size:10px;color:var(--dim);text-transform:uppercase">🔄 Conversão</div>
+              <div style="font-size:14px;font-weight:bold;color:#ff7ac8;margin:8px 0" id="escutaDash_pcap_status">—</div>
+              <div style="font-size:11px;color:var(--dim)" id="escutaDash_pcap_tempo">aguardando</div>
+            </div>
+          </div>
+
+          <!-- Monitoramento em tempo real -->
+          <div style="background:var(--bg2);border:1px solid #38d6ff;border-radius:8px;padding:14px;margin-top:12px">
+            <div style="font-size:12px;color:#38d6ff;font-weight:bold;margin-bottom:10px">📊 MONITORAMENTO EM TEMPO REAL (atualiza a cada 5-15s)</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:11px">
+              <div>
+                <div style="color:var(--dim);margin-bottom:4px">IPv4 / IPv6</div>
+                <div id="escutaDash_ips" style="color:#38d6ff;font-family:monospace">0 / 0</div>
+              </div>
+              <div>
+                <div style="color:var(--dim);margin-bottom:4px">TCP / UDP / ICMP</div>
+                <div id="escutaDash_portos" style="color:#2bff88;font-family:monospace">0 / 0 / 0</div>
+              </div>
+              <div>
+                <div style="color:var(--dim);margin-bottom:4px">802.11 (WiFi)</div>
+                <div id="escutaDash_wifi" style="color:#ffb020;font-family:monospace">0 quadros</div>
+              </div>
+              <div>
+                <div style="color:var(--dim);margin-bottom:4px">Alertas</div>
+                <div id="escutaDash_alertas" style="color:#ff7ac8;font-family:monospace">0 ⚠️</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Log de Escuta -->
+          <div style="margin-top:12px">
+            <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold">📜 LOG ESCUTA PASSIVA</div>
+            <div style="background:#0a0a0a;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:monospace;font-size:10px;color:#2bff88;overflow-y:auto;max-height:200px" id="escutaDash_log">
+Aguardando captura…
             </div>
           </div>
         </div>
@@ -7846,15 +7908,15 @@ function scrollParaEvilTwin() {
   window.bruteForceProgressInterval = null;
   window.iniciarPollingBruteForce = function() {
     if (window.bruteForceProgressInterval) clearInterval(window.bruteForceProgressInterval);
-    window.atualizarProgessoBruteForce(); // Atualiza IMEDIATAMENTE
-    window.bruteForceProgressInterval = setInterval(window.atualizarProgessoBruteForce, 30000); // A cada 30s
+    window.atualizarProgressoBruteForce(); // Atualiza IMEDIATAMENTE
+    window.bruteForceProgressInterval = setInterval(window.atualizarProgressoBruteForce, 30000); // A cada 30s
   };
   window.pararPollingBruteForce = function() {
     if (window.bruteForceProgressInterval) clearInterval(window.bruteForceProgressInterval);
     window.bruteForceProgressInterval = null;
   };
 
-  window.atualizarProgessoBruteForce = async function() {
+  window.atualizarProgressoBruteForce = async function() {
     try {
       const res = await fetch(S.api + "/api/brute_force_progress?token=" + S.token);
       if (!res.ok) throw new Error("Erro ao obter progresso");
@@ -8082,6 +8144,96 @@ function scrollParaEvilTwin() {
       console.log("✅ Estatísticas atualizadas:", {progresso, velocidade, tempo: tempoFormatado, eta: etaTexto});
     } catch (e) {
       console.log("Estatísticas polling:", e.message);
+    }
+  };
+
+  // 📡 POLLING ESCUTA PASSIVA A CADA 10-15 SEGUNDOS: Monitor captura em tempo real
+  window.escutaPassivaInterval = null;
+  window.iniciarPollingEscutaPassiva = function() {
+    if (window.escutaPassivaInterval) clearInterval(window.escutaPassivaInterval);
+    window.atualizarEscutaPassiva(); // Atualiza IMEDIATAMENTE
+    window.escutaPassivaInterval = setInterval(window.atualizarEscutaPassiva, 15000); // A cada 15s
+  };
+  window.pararPollingEscutaPassiva = function() {
+    if (window.escutaPassivaInterval) clearInterval(window.escutaPassivaInterval);
+    window.escutaPassivaInterval = null;
+  };
+
+  window.atualizarEscutaPassiva = async function() {
+    try {
+      // 🌐 Buscar dados de captura atual
+      const res = await fetch(S.api + "/api/stats_captura?token=" + S.token);
+      if (!res.ok) return;
+      const data = await res.json();
+
+      if (!data.ok) return;
+
+      const pacotes = data.pacotes || 0;
+      const taxa = data.taxa_pkt_s || 0;
+      const velocidade = data.velocidade_kb_s || 0;
+      const redes = data.redes_detectadas || 0;
+      const handshakes = data.handshakes || 0;
+      const tempo = data.tempo_decorrido || 0;
+      const ips = data.ips_unicos || 0;
+      const ipv6 = data.ipv6_unicos || 0;
+      const tcp = data.tcp || 0;
+      const udp = data.udp || 0;
+      const icmp = data.icmp || 0;
+      const wifi = data.wifi_frames || 0;
+      const alertas = data.alertas_count || 0;
+      const pcap_status = data.pcap_status || "—";
+      const pcap_tempo = data.pcap_tempo || "—";
+
+      // Atualizar elementos
+      document.getElementById("escutaDash_pacotes").textContent = fmtN(pacotes);
+      document.getElementById("escutaDash_taxa").textContent = taxa + " pkt/s";
+      document.getElementById("escutaDash_velocidade").textContent = (velocidade / 1024).toFixed(1) + " MB/s";
+
+      const h = Math.floor(tempo / 3600);
+      const m = Math.floor((tempo % 3600) / 60);
+      const s = tempo % 60;
+      document.getElementById("escutaDash_tempo").textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+
+      document.getElementById("escutaDash_redes").textContent = redes;
+      document.getElementById("escutaDash_handshakes").textContent = handshakes + " handshakes";
+
+      document.getElementById("escutaDash_pcap_status").textContent = pcap_status;
+      document.getElementById("escutaDash_pcap_tempo").textContent = pcap_tempo;
+
+      document.getElementById("escutaDash_ips").textContent = ips + " / " + ipv6;
+      document.getElementById("escutaDash_portos").textContent = tcp + " / " + udp + " / " + icmp;
+      document.getElementById("escutaDash_wifi").textContent = wifi + " quadros";
+      document.getElementById("escutaDash_alertas").textContent = (alertas > 0 ? alertas + " ⚠️" : "0");
+    } catch (e) {
+      console.log("Escuta Passiva polling:", e.message);
+    }
+  };
+
+  // 🔄 SSE LISTENER: .PCAP CONVERSION FEEDBACK
+  window.iniciarListenerPCAPConversion = function() {
+    try {
+      const eventSource = new EventSource(S.api + "/api/brute_force_start?token=" + S.token);
+      eventSource.addEventListener("conversao_inicio", (e) => {
+        const logEl = document.getElementById("escutaDash_log");
+        if (logEl) logEl.innerHTML += `<div style="color:#ffb020">[PCAP] 🔄 Iniciando conversão...</div>`;
+        if (window.toast) window.toast("🔄 Conversão .pcap iniciada", "var(--ambar)");
+      });
+      eventSource.addEventListener("conversao_progresso", (e) => {
+        const logEl = document.getElementById("escutaDash_log");
+        if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[PCAP] ` + e.data + `</div>`;
+      });
+      eventSource.addEventListener("conversao_completa", (e) => {
+        const logEl = document.getElementById("escutaDash_log");
+        if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[PCAP] ✅ ` + e.data + `</div>`;
+        if (window.toast) window.toast("✅ Conversão completa", "var(--verde)");
+      });
+      eventSource.addEventListener("conversao_erro", (e) => {
+        const logEl = document.getElementById("escutaDash_log");
+        if (logEl) logEl.innerHTML += `<div style="color:#ff4d5e">[PCAP] ❌ ` + e.data + `</div>`;
+        if (window.toast) window.toast("❌ Erro na conversão", "var(--vermelho)");
+      });
+    } catch (e) {
+      console.log("⚠️ PCAP SSE listener setup:", e.message);
     }
   };
 

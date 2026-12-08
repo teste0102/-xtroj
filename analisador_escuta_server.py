@@ -6212,6 +6212,46 @@ class Handler(BaseHTTPRequestHandler):
             snap["tempo_decorrido"] = int(snap.get("tempo_decorrido") or 0)
         self._json({"ok": True, **snap})
 
+    # 📡 ESCUTA PASSIVA: Stats de captura em tempo real
+    def _get_stats_captura(self, qs):
+        """Retorna estatísticas da captura passiva (pacotes, taxa, redes, etc)"""
+        try:
+            an = self.app.analisador
+            if not an or not an.stats:
+                return self._json({"ok": False, "erro": "Captura não iniciada"})
+
+            st = an.stats
+            tempo_decorrido = int((st.ultimo or st.inicio or 0) - (st.inicio or 0)) if st.inicio else 0
+            taxa = st.total / max(1, tempo_decorrido) if tempo_decorrido > 0 else 0
+            velocidade_kb = (st.bytes / 1024) / max(1, tempo_decorrido) if tempo_decorrido > 0 else 0
+
+            # Contar redes detectadas (aproximado: MACs únicos / 2)
+            redes = len(st.c.get("macs", {})) // 2 if st.c.get("macs") else 0
+
+            # Contar handshakes (aproximado: contar 4-way retransmissions)
+            handshakes = st.c.get("protocolos", {}).get("802.11", 0) // 4 if st.c.get("protocolos") else 0
+
+            self._json({
+                "ok": True,
+                "pacotes": st.total,
+                "taxa_pkt_s": int(taxa),
+                "velocidade_kb_s": int(velocidade_kb * 1024),
+                "redes_detectadas": redes,
+                "handshakes": max(0, handshakes),
+                "tempo_decorrido": tempo_decorrido,
+                "ips_unicos": len(st.c.get("ip_origem", {})),
+                "ipv6_unicos": len([ip for ip in st.c.get("ip_origem", {}) if ':' in ip]),
+                "tcp": st.c.get("transporte", {}).get("TCP", 0),
+                "udp": st.c.get("transporte", {}).get("UDP", 0),
+                "icmp": st.c.get("transporte", {}).get("ICMP", 0),
+                "wifi_frames": st.c.get("protocolos", {}).get("802.11", 0),
+                "alertas_count": len(st.alertas) if hasattr(st, 'alertas') else 0,
+                "pcap_status": "—",
+                "pcap_tempo": "—"
+            })
+        except Exception as e:
+            self._json({"ok": False, "erro": str(e)[:100]})
+
     # 🔵 BRUTE FORCE B: Deauth → Handshake → Crack GPU com SSE
     def _post_brute_force_start(self, d, tok):
         """
