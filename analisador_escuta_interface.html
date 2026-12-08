@@ -6811,8 +6811,8 @@ function scrollParaEvilTwin() {
   window.iniciarBruteForcaAutoSeq = async function(escolha) {
     console.log("🔥 Iniciando Brute Force sequência automática:", escolha);
 
-    // ✅ VALIDAÇÃO MELHORADA: Avisa mas permite visualização
-    if (!S.status || !S.status.rede_alvo) {
+    // ✅ VALIDAÇÃO MELHORADA: Checa M.alvo (local) OU S.status.rede_alvo (servidor)
+    if (!S.status || (!S.status.rede_alvo && !M.alvo)) {
       toast("⚠️ Nenhuma rede selecionada! Escolha uma rede antes de executar.", "var(--ambar)", 4000);
       console.warn("⚠️ Execução bloqueada: nenhuma rede alvo selecionada");
       return; // Bloqueia APENAS a execução, não a visualização
