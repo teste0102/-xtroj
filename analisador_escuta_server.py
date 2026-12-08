@@ -3904,7 +3904,7 @@ class ParallelWordlistCracker:
         # Validar wordlists
         wordlists_validas = []
         for wl in wordlists_nomes:
-            caminho = self.wl_manager.get_wordlist(wl)
+            caminho = self.wl_manager.carregar_wordlist(wl)
             if caminho and Path(caminho).exists():
                 wordlists_validas.append((wl, caminho))
                 self.stats["wordlists_testadas"].append(wl)
@@ -3912,7 +3912,7 @@ class ParallelWordlistCracker:
                 logger.warning(f"Wordlist '{wl}' não encontrada", extra=L("CRACK"))
 
         if not wordlists_validas:
-            raise ValueError(f"Nenhuma wordlist válida encontrada. Disponíveis: {self.wl_manager.listar_disponiveis()}")
+            raise ValueError(f"Nenhuma wordlist válida encontrada. Disponíveis: {self.wl_manager.listar_wordlists_disponiveis()}")
 
         # Limpar fila e workers antigos
         while not self.resultado_queue.empty():
