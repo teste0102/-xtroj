@@ -6400,9 +6400,9 @@ function scrollParaEvilTwin() {
       // Executar sequência completa (Evil + Injeção + Desassoc)
       const iface = "wlan0mon";
       if (logEl) logEl.innerHTML += "<br>⏳ Enviando comando para servidor… executando Opção A";
-      console.log("📡 POST /api/executar_sequencia_wpa2:", {opcao: "A", bssid, interface: iface});
+      console.log("📡 POST /api/executar_sequencia_wpa2:", {opcao: "A", bssid, ssid, interface: iface});
 
-      const result = await post("/api/executar_sequencia_wpa2", {opcao: "A", bssid, interface: iface});
+      const result = await post("/api/executar_sequencia_wpa2", {opcao: "A", bssid, ssid, interface: iface});
 
       console.log("📊 Resposta do servidor:", result);
       if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA INICIADA!");
@@ -7189,6 +7189,52 @@ function scrollParaEvilTwin() {
         if (data.senha_encontrada) {
           document.getElementById("bfDash_senha").textContent = data.senha_encontrada;
           document.getElementById("bfDash_senha").style.color = "var(--verde)";
+        }
+
+        // ✅ ATUALIZAR LOG EM TEMPO REAL
+        const logEl = document.getElementById("bfDash_log");
+        if (logEl && data.log) {
+          logEl.textContent = data.log;
+          logEl.scrollTop = logEl.scrollHeight; // Auto-scroll para baixo
+        }
+      }
+
+      // ✅ OPÇÃO A: Evil Twin + Injeção + Desassoc (NOVO)
+      if (S.dashTab === 'BF' || S.opSeq === 'A') {
+        // Atualizar % progresso
+        const crackPct = data.progresso || 0;
+        document.getElementById("bfDash_crack").textContent = crackPct + "%";
+        document.getElementById("bfDash_crackbar").style.width = crackPct + "%";
+
+        // Atualizar hashcat_speed (simulado ou real)
+        document.getElementById("bfDash_speed").textContent = (data.hashcat_speed || "0") + " tries/s";
+
+        // Atualizar tempo
+        document.getElementById("bfDash_tempo").textContent = data.tempo_decorrido || "00:00:00";
+
+        // Atualizar deauth
+        document.getElementById("bfDash_deauth").textContent = fmtN(data.deauth_sent || 0);
+
+        // Atualizar rede alvo
+        document.getElementById("bfDash_ssid").textContent = data.ssid || "—";
+        document.getElementById("bfDash_bssid").textContent = data.bssid || "—";
+        document.getElementById("bfDash_canal").textContent = data.canal || "—";
+
+        // Atualizar status
+        document.getElementById("bfDash_status").textContent = data.status || "Aguardando…";
+
+        // Atualizar senha quando encontrada
+        if (data.senha_encontrada) {
+          document.getElementById("bfDash_senha").textContent = data.senha_encontrada;
+          document.getElementById("bfDash_senha").style.color = "var(--verde)";
+          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)", 10000);
+        }
+
+        // ✅ ATUALIZAR LOG EM TEMPO REAL
+        const logEl = document.getElementById("bfDash_log");
+        if (logEl && data.log) {
+          logEl.textContent = data.log;
+          logEl.scrollTop = logEl.scrollHeight; // Auto-scroll para baixo
         }
       }
     } catch (e) {
