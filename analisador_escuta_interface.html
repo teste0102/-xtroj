@@ -6737,14 +6737,14 @@ function scrollParaEvilTwin() {
 
     toast("🔥 Widget Brute Force preenchido. Clique 🔥 INICIAR para começar.", "var(--verde)");
 
-    // 🤖 AUTO-INICIAR OPÇÃO B após 500ms
+    // 🤖 AUTO-INICIAR OPÇÃO B após 1200ms (dar tempo para renderizar)
     setTimeout(() => {
       const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('B FORCE B'));
       if (btn) {
         console.log("🤖 Auto-clicando B FORCE B...");
         btn.click();
       }
-    }, 500);
+    }, 1200);
 
     // 📊 FIX #12: SCROLL ATÉ O WIDGET
     setTimeout(() => {
@@ -6883,10 +6883,14 @@ function scrollParaEvilTwin() {
     // Scroll para dashboard
     document.getElementById("dashboardBruteForca").scrollIntoView({ behavior: "smooth", block: "start" });
 
-    // Iniciar sequência (passe para BF-2)
-    if (window.iniciarBruteForcaAutoSeq) {
-      window.iniciarBruteForcaAutoSeq(escolha);
-    }
+    // ⏱️ Dar tempo para renderizar antes de iniciar (1500ms = 1.5s)
+    setTimeout(() => {
+      // Iniciar sequência (passe para BF-2)
+      if (window.iniciarBruteForcaAutoSeq) {
+        console.log("🤖 Iniciando sequência automática após delay de renderização...");
+        window.iniciarBruteForcaAutoSeq(escolha);
+      }
+    }, 1500);
   };
 
   // 🔥 AGENTE BF-2: Scroll + Dashboard + Execução automática
