@@ -3819,8 +3819,8 @@ function desenhaRedes() {
     b.innerHTML = cab + `<div class="vazio">${msg}</div>`;
     return;
   }
-  b.innerHTML = cab + `<div class="tabela-wrap" style="max-height:400px;overflow-y:auto;overflow-x:auto"><table class="dados" style="width:100%;font-size:12px;table-layout:fixed;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--panel)"><tr><th style="width:60px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Sinal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Real-Time</th><th style="width:150px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">SSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Canal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Segurança</th><th style="width:100px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">BSSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Quadros</th><th style="width:200px">Ação</th></tr></thead><tbody>${M.redes.map((r, i) =>
-    `<tr style="border-bottom:1px solid var(--line)"><td>${r.sinal != null ? esc(r.sinal) + "dBm" : "—"}</td><td><span class="sinal-tempo-real" data-rede-idx="${i}" style="font-weight:bold;color:#0f0;font-size:11px">—</span></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.ssid || '(oculta')}">${esc(r.ssid || "(oculta)")}</td><td>${r.canal_rede || "—"}</td><td>${esc(r.seguranca || "—")}</td><td style="font-size:11px;font-family:monospace">${esc(r.bssid)}</td><td>${fmtN(r.quadros)}</td><td style="display:flex;gap:4px"><button class="btn peq roxo" onclick="usarNoEvilTwin('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1">⚡ Evil Twin</button><button class="btn peq" onclick="preencherBruteForca('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,.07)">🔥 Brute Force</button></td></tr>`).join("")}</tbody></table></div>`;
+  b.innerHTML = cab + `<div class="tabela-wrap" style="max-height:400px;overflow-y:auto;overflow-x:auto"><table class="dados" style="width:100%;font-size:12px;table-layout:fixed;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--panel)"><tr><th style="width:60px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Sinal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Real-Time</th><th style="width:150px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">SSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Canal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Segurança</th><th style="width:100px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">BSSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Quadros</th><th style="width:280px">Ação</th></tr></thead><tbody>${M.redes.map((r, i) =>
+    `<tr style="border-bottom:1px solid var(--line)"><td>${r.sinal != null ? esc(r.sinal) + "dBm" : "—"}</td><td><span class="sinal-tempo-real" data-rede-idx="${i}" style="font-weight:bold;color:#0f0;font-size:11px">—</span></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.ssid || '(oculta')}">${esc(r.ssid || "(oculta)")}</td><td>${r.canal_rede || "—"}</td><td>${esc(r.seguranca || "—")}</td><td style="font-size:11px;font-family:monospace">${esc(r.bssid)}</td><td>${fmtN(r.quadros)}</td><td style="display:flex;gap:4px"><button class="btn peq roxo" onclick="usarNoEvilTwin('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1">⚡ Evil Twin</button><button class="btn peq" onclick="preencherBruteForca('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,.07)">🔥 Brute Force</button><button class="btn peq" onclick="iniciarDeauthAutomatico('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#CCFF00;color:#000;background:rgba(204,255,0,.2);font-weight:bold">💉 DEAUTH</button></td></tr>`).join("")}</tbody></table></div>`;
   const _wrapNovo = b.querySelector('.tabela-wrap');
   if (_wrapNovo) _wrapNovo.scrollTop = _scrollAnt;
   setTimeout(ativarRedimensionamentoColunas, 100);
@@ -7116,6 +7116,60 @@ function scrollParaEvilTwin() {
   };
 
   // ✅ FIX #9: Função para preencher widget e mostrar painel
+  // 💉 INTEGRAÇÃO AUTOMÁTICA: Clica rede em ESCUTA → preenche DEAUTH + inicia automaticamente
+  window.iniciarDeauthAutomatico = function(ssid, bssid, canal = 6) {
+    // 🛑 PARAR ESCUTA PRIMEIRO
+    const btnParar = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('PARAR') && !b.textContent.includes('AUTOMATICO'));
+    if (btnParar) {
+      console.log("🛑 Parando escuta automaticamente...");
+      btnParar.click();
+    }
+
+    // ⏱️ Aguardar 1 segundo para escuta parar, depois preencher
+    setTimeout(() => {
+      console.log("💉 Iniciando DEAUTH automático:", {ssid, bssid, canal});
+
+      // 1️⃣ Preencher campos (IDs corretos do painel DEAUTH)
+      const bssidInput = document.getElementById("deauth_bssid");
+      const canalInput = document.getElementById("deauth_canal");
+      const duracaoInput = document.getElementById("deauth_duracao");
+
+      if (bssidInput) {
+        bssidInput.value = bssid;
+        console.log("✅ BSSID preenchido:", bssid);
+      }
+      if (canalInput) {
+        canalInput.value = canal;
+        console.log("✅ CANAL preenchido:", canal);
+      }
+      if (duracaoInput) {
+        duracaoInput.value = 30;
+        console.log("✅ DURAÇÃO preenchida: 30s");
+      }
+
+      // 2️⃣ Ir para aba MONITORAMENTO
+      const btnMonit = document.getElementById("btnDashMonit");
+      if (btnMonit) {
+        console.log("📊 Mudando para aba MONITORAMENTO...");
+        btnMonit.click();
+      }
+
+      // 3️⃣ Iniciar DEAUTH automaticamente após 500ms
+      setTimeout(() => {
+        console.log("▶️ Clicando botão INICIAR DEAUTH...");
+        const btnIniciar = document.getElementById("btn_deauth_iniciar");
+        if (btnIniciar) {
+          btnIniciar.click();
+          toast("💉 DEAUTH iniciado automaticamente! Veja em MONITORAMENTO...", "#CCFF00");
+        } else {
+          console.error("❌ Botão INICIAR DEAUTH não encontrado");
+          toast("❌ Erro: Botão INICIAR não encontrado", "var(--vermelho)");
+        }
+      }, 500);
+
+    }, 1000);
+  };
+
   window.preencherBruteForca = function (ssid, bssid, canal = 6) {
     // 🛑 PARAR ESCUTA PRIMEIRO (HTTP 409 prevention)
     const btnParar = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('PARAR') && !b.textContent.includes('AUTOMATICO'));
