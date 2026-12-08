@@ -606,7 +606,7 @@ nav.abas, nav#abas {
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
       <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
-      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="abrirDashboardBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
+      <button class="aba" data-tab="brute_force" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="if(window.abrirDashboardBruteForca)window.abrirDashboardBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
     </nav>
 
     <!-- ======================= ABA 1: CAPTURA -->
@@ -6429,7 +6429,7 @@ function scrollParaEvilTwin() {
 
     try {
       const token = sessionStorage.getItem("token");
-      const url = `/api/brute-force/start?token=${token}`;
+      const url = `/api/brute_force_start?token=${token}`;
 
       const response = await fetch(url, {
         method: "POST",
