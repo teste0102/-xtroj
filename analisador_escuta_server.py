@@ -6084,23 +6084,49 @@ class Handler(BaseHTTPRequestHandler):
             tempo_ultima_metrica = time.time()
 
             try:
-                result = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
-                for line in result.stdout.split('\n'):
+                # 🔧 Usar Popen para leitura em tempo real
+                processo = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+
+                inicio_timeout = time.time()
+                while True:
+                    line = processo.stdout.readline()
+                    if not line:
+                        if processo.poll() is not None:
+                            break
+                        time.sleep(0.1)
+                        continue
+
+                    if time.time() - inicio_timeout > 3600:
+                        processo.kill()
+                        raise subprocess.TimeoutExpired(cmd[0], 3600)
+
                     linha_limpa = line.strip()
-                    if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
-                        enviar_log(f"✅ {linha_limpa}")
+                    if linha_limpa:
+                        enviar_log(f"  {linha_limpa}")
+
+                        if "KEY FOUND" in linha_limpa or "Passphrase" in linha_limpa:
+                            enviar_log(f"✅ {linha_limpa}")
 
                     # Enviar métricas a cada 1 segundo
                     agora = time.time()
                     if agora - tempo_ultima_metrica >= 1:
                         tempo_decorrido = int(agora - tempo_inicio)
                         gpu_temp, gpu_util, vram_usado, vram_total, potencia = obter_metricas_gpu()
-                        # Aircrack-ng não fornece progresso detalhado, então enviamos apenas tempo decorrido
                         msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util};vram_usado={vram_usado};vram_total={vram_total};potencia={potencia:.1f}"
                         enviar_metrica(msg_metricas)
+
+                        # Atualizar status global
+                        with _BF_TRAVA:
+                            _BF["tempo_decorrido"] = tempo_decorrido
+                            _BF["status"] = f"Aircrack-ng rodando ({tempo_decorrido}s)..."
+
                         tempo_ultima_metrica = agora
+
+                processo.wait(timeout=3600)
             except subprocess.TimeoutExpired:
                 enviar_log(f"❌ TIMEOUT: Aircrack-ng excedeu 3600s")
+                if 'processo' in locals():
+                    processo.kill()
                 if os.path.exists(outfile_crack):
                     os.remove(outfile_crack)
                 raise RuntimeError("Aircrack-ng timeout após 3600s")
@@ -6167,7 +6193,8 @@ class Handler(BaseHTTPRequestHandler):
                     ("ativo", "wordlist", "tentativas", "total_tentativas",
                      "velocidade_tps", "progresso_pct", "tempo_restante",
                      "tempo_decorrido", "senhas_encontradas", "status",
-                     "ssid", "bssid", "arquivo_cap")}
+                     "ssid", "bssid", "arquivo_cap",
+                     "gpu_temp", "gpu_util", "vram_usado", "vram_total", "potencia")}
             tempo_inicio = _BF.get("tempo_inicio", 0)
             snap["tempo_decorrido"] = max(0, int(time.time() - tempo_inicio)) if tempo_inicio else 0
         self._json({"ok": True, **snap})
