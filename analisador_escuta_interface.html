@@ -1876,6 +1876,54 @@ Aguardando início da sequência…
   </div>
 </div>
 
+<!-- ✅ Painel de Controle Deauth Manual -->
+<div id="painelDeauthManual" style="position:fixed;right:16px;bottom:16px;width:320px;background:linear-gradient(135deg,var(--panel),rgba(255,100,0,0.1));border:2px solid #ff6400;border-radius:10px;padding:14px;z-index:49;display:none;box-shadow:0 6px 16px rgba(255,100,0,0.3)">
+  <div style="color:#ff6400;font-weight:bold;margin-bottom:10px;font-size:13px;display:flex;align-items:center;gap:6px">
+    💉 DEAUTH MANUAL <span style="font-size:10px;color:var(--dim)">(Broadcast Inteligente)</span>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <!-- BSSID -->
+    <div>
+      <label style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px">🎯 BSSID Alvo</label>
+      <input type="text" id="deauth_bssid" class="inp" placeholder="AA:BB:CC:DD:EE:FF" style="width:100%;font-size:11px;text-align:center">
+    </div>
+
+    <!-- CANAL -->
+    <div>
+      <label style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px">📡 CANAL</label>
+      <input type="number" id="deauth_canal" class="inp" placeholder="ex: 6" min="1" max="165" style="width:100%;font-size:11px;text-align:center">
+    </div>
+
+    <!-- DURAÇÃO -->
+    <div>
+      <label style="font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:2px">⏱️ DURAÇÃO (seg)</label>
+      <input type="number" id="deauth_duracao" class="inp" placeholder="30" min="5" max="120" value="30" style="width:100%;font-size:11px;text-align:center">
+      <small style="color:var(--dim);font-size:8px;display:block;margin-top:2px">
+        • Desconexão: 1-5s • Reconexão: 5-15s • Handshake: capturado
+      </small>
+    </div>
+
+    <!-- STATUS -->
+    <div id="deauth_status" style="background:rgba(0,0,0,0.3);padding:8px;border-radius:4px;font-size:10px;color:var(--ciano);text-align:center;min-height:24px;display:flex;align-items:center;justify-content:center">
+      ⏸️ Pronto para executar
+    </div>
+
+    <!-- BOTÕES -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+      <button id="btn_deauth_iniciar" onclick="iniciarDeauthManual()" class="btn" style="background:#ff6400;border-color:#ff6400;color:#fff;font-weight:bold;padding:8px;font-size:11px;cursor:pointer;border-radius:4px">
+        💉 INICIAR DEAUTH
+      </button>
+      <button id="btn_deauth_parar" onclick="pararDeauthManual()" class="btn" style="background:#666;border-color:#666;color:#fff;font-weight:bold;padding:8px;font-size:11px;cursor:pointer;border-radius:4px;opacity:0.5" disabled>
+        ⏹️ PARAR
+      </button>
+    </div>
+
+    <!-- FECHAR -->
+    <button onclick="document.getElementById('painelDeauthManual').style.display='none'" class="btn peq" style="width:100%;font-size:9px;padding:4px;margin-top:4px">✕ Fechar</button>
+  </div>
+</div>
+
 <!-- ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ==================== -->
 <div id="modalBruteForcaEscolha" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:var(--panel);border:2px solid #ff9500;border-radius:12px;padding:24px;z-index:9999;min-width:300px;text-align:center;box-shadow:0 8px 32px rgba(0,0,0,.5)">
   <div style="color:#ff9500;font-weight:bold;font-size:16px;margin-bottom:16px">🔥 ESCOLHA A SEQUÊNCIA</div>
@@ -7279,6 +7327,111 @@ function scrollParaEvilTwin() {
       if (window.toast) toast("❌ Erro: " + err.message, "var(--vermelho)");
     }
   };
+
+  // ======================================
+  // 💉 DEAUTH MANUAL (Broadcast Inteligente)
+  // ======================================
+  window.deathManualEmExecucao = false;
+  window.deathManualTimeoutID = null;
+
+  window.iniciarDeauthManual = async function() {
+    if (window.deathManualEmExecucao) {
+      if (window.toast) window.toast("⚠️ Deauth já está em execução!", "var(--ambar)");
+      return;
+    }
+
+    const bssid = document.getElementById("deauth_bssid")?.value?.trim().toUpperCase();
+    const canal = parseInt(document.getElementById("deauth_canal")?.value || "0");
+    const duracao = parseInt(document.getElementById("deauth_duracao")?.value || "30");
+
+    if (!bssid || !/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(bssid)) {
+      if (window.toast) window.toast("❌ BSSID inválido (formato: AA:BB:CC:DD:EE:FF)", "var(--vermelho)");
+      return;
+    }
+
+    if (canal < 1 || canal > 165) {
+      if (window.toast) window.toast("❌ Canal inválido (1-165)", "var(--vermelho)");
+      return;
+    }
+
+    window.deathManualEmExecucao = true;
+
+    // UI feedback
+    document.getElementById("btn_deauth_iniciar").disabled = true;
+    document.getElementById("btn_deauth_parar").disabled = false;
+    document.getElementById("btn_deauth_parar").style.opacity = "1";
+    document.getElementById("deauth_status").innerHTML = "⏳ <strong>INICIANDO DEAUTH BROADCAST...</strong>";
+
+    if (window.toast) window.toast(`💉 Iniciando Deauth em ${bssid} (canal ${canal}, ${duracao}s)`, "var(--ciano)");
+
+    try {
+      // Iniciar API call com SSE listener
+      const response = await fetch("/api/deauth_manual", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bssid, canal, duracao })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+
+      const data = await response.json();
+      console.log("🎯 Deauth iniciado:", data);
+
+      // Aguardar conclusão (duracao + margem)
+      await new Promise(resolve => {
+        window.deathManualTimeoutID = setTimeout(resolve, (duracao + 5) * 1000);
+      });
+
+      // Finalizar
+      window.deathManualEmExecucao = false;
+      document.getElementById("btn_deauth_iniciar").disabled = false;
+      document.getElementById("btn_deauth_parar").disabled = true;
+      document.getElementById("btn_deauth_parar").style.opacity = "0.5";
+      document.getElementById("deauth_status").innerHTML = "✅ <strong>DEAUTH CONCLUÍDO</strong>";
+
+      if (window.toast) window.toast("✅ Deauth broadcast finalizado! Verifique o handshake.", "var(--verde)");
+
+    } catch (err) {
+      console.error("❌ Erro Deauth:", err);
+      window.deathManualEmExecucao = false;
+      document.getElementById("btn_deauth_iniciar").disabled = false;
+      document.getElementById("btn_deauth_parar").disabled = true;
+      document.getElementById("btn_deauth_parar").style.opacity = "0.5";
+      document.getElementById("deauth_status").innerHTML = "❌ <strong>ERRO NA EXECUÇÃO</strong>";
+
+      if (window.toast) window.toast(`❌ Erro: ${err.message}`, "var(--vermelho)");
+    }
+  };
+
+  window.pararDeauthManual = function() {
+    if (!window.deathManualEmExecucao) {
+      if (window.toast) window.toast("⚠️ Nenhum Deauth em execução", "var(--ambar)");
+      return;
+    }
+
+    clearTimeout(window.deathManualTimeoutID);
+    window.deathManualEmExecucao = false;
+
+    document.getElementById("btn_deauth_iniciar").disabled = false;
+    document.getElementById("btn_deauth_parar").disabled = true;
+    document.getElementById("btn_deauth_parar").style.opacity = "0.5";
+    document.getElementById("deauth_status").innerHTML = "⏹️ <strong>PARADO PELO USUÁRIO</strong>";
+
+    if (window.toast) window.toast("⏹️ Deauth interrompido", "var(--ambar)");
+  };
+
+  // Mostrar painel Deauth quando clicar em botão (adicionar em lugar apropriado)
+  document.addEventListener("DOMContentLoaded", () => {
+    // Buscar BSSID/Canal do widget de Brute Force quando preenchido
+    document.getElementById("deauth_bssid")?.addEventListener("focus", () => {
+      const bssidWidget = document.getElementById("bfGPU_bssid_widget")?.value;
+      if (bssidWidget && !document.getElementById("deauth_bssid").value) {
+        document.getElementById("deauth_bssid").value = bssidWidget;
+      }
+    });
+  });
 
   // 🛡️ VPN/SEGURANÇA - 3 botões (Liga/Pausa/Desliga) + Indicador de cor
   let vpnEstado = "desligada"; // desligada | ligada | pausada

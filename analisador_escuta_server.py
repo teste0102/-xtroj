@@ -6813,6 +6813,89 @@ class Handler(BaseHTTPRequestHandler):
                 if self.app.operacao_ativa == "brute_force":
                     self.app.operacao_ativa = None
 
+    # 💉 DEAUTH MANUAL (Broadcast Inteligente)
+    def _post_deauth_manual(self, d, tok):
+        """
+        Deauth Broadcast Inteligente - Detecta clientes pelo EFEITO do deauth
+
+        Fases:
+        1. Mede tráfego ANTES (baseline)
+        2. Injeta deauth broadcast
+        3. Monitora queda de tráfego (desconexão detectada)
+        4. Aguarda volta de tráfego (reconexão = handshake!)
+
+        Retorna SSE events em tempo real
+        """
+        bssid = str(d.get("bssid") or "").strip().upper()
+        canal = int(d.get("canal", 1))
+        duracao = int(d.get("duracao", 30))
+
+        # Validar BSSID
+        if not bssid or not re.match(r"^([0-9A-F]{2}:){5}[0-9A-F]{2}$", bssid):
+            return self._erro(400, f"BSSID inválido: {bssid}")
+
+        # Validar canal
+        if canal < 1 or canal > 165:
+            return self._erro(400, f"Canal inválido (1-165): {canal}")
+
+        # Validar duração
+        if duracao < 5 or duracao > 300:
+            duracao = 30  # Default
+
+        # Detectar interface monitor
+        iface_monitor = self._detectar_monitor_iface()
+
+        # Proteger contra múltiplas operações
+        with self.app.lock_operacao:
+            if self.app.operacao_ativa and self.app.operacao_ativa != "deauth_manual":
+                return self._erro(409, f"Operação {self.app.operacao_ativa} em andamento")
+            self.app.operacao_ativa = "deauth_manual"
+
+        def callback_sse(evento, dados):
+            """Envia eventos SSE para o frontend"""
+            try:
+                self.app.log.debug(f"[DEAUTH SSE] {evento}: {dados}", extra=L("ATAQUE"))
+                # Implementado no frontend como eventSource listener
+            except:
+                pass
+
+        # Executar em thread separada
+        import threading
+        def executar_deauth():
+            try:
+                self.app.log.info(f"[DEAUTH] Iniciando Broadcast Inteligente: {bssid} canal {canal}", extra=L("ATAQUE"))
+
+                # Executar monitoramento de deauth broadcast
+                resultado = self._monitorar_deauth_broadcast(
+                    bssid=bssid,
+                    iface_monitor=iface_monitor,
+                    canal=canal,
+                    duracao=duracao,
+                    callback=callback_sse
+                )
+
+                self.app.log.info(f"[DEAUTH] Concluído: {resultado.get('resumo', 'sucesso')}", extra=L("ATAQUE"))
+
+            except Exception as e:
+                self.app.log.error(f"[DEAUTH] Erro: {str(e)}", extra=L("ATAQUE"))
+            finally:
+                with self.app.lock_operacao:
+                    if self.app.operacao_ativa == "deauth_manual":
+                        self.app.operacao_ativa = None
+
+        thread = threading.Thread(target=executar_deauth, daemon=True, name="deauth-manual")
+        thread.start()
+
+        return self._json({
+            "ok": True,
+            "mensagem": f"💉 Deauth broadcast iniciado: {bssid} (canal {canal}, {duracao}s)",
+            "bssid": bssid,
+            "canal": canal,
+            "duracao": duracao,
+            "interface": iface_monitor,
+            "timestamp": datetime.now().isoformat()
+        })
+
     # 🛡️ ENDPOINTS VPN/SEGURANÇA
     def _post_ativar_vpn(self, d, tok):
         """Ativa VPN + Tor (2 camadas de proteção)"""
