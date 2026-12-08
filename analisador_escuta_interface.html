@@ -1553,6 +1553,12 @@ nav.abas, nav#abas {
             </div>
           </div>
 
+          <!-- BOTÕES A/B -->
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px">
+            <button class="btn" onclick="executarBruteForcaComEscolha('A')" style="background:#ff4d5e;border-color:#ff4d5e;color:#fff;font-weight:bold;padding:12px;font-size:14px;cursor:pointer">🔴 B FORCE A</button>
+            <button class="btn" onclick="executarBruteForcaComEscolha('B')" style="background:#4d9bff;border-color:#4d9bff;color:#fff;font-weight:bold;padding:12px;font-size:14px;cursor:pointer">🔵 B FORCE B</button>
+          </div>
+
           <!-- INFO ALVO -->
           <div style="background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:12px;font-size:12px">
             <div style="color:var(--ambar);font-weight:bold;margin-bottom:8px">📡 ALVO</div>
@@ -6406,6 +6412,151 @@ function scrollParaEvilTwin() {
     }
   };
 
+  // 🔵 SSE HANDLER: Opção B com eventos estruturados
+  window.iniciarBruteForcaBComSSE = async function(ssid, bssid, canal, wordlist, logEl) {
+    const tempoInicio = Date.now();
+    const startTime = Date.now();
+
+    try {
+      const token = sessionStorage.getItem("token");
+      const url = `/api/brute-force/start?token=${token}`;
+
+      const response = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo: "B", ssid, bssid, canal, wordlist })
+      });
+
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${await response.text()}`);
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+
+      // Estado do dashboard
+      let deauthCount = 0;
+      let handshakeStatus = "procurando…";
+      let gpuProgress = 0;
+      let gpuSpeed = 0;
+      let senhaEncontrada = null;
+
+      // Timer
+      const timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+        const hh = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+        const mm = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+        const ss = String(elapsed % 60).padStart(2, '0');
+        const tempoEl = document.getElementById("bfDash_tempo");
+        if (tempoEl) tempoEl.textContent = `${hh}:${mm}:${ss}`;
+      }, 1000);
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+
+        // Processar eventos completos terminados com \n\n
+        const eventos = buffer.split('\n\n');
+        buffer = eventos.pop() || ""; // Manter último incompleto
+
+        for (const eventoStr of eventos) {
+          if (!eventoStr.trim()) continue;
+
+          const linhas = eventoStr.split('\n');
+          let evento = "";
+          let dados = {};
+
+          for (const linha of linhas) {
+            if (linha.startsWith("event: ")) {
+              evento = linha.substring(7).trim();
+            } else if (linha.startsWith("data: ")) {
+              try {
+                dados = JSON.parse(linha.substring(6).trim());
+              } catch (e) {
+                console.error("Parse JSON SSE:", e);
+              }
+            }
+          }
+
+          if (!evento) continue;
+
+          // Processar evento estruturado
+          if (evento === "deauth") {
+            deauthCount = dados.deauth_count || 0;
+            if (logEl) logEl.innerHTML += `<br>📡 Deauth: ${deauthCount} pacotes enviados`;
+            const deauthEl = document.getElementById("bfDash_deauth");
+            if (deauthEl) deauthEl.textContent = deauthCount;
+          }
+          else if (evento === "handshake") {
+            handshakeStatus = dados.handshake_status || "capturado";
+            const tamanho = dados.tamanho_kb ? `(${dados.tamanho_kb.toFixed(1)} KB)` : "";
+            if (logEl) logEl.innerHTML += `<br>🤝 Handshake capturado ${tamanho}`;
+            const hs = document.getElementById("bfDash_hs");
+            if (hs) hs.innerHTML = `✅ ${dados.arquivo || 'Capturado'}`;
+          }
+          else if (evento === "gpu_progress") {
+            gpuProgress = dados.gpu_progress || 0;
+            gpuSpeed = dados.gpu_speed || 0;
+
+            const barEl = document.getElementById("bfDash_crackbar");
+            const percentEl = document.getElementById("bfDash_crack");
+            if (barEl) barEl.style.width = `${gpuProgress}%`;
+            if (percentEl) percentEl.textContent = `${gpuProgress.toFixed(1)}%`;
+
+            const speedEl = document.getElementById("bfDash_speed");
+            if (speedEl) {
+              const speedMHz = (gpuSpeed / 1e6).toFixed(1);
+              speedEl.textContent = `${speedMHz} MH/s`;
+            }
+          }
+          else if (evento === "senha_encontrada") {
+            senhaEncontrada = dados.senha;
+            const tempoTotal = dados.tempo_total || 0;
+
+            // Exibir senha em grande, verde, monospace, seleccionável
+            const senhaEl = document.getElementById("bfDash_senha");
+            if (senhaEl) {
+              senhaEl.textContent = senhaEncontrada;
+              senhaEl.style.color = "var(--verde)";
+              senhaEl.style.fontSize = "20px";
+              senhaEl.style.fontFamily = "monospace";
+              senhaEl.style.userSelect = "text";
+              senhaEl.style.cursor = "text";
+            }
+
+            if (logEl) {
+              logEl.innerHTML += `<br>🔑 <b style="color:var(--verde)">SENHA ENCONTRADA!</b>`;
+              logEl.innerHTML += `<br><code style="background:#0a0;color:#0f0;padding:8px;border-radius:4px;display:block;margin:8px 0;font-size:14px;user-select:text;cursor:text;word-break:break-all">${senhaEncontrada}</code>`;
+              logEl.innerHTML += `<br>⏱️ Tempo total: ${tempoTotal}s`;
+            }
+
+            if (window.toast) toast(`🔑 SENHA ENCONTRADA: ${senhaEncontrada}`, "var(--verde)", 10000);
+          }
+          else if (evento === "erro") {
+            const msg = dados.mensagem || "Erro desconhecido";
+            if (logEl) logEl.innerHTML += `<br>❌ <b style="color:var(--vermelho)">${msg}</b>`;
+            if (window.toast) toast(`❌ ${msg}`, "var(--vermelho)", 7000);
+          }
+          else if (evento === "resultado") {
+            if (logEl) logEl.innerHTML += `<br>✅ ${dados.mensagem}`;
+          }
+        }
+      }
+
+      clearInterval(timerInterval);
+
+      if (!senhaEncontrada) {
+        if (logEl) logEl.innerHTML += `<br>⚠️ Operação concluída sem encontrar a senha`;
+      }
+    } catch (err) {
+      if (logEl) logEl.innerHTML += `<br>❌ Erro: ${err.message}`;
+      if (window.toast) toast(`❌ ${err.message}`, "var(--vermelho)", 7000);
+    }
+  };
+
   // ⚡ OPÇÃO B: Deauth → Handshake → Crack (com download de wordlist)
   window.iniciarSequenciaEvil_B = async function () {
     // 🎯 SE FOR REVIEW AUTOMÁTICO: pegar PRIMEIRA REDE detectada
@@ -6450,11 +6601,6 @@ function scrollParaEvilTwin() {
     if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
 
     try {
-      // ✅ FIX #4: Endpoint /api/download_wordlist não existe no servidor
-      // Comentado: const dlResult = await post("/api/download_wordlist", {wordlist});
-      // if (logEl) logEl.innerHTML += `<br>✅ Wordlist pronta (${dlResult.tamanho || 'ok'})`;
-      // Wordlist (rockyou.txt) é carregada automaticamente pelo servidor quando necessário
-
       // Atualizar dashboard com dados iniciais
       document.getElementById("dashB_ssid").textContent = ssid;
       document.getElementById("dashB_bssid").textContent = bssid;
@@ -6462,11 +6608,6 @@ function scrollParaEvilTwin() {
       document.getElementById("bfDash_ssid").textContent = ssid;
       document.getElementById("bfDash_bssid").textContent = bssid;
       document.getElementById("bfDash_canal").textContent = canal;
-
-      // Executar sequência WPA2 completa (Deauth → Handshake → Crack)
-      await post("/api/executar_sequencia_wpa2", {ssid, bssid, canal, wordlist});
-
-      if (logEl) logEl.innerHTML += "<br>⏳ Sequência iniciada - acompanhe abaixo...";
 
       // ✅ ABRIR ABA BRUTE FORCE AUTOMATICAMENTE
       S.dashTab='BF';
@@ -6476,8 +6617,12 @@ function scrollParaEvilTwin() {
       document.getElementById('btnDashA').style.borderBottom='none';
       document.getElementById('btnDashB').style.borderBottom='none';
 
+      if (logEl) logEl.innerHTML += "<br>🚀 Iniciando Opção B via SSE...";
+
+      // ✅ OPÇÃO B COM SSE: Deauth → Handshake → Crack
+      iniciarBruteForcaBComSSE(ssid, bssid, canal, wordlist, logEl);
+
       iniciarPolling();
-      window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
       if (window.toast) toast("✅ Opção B iniciada! Acompanhe em 🔥 BRUTE FORCE…", "var(--verde)", 5000);
     } catch (e) {
       pararPolling();
