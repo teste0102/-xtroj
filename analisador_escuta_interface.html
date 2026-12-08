@@ -6722,6 +6722,13 @@ function scrollParaEvilTwin() {
 
   // ✅ FIX #9: Função para preencher widget e mostrar painel
   window.preencherBruteForca = function (ssid, bssid, canal = 6) {
+    // 🛑 PARAR ESCUTA PRIMEIRO (HTTP 409 prevention)
+    const btnParar = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('PARAR') && !b.textContent.includes('AUTOMATICO'));
+    if (btnParar) {
+      console.log("🛑 Parando escuta automaticamente...");
+      btnParar.click();
+    }
+
     const widget = document.getElementById("widgetBruteForca");
     document.getElementById("bfGPU_ssid_widget").value = ssid;
     document.getElementById("bfGPU_bssid_widget").value = bssid;
@@ -6737,14 +6744,14 @@ function scrollParaEvilTwin() {
 
     toast("🔥 Widget Brute Force preenchido. Clique 🔥 INICIAR para começar.", "var(--verde)");
 
-    // 🤖 AUTO-INICIAR OPÇÃO B após 1200ms (dar tempo para renderizar)
+    // 🤖 AUTO-INICIAR OPÇÃO B após 2000ms (dar tempo para parar escuta + renderizar)
     setTimeout(() => {
       const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('B FORCE B'));
       if (btn) {
         console.log("🤖 Auto-clicando B FORCE B...");
         btn.click();
       }
-    }, 1200);
+    }, 2000);
 
     // 📊 FIX #12: SCROLL ATÉ O WIDGET
     setTimeout(() => {
