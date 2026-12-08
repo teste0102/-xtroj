@@ -8232,8 +8232,49 @@ function scrollParaEvilTwin() {
         if (logEl) logEl.innerHTML += `<div style="color:#ff4d5e">[PCAP] ❌ ` + e.data + `</div>`;
         if (window.toast) window.toast("❌ Erro na conversão", "var(--vermelho)");
       });
+
+      // 📊 MONITORAMENTO DE DEAUTH (Desconexões/Reconexões)
+      eventSource.addEventListener("monitoramento_inicio", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const logEl = document.getElementById("bfDash_log");
+          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[DEAUTH] 📊 Monitorando ${data.clientes_count} cliente(s)...</div>`;
+          if (window.toast) window.toast(`📊 Monitorando ${data.clientes_count} cliente(s)`, "var(--ciano)");
+        } catch (err) { console.log("Parse erro monitoramento_inicio"); }
+      });
+
+      eventSource.addEventListener("desconexao_detectada", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const logEl = document.getElementById("bfDash_log");
+          if (logEl) logEl.innerHTML += `<div style="color:#ffb020">⏱️ ${data.tempo_decorrido}s: ❌ DESCONEXÃO detectada (${data.total_desconectados}/${data.total_desconectados})</div>`;
+          if (window.toast) window.toast(`❌ Cliente desconectado em ${data.tempo_decorrido}s`, "var(--ambar)");
+        } catch (err) { console.log("Parse erro desconexao"); }
+      });
+
+      eventSource.addEventListener("reconexao_detectada", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const logEl = document.getElementById("bfDash_log");
+          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">✅ ${data.tempo_decorrido}s: RECONEXÃO detectada (${data.total_reconectados} voltaram)</div>`;
+          if (window.toast) window.toast(`✅ Cliente reconectou em ${data.tempo_decorrido}s`, "var(--verde)", 5000);
+        } catch (err) { console.log("Parse erro reconexao"); }
+      });
+
+      eventSource.addEventListener("monitoramento_resultado", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const logEl = document.getElementById("bfDash_log");
+          const icon = data.deauth_efetivo ? "✅" : "⚠️";
+          if (logEl) logEl.innerHTML += `<div style="color:${data.deauth_efetivo ? '#2bff88' : '#ff9500'}">${icon} RESULTADO: ${data.resumo}</div>`;
+          if (window.toast) {
+            const msg = data.deauth_efetivo ? `✅ Deauth efetivo! ${data.desconectados} desconectados` : `⚠️ Deauth incompleto`;
+            window.toast(msg, data.deauth_efetivo ? "var(--verde)" : "var(--ambar)", 8000);
+          }
+        } catch (err) { console.log("Parse erro resultado"); }
+      });
     } catch (e) {
-      console.log("⚠️ PCAP SSE listener setup:", e.message);
+      console.log("⚠️ SSE listener setup:", e.message);
     }
   };
 
