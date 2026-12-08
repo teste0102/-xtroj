@@ -83,11 +83,12 @@ if [ -n "$TOKEN" ]; then
 
   # 8.5 INICIAR ESCUTA COM 5GHz (hop_banda="ambas")
   echo "$(date '+%F %T') 📡 Iniciando escuta em 2.4+5GHz..." >> "$LOG"
-  sleep 1
+  sleep 2
 
   curl -s -X POST "http://127.0.0.1:8090/api/iniciar" \
     -H "Content-Type: application/json" \
-    -d '{"interface":"any","filtro_bpf":"","snaplen":65535,"limite":0,"duracao":1800,"incluir_proprio":false,"hop":true,"hop_banda":"ambas","hop_intervalo":1}' >> "$LOG" 2>&1 || true
+    -H "Authorization: Bearer $TOKEN" \
+    -d '{"interface":"any","filtro_bpf":"","snaplen":65535,"limite":0,"duracao":1800,"incluir_proprio":false,"hop":true,"hop_banda":"ambas","hop_intervalo":1}' >> "$LOG" 2>&1
 
   echo "$(date '+%F %T') ✅ Escuta iniciada (2.4+5GHz)!" >> "$LOG"
 else
