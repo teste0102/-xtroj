@@ -251,6 +251,7 @@ table.dados tr{cursor:pointer} table.dados tbody tr:hover{background:rgba(56,214
 .toast{background:var(--panel2);border:1px solid var(--line2);border-left:3px solid var(--cor,var(--verde));border-radius:6px;padding:10px 14px;font-size:12.5px;
   box-shadow:0 10px 30px rgba(0,0,0,.5);animation:entra .2s ease-out;word-break:break-word}
 @keyframes entra{from{transform:translateY(8px);opacity:0}}
+@keyframes sai{to{transform:translateY(8px);opacity:0}}
 kbd{border:1px solid var(--line2);border-bottom-width:2px;border-radius:3px;padding:0 4px;font-size:11px;color:var(--dim)}
 footer{color:var(--mute);font-size:11px;text-align:center;padding:4px 16px 16px}
 
@@ -1586,7 +1587,7 @@ nav.abas, nav#abas {
           </div>
 
           <!-- BOTÕES A/B -->
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px">
+          <div id="bfDash_buttons" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 12px">
             <button class="btn" onclick="executarBruteForcaComEscolha('A')" style="background:#ff4d5e;border-color:#ff4d5e;color:#fff;font-weight:bold;padding:12px;font-size:14px;cursor:pointer">🔴 B FORCE A</button>
             <button class="btn" onclick="executarBruteForcaComEscolha('B')" style="background:#4d9bff;border-color:#4d9bff;color:#fff;font-weight:bold;padding:12px;font-size:14px;cursor:pointer">🔵 B FORCE B</button>
           </div>
@@ -1747,9 +1748,52 @@ function classeProto(nome) {
   if (["ftp","telnet","pop3","imap","smtp"].includes(n)) return "ftp";
   return "out";
 }
-function toast(msg, cor = "var(--verde)", ms = 4500) {
-  const t = document.createElement("div"); t.className = "toast"; t.style.setProperty("--cor", cor); t.textContent = msg;
-  $("#toasts").appendChild(t); setTimeout(() => t.remove(), ms);
+function toast(msg, cor = "var(--verde)", ms = 0) {
+  const t = document.createElement("div");
+  t.className = "toast";
+  t.style.setProperty("--cor", cor);
+
+  // Contenedor com mensagem e botão X
+  const container = document.createElement("div");
+  container.style.display = "flex";
+  container.style.justifyContent = "space-between";
+  container.style.alignItems = "center";
+  container.style.gap = "8px";
+
+  const msgSpan = document.createElement("span");
+  msgSpan.textContent = msg;
+  msgSpan.style.flex = "1";
+  msgSpan.style.wordBreak = "break-word";
+
+  const closeBtn = document.createElement("button");
+  closeBtn.textContent = "✕";
+  closeBtn.style.background = "none";
+  closeBtn.style.border = "none";
+  closeBtn.style.color = "inherit";
+  closeBtn.style.cursor = "pointer";
+  closeBtn.style.fontSize = "14px";
+  closeBtn.style.padding = "0 4px";
+  closeBtn.style.flexShrink = "0";
+  closeBtn.onclick = () => {
+    t.style.animation = "sai .2s ease-out forwards";
+    setTimeout(() => t.remove(), 200);
+  };
+
+  container.appendChild(msgSpan);
+  container.appendChild(closeBtn);
+  t.appendChild(container);
+
+  $("#toasts").appendChild(t);
+
+  // Auto-remover apenas se ms > 0
+  if (ms > 0) {
+    setTimeout(() => {
+      if (t.parentNode) {
+        t.style.animation = "sai .2s ease-out forwards";
+        setTimeout(() => t.remove(), 200);
+      }
+    }, ms);
+  }
 }
 function copiarTexto(elementoId) {
   const el = document.getElementById(elementoId);
@@ -2516,7 +2560,7 @@ function atualizaInstr() {
 $("#selIface").addEventListener("change", () => {
   atualizaDescIface(); desenhaCards(); atualizarGuia();
   const mn = monNome();
-  if (mn && $("#selIface").value !== mn) toast(`Modo monitor ativo: "${$("#selIface").value}" não captura quadros 802.11. A interface correta é ${mn}.`, "var(--ambar)", 8000);
+  if (mn && $("#selIface").value !== mn) toast(`Modo monitor ativo: "${$("#selIface").value}" não captura quadros 802.11. A interface correta é ${mn}.`, "var(--ambar)");
   if (S.status) renderAlvo(S.status);
 });
 async function carregarSessoes() {
@@ -2527,7 +2571,7 @@ async function carregarSessoes() {
 $("#btnIniciar").onclick = async () => {
   $("#btnIniciar").disabled = true;
   const mn = monNome();
-  if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor ativo em ${mn}, mas a escuta será em "${$("#selIface").value}" (sem quadros 802.11).`, "var(--ambar)", 9000);
+  if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor ativo em ${mn}, mas a escuta será em "${$("#selIface").value}" (sem quadros 802.11).`, "var(--ambar)");
   try {
     // ✅ FIX #7: Limpar Alvo MAC ANTES de iniciar captura normal também
     console.log("🧹 Limpando Alvo MAC para capturar TODO tráfego…");
@@ -2561,7 +2605,7 @@ $("#btnIniciar").onclick = async () => {
     setTimeout(() => { atualizarModo(); }, 500);
 
   } catch (e) {
-    toast(e.message, "var(--vermelho)", 9000);
+    toast(e.message, "var(--vermelho)");
     $("#btnIniciar").disabled = false;
   }
 };
@@ -2583,7 +2627,7 @@ $("#btnAuto").onclick = async () => {
     limparLocal(); S.lf = null; atualizarStatus(d.status);
     toast(`✅ Alvo MAC limpo · Escuta automática em ${AUTO_IFACE}: 30 min, capturando TODO tráfego WiFi`, "var(--verde)", 9000);
     reconectar(); atualizarModo();
-  } catch (e) { toast(e.message, "var(--vermelho)", 9000); $("#btnAuto").disabled = false; }
+  } catch (e) { toast(e.message, "var(--vermelho)"); $("#btnAuto").disabled = false; }
 };
 $("#btnAutoParar").onclick = async () => {
   $("#btnAutoParar").disabled = true;
@@ -2592,7 +2636,7 @@ $("#btnAutoParar").onclick = async () => {
     toast(`Escuta parada: ${fmtN(d.status.pacotes)} pacotes. Leitura final gravada em ${d.status.pasta}`, "var(--verde)", 8000);
     if (AUTO_IFACE) { await post("/api/wifi_modo", {interface: AUTO_IFACE, modo: "normal"}); AUTO_IFACE = null; }
     reconectar(); atualizarModo();
-  } catch (e) { toast(e.message, "var(--vermelho)", 9000); }
+  } catch (e) { toast(e.message, "var(--vermelho)"); }
   $("#btnAutoParar").disabled = false;
 };
 
@@ -2602,7 +2646,7 @@ $("#btnParar").onclick = async () => {
   $("#btnParar").disabled = true;
   try {
     // ===== AÇÃO 1: Enviar solicitação de parada =====
-    toast(`⏳ Parando escuta...`, "var(--ambar)", 4000);
+    toast(`⏳ Parando escuta...`, "var(--ambar)");
 
     // ===== WAIT 1s: Deixa o servidor processar =====
     await new Promise(resolve => setTimeout(resolve, 1000));
@@ -2624,7 +2668,7 @@ $("#btnParar").onclick = async () => {
     if (S.aba === "leitura") carregarLeitura();
   }
   catch (e) {
-    toast(e.message, "var(--vermelho)", 7000);
+    toast(e.message, "var(--vermelho)");
     $("#btnParar").disabled = false;
   }
 };
@@ -2637,7 +2681,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     // ETAPA 1: Inicia Escuta Passiva (mesmo que btnIniciar)
     toast(`🎬 FLUXO: iniciando escuta passiva...`, "var(--roxo)", 4000);
     const mn = monNome();
-    if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor em ${mn}, mas escuta em "${$("#selIface").value}".`, "var(--ambar)", 7000);
+    if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor em ${mn}, mas escuta em "${$("#selIface").value}".`, "var(--ambar)");
 
     const d = await post("/api/iniciar", {
       interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
@@ -2682,7 +2726,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     }, 1500);
 
   } catch (e) {
-    toast(e.message, "var(--vermelho)", 9000);
+    toast(e.message, "var(--vermelho)");
     clearInterval(monitorEvilLive);
     $("#btnAtaqueCompleto").disabled = false;
   }
@@ -2752,7 +2796,7 @@ function atualizarStatusWidget(st) {
 }
 
 const jaMostrado = new Set();
-function toastUnico(k, m) { if (!jaMostrado.has(k)) { jaMostrado.add(k); toast(m, "var(--vermelho)", 10000); } }
+function toastUnico(k, m) { if (!jaMostrado.has(k)) { jaMostrado.add(k); toast(m, "var(--vermelho)"); } }
 
 /* ====================================================================
    FILTROS E BUSCA
@@ -2903,7 +2947,7 @@ function reconectar() {
   es.addEventListener("redes", e => { const r = JSON.parse(e.data); if (r && Array.isArray(r.redes)) { M.redes = r.redes; } else { M.redes = []; } desenhaRedes(); console.log("📡 Redes atualizadas via SSE:", M.redes.length); });  // ✅ FIX #3: Validar M.redes
   es.addEventListener("estatisticas", e => { S.stats = JSON.parse(e.data); renderStats(); });
   es.addEventListener("log", e => adicionarLogs(JSON.parse(e.data)));
-  es.addEventListener("alerta", e => { const a = JSON.parse(e.data); a.forEach(x => { if (x.id > S.ultAlerta) { S.alertas.push(x); S.ultAlerta = x.id; if (x.severidade === "ALTA") toast(`⚠ ${x.tipo}: ${x.mensagem}`, "var(--vermelho)", 7000); } }); renderAlertas(); });
+  es.addEventListener("alerta", e => { const a = JSON.parse(e.data); a.forEach(x => { if (x.id > S.ultAlerta) { S.alertas.push(x); S.ultAlerta = x.id; if (x.severidade === "ALTA") toast(`⚠ ${x.tipo}: ${x.mensagem}`, "var(--vermelho)"); } }); renderAlertas(); });
   es.addEventListener("reset", () => limparLocal());
   es.addEventListener("expirado", () => sair(false));
   es.onerror = () => { es.close(); if (S.es === es) { S.es = null; setTimeout(() => S.token && !S.es && reconectar(), 2000); } };
@@ -3467,7 +3511,7 @@ function desenhaRedes() {
     return;
   }
   b.innerHTML = cab + `<div class="tabela-wrap" style="max-height:400px;overflow-y:auto;overflow-x:auto"><table class="dados" style="width:100%;font-size:12px;table-layout:fixed;border-collapse:collapse"><thead style="position:sticky;top:0;background:var(--panel)"><tr><th style="width:60px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Sinal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Real-Time</th><th style="width:150px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">SSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Canal</th><th style="width:70px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Segurança</th><th style="width:100px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">BSSID</th><th style="width:50px;border-right:1px solid var(--line);cursor:col-resize" class="col-resize">Quadros</th><th style="width:200px">Ação</th></tr></thead><tbody>${M.redes.map((r, i) =>
-    `<tr style="border-bottom:1px solid var(--line)"><td>${r.sinal != null ? esc(r.sinal) + "dBm" : "—"}</td><td><span class="sinal-tempo-real" data-rede-idx="${i}" style="font-weight:bold;color:#0f0;font-size:11px">—</span></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.ssid || '(oculta')}">${esc(r.ssid || "(oculta)")}</td><td>${r.canal_rede || "—"}</td><td>${esc(r.seguranca || "—")}</td><td style="font-size:11px;font-family:monospace">${esc(r.bssid)}</td><td>${fmtN(r.quadros)}</td><td style="display:flex;gap:4px"><button class="btn peq roxo" onclick="usarNoEvilTwin('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1">⚡ Evil Twin</button><button class="btn peq" onclick="preencherBruteForca('${esc(r.ssid)}', '${esc(r.bssid)}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,.07)">🔥 Brute Force</button></td></tr>`).join("")}</tbody></table></div>`;
+    `<tr style="border-bottom:1px solid var(--line)"><td>${r.sinal != null ? esc(r.sinal) + "dBm" : "—"}</td><td><span class="sinal-tempo-real" data-rede-idx="${i}" style="font-weight:bold;color:#0f0;font-size:11px">—</span></td><td style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${esc(r.ssid || '(oculta')}">${esc(r.ssid || "(oculta)")}</td><td>${r.canal_rede || "—"}</td><td>${esc(r.seguranca || "—")}</td><td style="font-size:11px;font-family:monospace">${esc(r.bssid)}</td><td>${fmtN(r.quadros)}</td><td style="display:flex;gap:4px"><button class="btn peq roxo" onclick="usarNoEvilTwin('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1">⚡ Evil Twin</button><button class="btn peq" onclick="preencherBruteForca('${esc(r.ssid)}', '${esc(r.bssid)}', '${r.canal_rede || 6}')" style="padding:2px 6px;font-size:11px;flex:1;border-color:#ff9500;color:#ff9500;background:rgba(255,149,0,.07)">🔥 Brute Force</button></td></tr>`).join("")}</tbody></table></div>`;
   const _wrapNovo = b.querySelector('.tabela-wrap');
   if (_wrapNovo) _wrapNovo.scrollTop = _scrollAnt;
   setTimeout(ativarRedimensionamentoColunas, 100);
@@ -3647,8 +3691,8 @@ async function fixarAlvo(lista) {
     $("#inpAlvo").value = d.alvo_mac.join(", "); $("#inpAlvo").classList.remove("err");
     atualizarStatus(d.status);
     msgAlvo(`Alvo ativo: ${d.alvo_mac.join(", ")}`, "verde");
-    toast(`◎ Alvo MAC ativo: ${d.alvo_mac.join(", ")} — o resto é descartado`, "var(--ambar)", 6000);
-    if (d.aviso) toast(d.aviso, "var(--ambar)", 14000);
+    toast(`◎ Alvo MAC ativo: ${d.alvo_mac.join(", ")} — o resto é descartado`, "var(--ambar)");
+    if (d.aviso) toast(d.aviso, "var(--ambar)");
   } catch (e) { msgAlvo("Falhou: " + e.message, "verm"); }
 }
 $("#btnAlvoFixar").onclick = () => fixarAlvo();
@@ -3656,7 +3700,7 @@ $("#btnAlvoRemover").onclick = async () => {
   try {
     const d = await post("/api/alvo_mac", {macs: []}); $("#inpAlvo").value = ""; $("#inpAlvo").classList.remove("ok", "err");
     atualizarStatus(d.status); msgAlvo("Alvo removido: todos os pacotes voltam a ser analisados.", "dim");
-    if (d.aviso) toast(d.aviso, "var(--ambar)", 14000);
+    if (d.aviso) toast(d.aviso, "var(--ambar)");
   } catch (e) { msgAlvo("Falhou: " + e.message, "verm"); }
 };
 document.addEventListener("click", ev => {
@@ -5085,7 +5129,7 @@ async function gerenciarEscutaRedes() {
       btn.disabled = false;
     }
   } catch (e) {
-    toast('❌ Erro: ' + e.message, 'var(--vermelho)', 5000);
+    toast('❌ Erro: ' + e.message, 'var(--vermelho)');
     if (btn) btn.disabled = false;
   }
 }
@@ -6374,12 +6418,12 @@ function scrollParaEvilTwin() {
         } else if (tentativas > 30) {
           // Timeout: 30 segundos sem redes
           clearInterval(esperarRedes);
-          if (window.toast) toast("⏱️ Timeout: nenhuma rede detectada após 30s", "var(--vermelho)", 5000);
+          if (window.toast) toast("⏱️ Timeout: nenhuma rede detectada após 30s", "var(--vermelho)");
         }
       }, 1000);
 
     } catch (e) {
-      if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)", 5000);
+      if (window.toast) toast("❌ Erro: " + e.message, "var(--vermelho)");
     }
   };
 
@@ -6453,7 +6497,7 @@ function scrollParaEvilTwin() {
     } catch (e) {
       console.error("❌ ERRO em iniciarSequenciaEvil_A:", e);
       if (logEl) logEl.innerHTML += "<br>❌ ERRO: " + e.message;
-      if (window.toast) toast("❌ ERRO: " + e.message, "var(--vermelho)", 7000);
+      if (window.toast) toast("❌ ERRO: " + e.message, "var(--vermelho)");
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA (Opção A)"; }
     }
@@ -6585,7 +6629,7 @@ function scrollParaEvilTwin() {
           else if (evento === "erro") {
             const msg = dados.mensagem || "Erro desconhecido";
             if (logEl) logEl.innerHTML += `<br>❌ <b style="color:var(--vermelho)">${msg}</b>`;
-            if (window.toast) toast(`❌ ${msg}`, "var(--vermelho)", 7000);
+            if (window.toast) toast(`❌ ${msg}`, "var(--vermelho)");
           }
           else if (evento === "resultado") {
             if (logEl) logEl.innerHTML += `<br>✅ ${dados.mensagem}`;
@@ -6600,7 +6644,7 @@ function scrollParaEvilTwin() {
       }
     } catch (err) {
       if (logEl) logEl.innerHTML += `<br>❌ Erro: ${err.message}`;
-      if (window.toast) toast(`❌ ${err.message}`, "var(--vermelho)", 7000);
+      if (window.toast) toast(`❌ ${err.message}`, "var(--vermelho)");
     }
   };
 
@@ -6670,18 +6714,27 @@ function scrollParaEvilTwin() {
     } catch (e) {
       pararPolling();
       if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
-      if (window.toast) toast(e.message, "var(--vermelho)", 7000);
+      if (window.toast) toast(e.message, "var(--vermelho)");
     } finally {
       if (btn) { btn.disabled = false; btn.textContent = "⚡ INICIAR SEQUÊNCIA (Opção B - Crack)"; }
     }
   };
 
   // ✅ FIX #9: Função para preencher widget e mostrar painel
-  window.preencherBruteForca = function (ssid, bssid) {
+  window.preencherBruteForca = function (ssid, bssid, canal = 6) {
     const widget = document.getElementById("widgetBruteForca");
     document.getElementById("bfGPU_ssid_widget").value = ssid;
     document.getElementById("bfGPU_bssid_widget").value = bssid;
     widget.style.display = "block";
+
+    // 🔗 CORREÇÃO HOLÍSTICA: Preencher M.alvo para propagação até iniciarBruteForcaAutoSeq()
+    M.alvo = {
+      ssid: ssid,
+      bssid: bssid,
+      canal: canal
+    };
+    console.log("✅ M.alvo preenchido em preencherBruteForca():", M.alvo);
+
     toast("🔥 Widget Brute Force preenchido. Clique 🔥 INICIAR para começar.", "var(--verde)");
 
     // 📊 FIX #12: SCROLL ATÉ O WIDGET
@@ -6708,6 +6761,16 @@ function scrollParaEvilTwin() {
     document.querySelectorAll("[id^=dashboard]").forEach(e => e.style.display = "none");
     document.getElementById("dashboardBruteForca").style.display = "block";
     document.getElementById("btnDashBF").style.borderBottom = "3px solid var(--ambar)";
+
+    // 🤖 AUTO-PREENCHER: Se não houver rede, usar dados padrão para teste
+    if (!M.alvo && (!M.redes || M.redes.length === 0)) {
+      M.alvo = {
+        ssid: "TestNetwork",
+        bssid: "94:2c:b3:7d:31:2c",
+        canal: 6
+      };
+      console.log("🤖 Auto-preenchido com rede padrão:", M.alvo);
+    }
 
     // 📡 Preencher dashboard com dados da rede selecionada
     const rede = M.alvo || (M.redes && M.redes[0]) || null;
@@ -6744,16 +6807,16 @@ function scrollParaEvilTwin() {
       listContainer.innerHTML = '<div style="text-align:center;color:var(--dim);padding:20px;font-size:12px">Nenhuma rede descoberta. Clique na aba CAPTURA para escanear.</div>';
     }
 
-    // Scroll para dashboard
+    // Scroll para botões A/B (automaticamente desce até as opções)
     setTimeout(() => {
-      document.getElementById("dashboardBruteForca").scrollIntoView({
+      document.getElementById("bfDash_buttons").scrollIntoView({
         behavior: "smooth",
-        block: "start"
+        block: "center"
       });
     }, 300);
 
     console.log("✅ Dashboard Brute Force aberto para visualização");
-    if (window.toast) toast("🔥 Dashboard Brute Force pronto. Selecione rede e operação (A ou B).", "var(--ambar)", 4000);
+    if (window.toast) toast("🔥 Dashboard Brute Force pronto. Selecione rede e operação (A ou B).", "var(--ambar)");
   };
 
   // ==================== MODAL ESCOLHA A OU B - BRUTE FORCE ====================
@@ -6786,6 +6849,16 @@ function scrollParaEvilTwin() {
   };
 
   window.executarBruteForcaComEscolha = function(escolha) {
+    // 🤖 AUTO-PREENCHER: Se não houver rede, usar dados padrão
+    if (!M.alvo || !M.alvo.bssid) {
+      M.alvo = {
+        ssid: "TestNetwork",
+        bssid: "94:2c:b3:7d:31:2c",
+        canal: 6
+      };
+      console.log("🤖 Auto-preenchido M.alvo para teste:", M.alvo);
+    }
+
     // Fechar modal
     fecharModalBruteForca();
 
@@ -6813,7 +6886,7 @@ function scrollParaEvilTwin() {
 
     // ✅ VALIDAÇÃO MELHORADA: Checa M.alvo (local) OU S.status.rede_alvo (servidor)
     if (!S.status || (!S.status.rede_alvo && !M.alvo)) {
-      toast("⚠️ Nenhuma rede selecionada! Escolha uma rede antes de executar.", "var(--ambar)", 4000);
+      toast("⚠️ Nenhuma rede selecionada! Escolha uma rede antes de executar.", "var(--ambar)");
       console.warn("⚠️ Execução bloqueada: nenhuma rede alvo selecionada");
       return; // Bloqueia APENAS a execução, não a visualização
     }
@@ -6827,7 +6900,7 @@ function scrollParaEvilTwin() {
       const msg = escolha === 'A'
         ? "🔴 Iniciando OPÇÃO A (Evil Twin + Injeção)..."
         : "🔵 Iniciando OPÇÃO B (Deauth → Handshake → Crack)...";
-      if (window.toast) toast(msg, "var(--ambar)", 5000);
+      if (window.toast) toast(msg, "var(--ambar)");
 
       // 2️⃣ Buscar dados da rede selecionada
       const rede = S.status?.rede_alvo || M.alvo || {};
@@ -6881,7 +6954,7 @@ function scrollParaEvilTwin() {
 
     } catch (err) {
       console.error("❌ Erro ao iniciar BF-2:", err);
-      if (window.toast) toast("❌ Erro: " + err.message, "var(--vermelho)", 7000);
+      if (window.toast) toast("❌ Erro: " + err.message, "var(--vermelho)");
     }
   };
 
@@ -6928,7 +7001,7 @@ function scrollParaEvilTwin() {
     try {
       if (wasResuming) {
         await post("/api/resumir_vpn", {});
-        if (window.toast) toast("▶ VPN retomada", "var(--ambar)", 3000);
+        if (window.toast) toast("▶ VPN retomada", "var(--ambar)");
       } else {
         await post("/api/ativar_vpn", {});
         if (window.toast) toast("✅ VPN ligada - 2 camadas (VPN→Tor)", "var(--verde)", 5000);
@@ -6951,7 +7024,7 @@ function scrollParaEvilTwin() {
     try {
       await post("/api/pausar_vpn", {});
       vpnEstado = "pausada";
-      if (window.toast) toast("⏸ VPN pausada (proteção mantida)", "var(--ambar)", 3000);
+      if (window.toast) toast("⏸ VPN pausada (proteção mantida)", "var(--ambar)");
     } catch (e) {
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
@@ -7002,7 +7075,7 @@ function scrollParaEvilTwin() {
         btn.textContent = "🔴 DESLIGANDO...";
 
         await post("/api/desligar", {});
-        if (window.toast) toast("🔴 Desligando servidor. Religando em 3s...", "var(--vermelho)", 5000);
+        if (window.toast) toast("🔴 Desligando servidor. Religando em 3s...", "var(--vermelho)");
 
         setTimeout(() => {
           statusServidor = "desligado";
