@@ -4151,7 +4151,8 @@ class Handler(BaseHTTPRequestHandler):
             nome = caminho[5:]
             if nome.startswith("pacote/"):
                 return self._pacote(nome.split("/", 1)[1])
-            fn = getattr(self, f"_{metodo.lower()}_{nome}", None)
+            nome_normalizado = nome.replace("-", "_").replace("/", "_")
+            fn = getattr(self, f"_{metodo.lower()}_{nome_normalizado}", None)
             if fn is None:
                 return self._erro(404, f"Endpoint desconhecido: {metodo} {caminho}")
             return fn(qs) if metodo == "GET" else fn(self._corpo(), tok)
