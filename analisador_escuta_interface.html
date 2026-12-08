@@ -1573,6 +1573,14 @@ nav.abas, nav#abas {
             </div>
           </div>
 
+          <!-- REDES DISPONÍVEIS -->
+          <div style="margin-top:12px">
+            <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold">📡 REDES DISPONÍVEIS</div>
+            <div style="background:var(--bg3);border:1px solid var(--line);border-radius:8px;padding:12px;overflow-y:auto;max-height:200px" id="bfDash_redesList">
+              <div style="text-align:center;color:var(--dim);padding:20px;font-size:12px">Nenhuma rede descoberta. Clique na aba CAPTURA para escanear.</div>
+            </div>
+          </div>
+
           <!-- LOG VERBOSE -->
           <div style="margin-top:12px">
             <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold">📜 LOG EM TEMPO REAL</div>
@@ -6689,6 +6697,22 @@ function scrollParaEvilTwin() {
       document.getElementById("bfDash_bssid").textContent = "—";
       document.getElementById("bfDash_canal").textContent = "—";
       console.warn("⚠️ Nenhuma rede selecionada. Clique em uma rede primeiro.");
+    }
+
+    // 📊 Preencher lista de redes disponíveis
+    const listContainer = document.getElementById("bfDash_redesList");
+    if (M.redes && M.redes.length > 0) {
+      listContainer.innerHTML = M.redes.map((r, i) => `
+        <div style="padding:8px;margin-bottom:6px;background:var(--panel);border:1px solid var(--line);border-radius:4px;cursor:pointer;transition:all .2s"
+             onmouseover="this.style.borderColor='#ff9500';this.style.background='var(--bg2)'"
+             onmouseout="this.style.borderColor='var(--line)';this.style.background='var(--panel)'"
+             onclick="M.alvo={ssid:'${(r.ssid||'').replace(/'/g,"\\'")}',bssid:'${r.bssid}',canal:${r.canal_rede||6}};document.getElementById('bfDash_ssid').textContent='${(r.ssid||'DESCONHECIDO').replace(/'/g,"\\'")}';document.getElementById('bfDash_bssid').textContent='${r.bssid}';document.getElementById('bfDash_canal').textContent='${r.canal_rede||6}';if(window.toast)toast('✅ Rede selecionada: ${(r.ssid||'').replace(/'/g,"\\'")}','var(--verde)',3000);">
+          <div style="font-weight:bold;color:#0f0;font-size:12px">📡 ${r.ssid || "(oculta)"}</div>
+          <div style="color:var(--dim);font-size:10px">🔗 ${r.bssid} • 📍 Canal ${r.canal_rede || 6} • 📊 ${r.sinal || 0}dBm</div>
+        </div>
+      `).join("");
+    } else {
+      listContainer.innerHTML = '<div style="text-align:center;color:var(--dim);padding:20px;font-size:12px">Nenhuma rede descoberta. Clique na aba CAPTURA para escanear.</div>';
     }
 
     // Scroll para dashboard
