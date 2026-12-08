@@ -3731,7 +3731,7 @@ $$("[data-exp]").forEach(b => b.onclick = async () => {
 /* ====================================================================
    MODO DE CAPTURA (monitor principal / normal)
    ==================================================================== */
-const M = {wl: [], conf: null, alvo: null, redes: [], modoSel: "normal"};
+const M = {wl: [], conf: null, alvo: null, redes: [], modoSel: "normal", hopping_start_time: null};
 let pausarAtualizacaoRedes = false;
 const modoAtual = () => M.wl.some(i => i.tipo === "monitor") ? "monitor" : "normal";
 function mostrarInfo(aba) {
@@ -3928,8 +3928,19 @@ function desenhaCanais() {
   $("#hopOpc").classList.toggle("hidden", sel.value !== "hop");
   const ca = $("#mdCanalAtual");
   if (!w) ca.textContent = "Canal atual: —";
-  else if (hop && hop.ativo && hop.interface === w.nome) ca.textContent = `Canal atual: ${hop.canal ?? "…"} · varrendo ${hop.canais.length} canais a cada ${hop.intervalo} s`;
-  else ca.textContent = `Canal atual: ${w.canal ?? "—"}${w.freq ? ` (${w.freq} MHz)` : ""}`;
+  else if (hop && hop.ativo && hop.interface === w.nome) {
+    // Iniciar contador se ainda não começou
+    if (!M.hopping_start_time) {
+      M.hopping_start_time = Date.now();
+    }
+    // Calcular tempo decorrido em segundos
+    const segundos_passados = Math.floor((Date.now() - M.hopping_start_time) / 1000);
+    ca.textContent = `Canal atual: ${hop.canal ?? "…"} · varrendo ${hop.canais.length} canais a cada ${hop.intervalo} s · ⏱️ ${segundos_passados}s`;
+  } else {
+    // Resetar contador quando não está varrendo
+    M.hopping_start_time = null;
+    ca.textContent = `Canal atual: ${w.canal ?? "—"}${w.freq ? ` (${w.freq} MHz)` : ""}`;
+  }
   const rf = (S.status || {}).radio_freq_mhz, rc = rf ? (rf === 2484 ? 14 : rf < 3000 ? (rf - 2407) / 5 : (rf - 5000) / 5) : null;
   const varrendo = hop && hop.ativo, errado = !!(rf && w && w.tipo === "monitor" && !varrendo && w.canal && rc !== w.canal);
   if (rf && w && w.tipo === "monitor") ca.textContent += errado ? ` · ⚠ rádio recebendo em ${rf} MHz (canal ${rc}): a placa NÃO sintonizou o canal ${w.canal}` : ` · rádio recebendo em ${rf} MHz ✔`;
