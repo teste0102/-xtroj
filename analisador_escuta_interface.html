@@ -7147,6 +7147,13 @@ function scrollParaEvilTwin() {
         console.log("✅ DURAÇÃO preenchida: 30s");
       }
 
+      // 1️⃣.5️⃣ FECHAR o painel flutuante (já foi preenchido automaticamente)
+      const painel = document.getElementById("painelDeauthManual");
+      if (painel) {
+        console.log("🚫 Fechando painel de DEAUTH (já foi preenchido)");
+        painel.style.display = "none";
+      }
+
       // 2️⃣ Ir para aba MONITORAMENTO
       const btnMonit = document.getElementById("btnDashMonit");
       if (btnMonit) {
