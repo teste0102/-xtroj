@@ -6672,6 +6672,25 @@ function scrollParaEvilTwin() {
     document.getElementById("dashboardBruteForca").style.display = "block";
     document.getElementById("btnDashBF").style.borderBottom = "3px solid var(--ambar)";
 
+    // 📡 Preencher dashboard com dados da rede selecionada
+    const rede = M.alvo || (M.redes && M.redes[0]) || null;
+    if (rede) {
+      const ssid = rede.ssid || "DESCONHECIDO";
+      const bssid = (rede.bssid || "").toUpperCase().trim();
+      const canal = String(rede.canal || rede.canal_rede || 6);
+
+      document.getElementById("bfDash_ssid").textContent = ssid;
+      document.getElementById("bfDash_bssid").textContent = bssid;
+      document.getElementById("bfDash_canal").textContent = canal;
+
+      console.log("✅ Dashboard preenchido com rede: " + ssid + " (" + bssid + ") Canal " + canal);
+    } else {
+      document.getElementById("bfDash_ssid").textContent = "—";
+      document.getElementById("bfDash_bssid").textContent = "—";
+      document.getElementById("bfDash_canal").textContent = "—";
+      console.warn("⚠️ Nenhuma rede selecionada. Clique em uma rede primeiro.");
+    }
+
     // Scroll para dashboard
     setTimeout(() => {
       document.getElementById("dashboardBruteForca").scrollIntoView({
