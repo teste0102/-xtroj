@@ -2932,7 +2932,7 @@ $("#btnAuto").onclick = async () => {
     const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
     AUTO_IFACE = m.monitor || iface;
     // ✅ FIX #15: Adicionar hop (varredura de canais) na escuta automática
-    const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false, hop: true, hop_banda: "ambas", hop_intervalo: 0.4});
+    const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false, hop: true, hop_banda: "ambas", hop_intervalo: 1.0});
     limparLocal(); S.lf = null; atualizarStatus(d.status);
     toast(`✅ Alvo MAC limpo · Escuta automática em ${AUTO_IFACE}: 30 min, capturando TODO tráfego WiFi`, "var(--verde)", 9000);
     reconectar(); atualizarModo();
@@ -3226,7 +3226,7 @@ async function recarregar() {
           if (isMonitor) {
             opcoes_auto.hop = true;
             opcoes_auto.hop_banda = "ambas";
-            opcoes_auto.hop_intervalo = 0.4;
+            opcoes_auto.hop_intervalo = 1.0;
           }
           await post("/api/iniciar", opcoes_auto);
         } catch (e) {
@@ -3939,13 +3939,13 @@ function opcoesCanal(iface) {
   let v = $("#mdCanal").value;
   if (!ehMon(iface)) return {};
   if (!v) v = "hop";  // Padrão: hop habilitado
-  if (v === "hop") return {hop: true, hop_banda: $("#hopBanda").value, hop_intervalo: +$("#hopInt").value || 0.4};
+  if (v === "hop") return {hop: true, hop_banda: $("#hopBanda").value, hop_intervalo: +$("#hopInt").value || 1.0};
   return /^\d+$/.test(v) ? {canal: +v} : {};
 }
 async function ligarHop() {
   const w = placaCanal();
   try {
-    const d = await post("/api/wifi_hop", {interface: w.nome, ligar: true, banda: $("#hopBanda").value, intervalo: +$("#hopInt").value || 0.4});
+    const d = await post("/api/wifi_hop", {interface: w.nome, ligar: true, banda: $("#hopBanda").value, intervalo: +$("#hopInt").value || 1.0});
     M.hop = d.hop; desenhaCanais();
     msgModo(`Varredura ligada em ${w.nome}: canais ${d.hop.canais.join(", ")} a cada ${d.hop.intervalo} s.`, "ok");
   } catch (e) { msgModo("Falhou: " + e.message, "err"); }
@@ -6760,7 +6760,7 @@ function scrollParaEvilTwin() {
         incluir_proprio: false,
         hop: true,
         hop_banda: "ambas",
-        hop_intervalo: 0.4
+        hop_intervalo: 1.0
       });
 
       // 🌐 Atualiza e redes aparecem
