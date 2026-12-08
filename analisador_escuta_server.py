@@ -5065,10 +5065,9 @@ class Handler(BaseHTTPRequestHandler):
             self.app.log.error(f"Erro monitoramento deauth: {str(e)}", extra=L("ATAQUE"))
             return {"erro": str(e), "deauth_efetivo": False}
 
-    def _contar_clientes_conectados(self, bssid, iface_monitor, duracao=3):
-        """Conta clientes únicos conectados ao AP (baseado em endereços MAC)"""
+    def _listar_clientes_conectados(self, bssid, iface_monitor, duracao=3):
+        """Retorna LISTA de MACs dos clientes conectados ao AP"""
         try:
-            # Filtro tshark: buscar endereços de origem/destino associados ao BSSID
             cmd = [
                 "tshark", "-i", iface_monitor,
                 "-Y", f"(wlan.bssid == {bssid})",
@@ -5079,27 +5078,27 @@ class Handler(BaseHTTPRequestHandler):
 
             result = subprocess.run(cmd, capture_output=True, text=True, timeout=duracao+5)
 
-            # Extrair endereços MAC únicos (excluir broadcast e o próprio AP)
             clientes_unicos = set()
             for linha in result.stdout.split('\n'):
                 campos = linha.strip().split('\t')
                 if len(campos) >= 2:
                     sa, da = campos[0].strip(), campos[1].strip()
-                    # Se SA é o AP, DA é cliente. Se DA é o AP, SA é cliente
                     if sa and sa != bssid and sa != "ff:ff:ff:ff:ff:ff":
-                        if sa != "":
-                            clientes_unicos.add(sa.lower())
+                        clientes_unicos.add(sa.lower())
                     if da and da != bssid and da != "ff:ff:ff:ff:ff:ff":
-                        if da != "":
-                            clientes_unicos.add(da.lower())
+                        clientes_unicos.add(da.lower())
 
-            count = len(clientes_unicos)
-            self.app.log.debug(f"[CLIENTES] {bssid}: {count} clientes detectados", extra=L("ATAQUE"))
-            return count
+            lista_clientes = sorted(list(clientes_unicos))
+            self.app.log.debug(f"[CLIENTES] {bssid}: {len(lista_clientes)} clientes: {lista_clientes}", extra=L("ATAQUE"))
+            return lista_clientes
 
         except Exception as e:
-            self.app.log.warning(f"[CLIENTES] Erro contando clientes: {str(e)}", extra=L("ATAQUE"))
-            return 0
+            self.app.log.warning(f"[CLIENTES] Erro listando clientes: {str(e)}", extra=L("ATAQUE"))
+            return []
+
+    def _contar_clientes_conectados(self, bssid, iface_monitor, duracao=3):
+        """Conta clientes (wrapper para compatibilidade)"""
+        return len(self._listar_clientes_conectados(bssid, iface_monitor, duracao))
 
     def _monitorar_deauth_broadcast(self, bssid, iface_monitor, canal, duracao=30, callback=None):
         """Monitora efeito do deauth via detecção de tráfego (desconexão = queda de tráfego)"""
@@ -5110,7 +5109,8 @@ class Handler(BaseHTTPRequestHandler):
             self.app.log.debug(f"[DEAUTH INTELIGENTE] Fase 1: medindo baseline de tráfego...", extra=L("ATAQUE"))
 
             pacotes_antes = self._contar_pacotes_dados(bssid, iface_monitor, duracao=3)
-            clientes_antes_count = self._contar_clientes_conectados(bssid, iface_monitor, duracao=3)
+            clientes_antes_lista = self._listar_clientes_conectados(bssid, iface_monitor, duracao=3)
+            clientes_antes_count = len(clientes_antes_lista)
             clientes_detectados_por_trafego = pacotes_antes > 10  # Se >10 pacotes, há clientes
 
             if callback:
@@ -5118,6 +5118,7 @@ class Handler(BaseHTTPRequestHandler):
                     "metodo": "deauth_broadcast_inteligente",
                     "baseline_pacotes": pacotes_antes,
                     "clientes_antes_total": clientes_antes_count,
+                    "clientes_conectados": clientes_antes_lista,
                     "clientes_suspeitos": "sim" if clientes_detectados_por_trafego else "não detectados",
                     "bssid": bssid,
                     "timestamp": datetime.now().isoformat()
@@ -5132,7 +5133,7 @@ class Handler(BaseHTTPRequestHandler):
             tempo_desconexao = None
             tempo_inicio = time.time()
             pacotes_minimos = max(2, pacotes_antes // 10)  # Esperar por 90% de queda
-            clientes_desconectados_count = 0
+            clientes_desconectados_lista = []
 
             self.app.log.debug(f"[DEAUTH] Aguardando queda de tráfego (threshold: {pacotes_minimos} pkts)...", extra=L("ATAQUE"))
 
@@ -5144,9 +5145,9 @@ class Handler(BaseHTTPRequestHandler):
                     desconexao_detectada = True
                     tempo_desconexao = time.time() - tempo_inicio
 
-                    # Contar clientes que desconectaram
-                    clientes_agora = self._contar_clientes_conectados(bssid, iface_monitor, duracao=1)
-                    clientes_desconectados_count = max(0, clientes_antes_count - clientes_agora)
+                    # Listar clientes que desconectaram
+                    clientes_agora = self._listar_clientes_conectados(bssid, iface_monitor, duracao=1)
+                    clientes_desconectados_lista = [mac for mac in clientes_antes_lista if mac not in clientes_agora]
 
                     self.app.log.info(f"[DEAUTH] ❌ Desconexão detectada em {tempo_desconexao:.1f}s (tráfego caiu de {pacotes_antes} para {pacotes_agora})", extra=L("ATAQUE"))
 
@@ -5155,25 +5156,25 @@ class Handler(BaseHTTPRequestHandler):
                             "metodo": "queda_trafego",
                             "pacotes_antes": pacotes_antes,
                             "pacotes_depois": pacotes_agora,
-                            "clientes_desconectados_total": clientes_desconectados_count,
+                            "clientes_desconectados_total": len(clientes_desconectados_lista),
+                            "clientes_desconectados": clientes_desconectados_lista,
                             "tempo_decorrido": int(tempo_desconexao),
                             "timestamp": datetime.now().isoformat()
                         })
 
                         # Enviar evento de estatísticas
                         callback("monitoramento_estatisticas", {
-                            "clientes_antes": clientes_antes_count,
-                            "clientes_desconectados": clientes_desconectados_count,
-                            "clientes_reconectados": 0,
+                            "clientes_conectados": clientes_antes_lista,
+                            "clientes_desconectados": clientes_desconectados_lista,
+                            "clientes_reconectados": [],
                             "timestamp": datetime.now().isoformat()
                         })
                     break
 
             # 4️⃣ FASE 4: Monitorar volta de tráfego (reconexão = handshake!)
             reconexao_detectada = False
-            tempo_reconexao_dict = {}
             tempo_reconexao_secs = 0
-            clientes_reconectados_count = 0
+            clientes_reconectados_lista = []
 
             if desconexao_detectada:
                 self.app.log.debug(f"[DEAUTH] Aguardando reconexão (volta de tráfego)...", extra=L("ATAQUE"))
@@ -5187,9 +5188,9 @@ class Handler(BaseHTTPRequestHandler):
                         reconexao_detectada = True
                         tempo_reconexao_secs = int(time.time() - tempo_monitoramento_inicio)
 
-                        # Contar clientes que se reconectaram
-                        clientes_reconexao = self._contar_clientes_conectados(bssid, iface_monitor, duracao=1)
-                        clientes_reconectados_count = max(0, clientes_reconexao - (clientes_antes_count - clientes_desconectados_count))
+                        # Listar clientes que se reconectaram
+                        clientes_reconexao = self._listar_clientes_conectados(bssid, iface_monitor, duracao=1)
+                        clientes_reconectados_lista = [mac for mac in clientes_desconectados_lista if mac in clientes_reconexao]
 
                         self.app.log.info(f"[DEAUTH] ✅ Reconexão detectada em {tempo_reconexao_secs}s (tráfego voltou: {pacotes_reconexao} pkts)", extra=L("ATAQUE"))
 
@@ -5197,16 +5198,17 @@ class Handler(BaseHTTPRequestHandler):
                             callback("reconexao_detectada", {
                                 "metodo": "volta_trafego",
                                 "pacotes_reconexao": pacotes_reconexao,
-                                "clientes_reconectados_total": clientes_reconectados_count,
+                                "clientes_reconectados_total": len(clientes_reconectados_lista),
+                                "clientes_reconectados": clientes_reconectados_lista,
                                 "tempo_reconexao_segundos": tempo_reconexao_secs,
                                 "timestamp": datetime.now().isoformat()
                             })
 
                             # Enviar evento de estatísticas atualizado
                             callback("monitoramento_estatisticas", {
-                                "clientes_antes": clientes_antes_count,
-                                "clientes_desconectados": clientes_desconectados_count,
-                                "clientes_reconectados": clientes_reconectados_count,
+                                "clientes_conectados": clientes_antes_lista,
+                                "clientes_desconectados": clientes_desconectados_lista,
+                                "clientes_reconectados": clientes_reconectados_lista,
                                 "timestamp": datetime.now().isoformat()
                             })
                         break
@@ -5216,8 +5218,11 @@ class Handler(BaseHTTPRequestHandler):
                 "metodo": "deauth_broadcast_inteligente",
                 "baseline_pacotes": pacotes_antes,
                 "clientes_antes_total": clientes_antes_count,
-                "clientes_desconectados_total": clientes_desconectados_count,
-                "clientes_reconectados_total": clientes_reconectados_count,
+                "clientes_antes_lista": clientes_antes_lista,
+                "clientes_desconectados_total": len(clientes_desconectados_lista),
+                "clientes_desconectados_lista": clientes_desconectados_lista,
+                "clientes_reconectados_total": len(clientes_reconectados_lista),
+                "clientes_reconectados_lista": clientes_reconectados_lista,
                 "desconexao_detectada": desconexao_detectada,
                 "reconexao_detectada": reconexao_detectada,
                 "tempo_desconexao": int(tempo_desconexao) if tempo_desconexao else 0,
@@ -5232,9 +5237,9 @@ class Handler(BaseHTTPRequestHandler):
 
                 # Enviar evento final de estatísticas
                 callback("monitoramento_estatisticas", {
-                    "clientes_antes": clientes_antes_count,
-                    "clientes_desconectados": clientes_desconectados_count,
-                    "clientes_reconectados": clientes_reconectados_count,
+                    "clientes_conectados": clientes_antes_lista,
+                    "clientes_desconectados": clientes_desconectados_lista,
+                    "clientes_reconectados": clientes_reconectados_lista,
                     "timestamp": datetime.now().isoformat()
                 })
 

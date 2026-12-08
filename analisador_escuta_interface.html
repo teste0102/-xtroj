@@ -1855,32 +1855,39 @@ Aguardando início da sequência…
         <!-- DASHBOARD MONITORAMENTO: Monitoramento de Deauth -->
         <div id="dashboardMonitoramento" style="display:none">
           <!-- Título -->
-          <div style="font-size:14px;font-weight:bold;color:#38d6ff;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #38d6ff">💉 MONITORAMENTO DE DEAUTH</div>
+          <div style="font-size:14px;font-weight:bold;color:#38d6ff;margin-bottom:16px;padding-bottom:8px;border-bottom:2px solid #38d6ff">💉 MONITORAMENTO DE DEAUTH</div>
 
-          <!-- CARDS PRINCIPAIS - CONTADORES -->
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
-            <!-- Clientes Antes -->
-            <div style="background:var(--bg2);border:1px solid #38d6ff;border-radius:8px;padding:14px;text-align:center">
-              <div style="font-size:28px">👥</div>
-              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Antes</div>
-              <div style="font-size:24px;font-weight:bold;color:#38d6ff;margin-top:6px" id="monit_antes">0</div>
-              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes conectados</div>
+          <!-- 3 BLOCOS SEPARADOS -->
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px">
+
+            <!-- BLOCO 1: CONECTADOS -->
+            <div style="background:var(--bg2);border:2px solid #38d6ff;border-radius:8px;padding:14px">
+              <div style="font-size:12px;font-weight:bold;color:#38d6ff;margin-bottom:12px;display:flex;align-items:center;gap:6px">
+                <span>👥</span> CONECTADOS
+              </div>
+              <div id="monit_conectados" style="display:grid;gap:6px">
+                <div style="font-size:11px;color:var(--dim)">Nenhum cliente detectado</div>
+              </div>
             </div>
 
-            <!-- Clientes Desconectados -->
-            <div style="background:var(--bg2);border:1px solid #ff6400;border-radius:8px;padding:14px;text-align:center">
-              <div style="font-size:28px">❌</div>
-              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Deslogou</div>
-              <div style="font-size:24px;font-weight:bold;color:#ff6400;margin-top:6px" id="monit_deslogou">0</div>
-              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes desconectados</div>
+            <!-- BLOCO 2: DESCONECTADOS (CINZA) -->
+            <div style="background:var(--bg2);border:2px solid #808080;border-radius:8px;padding:14px;opacity:0.7">
+              <div style="font-size:12px;font-weight:bold;color:#a0a0a0;margin-bottom:12px;display:flex;align-items:center;gap:6px">
+                <span>❌</span> DESCONECTADOS
+              </div>
+              <div id="monit_desconectados" style="display:grid;gap:6px">
+                <div style="font-size:11px;color:var(--dim)">Nenhum desconectado</div>
+              </div>
             </div>
 
-            <!-- Clientes Reconectados -->
-            <div style="background:var(--bg2);border:1px solid #2bff88;border-radius:8px;padding:14px;text-align:center">
-              <div style="font-size:28px">✅</div>
-              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Logou</div>
-              <div style="font-size:24px;font-weight:bold;color:#2bff88;margin-top:6px" id="monit_logou">0</div>
-              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes reconectados</div>
+            <!-- BLOCO 3: RECONECTADOS -->
+            <div style="background:var(--bg2);border:2px solid #2bff88;border-radius:8px;padding:14px">
+              <div style="font-size:12px;font-weight:bold;color:#2bff88;margin-bottom:12px;display:flex;align-items:center;gap:6px">
+                <span>✅</span> RECONECTADOS
+              </div>
+              <div id="monit_reconectados" style="display:grid;gap:6px">
+                <div style="font-size:11px;color:var(--dim)">Nenhum reconectado</div>
+              </div>
             </div>
           </div>
 
@@ -8410,6 +8417,64 @@ function scrollParaEvilTwin() {
     }
   };
 
+  // 🎨 RENDERIZAR CARDS DE CLIENTES NOS 3 BLOCOS
+  window.renderizarCardCliente = function(mac, container, cinza=false) {
+    const card = document.createElement("div");
+    card.style.cssText = `
+      background: ${cinza ? '#3a3a3a' : 'var(--bg1)'};
+      border: 1px solid ${cinza ? '#666' : '#38d6ff'};
+      border-radius: 6px;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 11px;
+      color: ${cinza ? '#888' : '#38d6ff'};
+      text-align: center;
+      word-break: break-all;
+      opacity: ${cinza ? '0.7' : '1'};
+    `;
+    card.textContent = mac;
+    container.appendChild(card);
+  };
+
+  // 📊 ATUALIZAR BLOCOS DE MONITORAMENTO
+  window.atualizarBlocosMonitoramento = function(conectados=[], desconectados=[], reconectados=[]) {
+    const divConectados = document.getElementById("monit_conectados");
+    const divDesconectados = document.getElementById("monit_desconectados");
+    const divReconectados = document.getElementById("monit_reconectados");
+
+    // Limpar blocos
+    if (divConectados) divConectados.innerHTML = "";
+    if (divDesconectados) divDesconectados.innerHTML = "";
+    if (divReconectados) divReconectados.innerHTML = "";
+
+    // Renderizar conectados
+    if (divConectados) {
+      if (conectados.length === 0) {
+        divConectados.innerHTML = '<div style="font-size:11px;color:var(--dim)">Nenhum cliente detectado</div>';
+      } else {
+        conectados.forEach(mac => window.renderizarCardCliente(mac, divConectados, false));
+      }
+    }
+
+    // Renderizar desconectados (CINZA)
+    if (divDesconectados) {
+      if (desconectados.length === 0) {
+        divDesconectados.innerHTML = '<div style="font-size:11px;color:var(--dim)">Nenhum desconectado</div>';
+      } else {
+        desconectados.forEach(mac => window.renderizarCardCliente(mac, divDesconectados, true));
+      }
+    }
+
+    // Renderizar reconectados
+    if (divReconectados) {
+      if (reconectados.length === 0) {
+        divReconectados.innerHTML = '<div style="font-size:11px;color:var(--dim)">Nenhum reconectado</div>';
+      } else {
+        reconectados.forEach(mac => window.renderizarCardCliente(mac, divReconectados, false));
+      }
+    }
+  };
+
   // 🔄 SSE LISTENER: .PCAP CONVERSION FEEDBACK
   window.iniciarListenerPCAPConversion = function() {
     try {
@@ -8438,41 +8503,84 @@ function scrollParaEvilTwin() {
       eventSource.addEventListener("monitoramento_inicio", (e) => {
         try {
           const data = JSON.parse(e.data);
-          const logEl = document.getElementById("bfDash_log");
-          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[DEAUTH] 📊 Monitorando ${data.clientes_count} cliente(s)...</div>`;
-          if (window.toast) window.toast(`📊 Monitorando ${data.clientes_count} cliente(s)`, "var(--ciano)");
-        } catch (err) { console.log("Parse erro monitoramento_inicio"); }
+          const logEl = document.getElementById("monit_log");
+          const conectados = data.clientes_conectados || [];
+
+          // Atualizar blocos
+          if (window.atualizarBlocosMonitoramento) {
+            window.atualizarBlocosMonitoramento(conectados, [], []);
+          }
+
+          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[INIT] 📊 Monitorando ${conectados.length} cliente(s)</div>`;
+          if (window.toast) window.toast(`📊 Monitorando ${conectados.length} cliente(s)`, "#38d6ff");
+        } catch (err) { console.log("Parse erro monitoramento_inicio:", err); }
       });
 
       eventSource.addEventListener("desconexao_detectada", (e) => {
         try {
           const data = JSON.parse(e.data);
-          const logEl = document.getElementById("bfDash_log");
-          if (logEl) logEl.innerHTML += `<div style="color:#ffb020">⏱️ ${data.tempo_decorrido}s: ❌ DESCONEXÃO detectada (${data.total_desconectados}/${data.total_desconectados})</div>`;
-          if (window.toast) window.toast(`❌ Cliente desconectado em ${data.tempo_decorrido}s`, "var(--ambar)");
-        } catch (err) { console.log("Parse erro desconexao"); }
+          const logEl = document.getElementById("monit_log");
+          const desconectados = data.clientes_desconectados || [];
+
+          // Atualizar blocos
+          if (window.atualizarBlocosMonitoramento) {
+            const conectados = data.clientes_conectados || [];
+            window.atualizarBlocosMonitoramento(conectados, desconectados, []);
+          }
+
+          if (logEl) logEl.innerHTML += `<div style="color:#ffb020">[${data.tempo_decorrido}s] ❌ DESCONEXÃO detectada (${desconectados.length} saíram)</div>`;
+          if (window.toast) window.toast(`❌ ${desconectados.length} cliente(s) desconectado(s) em ${data.tempo_decorrido}s`, "#ff6400");
+        } catch (err) { console.log("Parse erro desconexao:", err); }
       });
 
       eventSource.addEventListener("reconexao_detectada", (e) => {
         try {
           const data = JSON.parse(e.data);
-          const logEl = document.getElementById("bfDash_log");
-          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">✅ ${data.tempo_decorrido}s: RECONEXÃO detectada (${data.total_reconectados} voltaram)</div>`;
-          if (window.toast) window.toast(`✅ Cliente reconectou em ${data.tempo_decorrido}s`, "var(--verde)", 5000);
-        } catch (err) { console.log("Parse erro reconexao"); }
+          const logEl = document.getElementById("monit_log");
+          const reconectados = data.clientes_reconectados || [];
+          const desconectados = data.clientes_desconectados || [];
+          const conectados = data.clientes_conectados || [];
+
+          // Atualizar blocos
+          if (window.atualizarBlocosMonitoramento) {
+            window.atualizarBlocosMonitoramento(conectados, desconectados, reconectados);
+          }
+
+          if (logEl) logEl.innerHTML += `<div style="color:#2bff88">[${data.tempo_reconexao_segundos}s] ✅ RECONEXÃO detectada (${reconectados.length} voltaram)</div>`;
+          if (window.toast) window.toast(`✅ ${reconectados.length} cliente(s) reconectado(s) em ${data.tempo_reconexao_segundos}s`, "#2bff88", 5000);
+        } catch (err) { console.log("Parse erro reconexao:", err); }
+      });
+
+      eventSource.addEventListener("monitoramento_estatisticas", (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          const conectados = data.clientes_conectados || [];
+          const desconectados = data.clientes_desconectados || [];
+          const reconectados = data.clientes_reconectados || [];
+
+          // Atualizar blocos
+          if (window.atualizarBlocosMonitoramento) {
+            window.atualizarBlocosMonitoramento(conectados, desconectados, reconectados);
+          }
+        } catch (err) { console.log("Parse erro monitoramento_estatisticas:", err); }
       });
 
       eventSource.addEventListener("monitoramento_resultado", (e) => {
         try {
           const data = JSON.parse(e.data);
-          const logEl = document.getElementById("bfDash_log");
+          const logEl = document.getElementById("monit_log");
           const icon = data.deauth_efetivo ? "✅" : "⚠️";
-          if (logEl) logEl.innerHTML += `<div style="color:${data.deauth_efetivo ? '#2bff88' : '#ff9500'}">${icon} RESULTADO: ${data.resumo}</div>`;
-          if (window.toast) {
-            const msg = data.deauth_efetivo ? `✅ Deauth efetivo! ${data.desconectados} desconectados` : `⚠️ Deauth incompleto`;
-            window.toast(msg, data.deauth_efetivo ? "var(--verde)" : "var(--ambar)", 8000);
+
+          if (logEl) {
+            logEl.innerHTML += `<div style="color:${data.deauth_efetivo ? '#2bff88' : '#ff9500'}">${icon} RESULTADO: ${data.resumo}</div>`;
+            logEl.innerHTML += `<div style="color:#888;font-size:10px">Antes: ${data.clientes_antes_total} | Desconectados: ${data.clientes_desconectados_total} | Reconectados: ${data.clientes_reconectados_total}</div>`;
           }
-        } catch (err) { console.log("Parse erro resultado"); }
+
+          if (window.toast) {
+            const msg = data.deauth_efetivo ? `✅ Deauth efetivo!` : `⚠️ Deauth incompleto`;
+            window.toast(msg, data.deauth_efetivo ? "#2bff88" : "#ff9500", 8000);
+          }
+        } catch (err) { console.log("Parse erro resultado:", err); }
       });
     } catch (e) {
       console.log("⚠️ SSE listener setup:", e.message);
