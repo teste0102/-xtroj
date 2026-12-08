@@ -6645,6 +6645,17 @@ function scrollParaEvilTwin() {
 
     try {
       const token = sessionStorage.getItem("token");
+      
+      // 🛑 CORREÇÃO: Parar captura antes de iniciar Brute Force B
+      // Evita erro 409 "operacao_ativa em andamento"
+      try {
+        console.log("🛑 Parando captura para evitar erro 409...");
+        const stopRes = await fetch(`/api/parar?token=${token}`, { method: "POST", body: JSON.stringify({}) });
+        await new Promise(r => setTimeout(r, 1000)); // Aguardar 1s
+      } catch (e) {
+        console.warn("⚠️ Erro ao parar captura (OK se já estava parada):", e.message);
+      }
+      
       const url = `/api/brute_force_start?token=${token}`;
 
       const response = await fetch(url, {
@@ -7331,6 +7342,15 @@ function scrollParaEvilTwin() {
     btn.textContent = "🔥 ATACANDO...";
 
     try {
+      // 🛑 CORREÇÃO: Parar captura antes de iniciar Brute Force
+      try {
+        console.log("🛑 Parando captura para evitar erro 409...");
+        await fetch(S.api + "/api/parar?token=" + S.token, { method: "POST", body: JSON.stringify({}) });
+        await new Promise(r => setTimeout(r, 1000)); // Aguardar 1s
+      } catch (e) {
+        console.warn("⚠️ Erro ao parar captura (OK se já estava parada):", e.message);
+      }
+
       console.log("🔥 Iniciando Brute Force GPU:", {ssid, bssid, wordlist});
       toast("🔥 Brute Force GPU iniciado!", "var(--verde)");
 

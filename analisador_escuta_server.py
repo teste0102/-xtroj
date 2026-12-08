@@ -3985,6 +3985,7 @@ class ParallelWordlistCracker:
                 hashcat_bin,
                 "-m", "22000",          # WPA2-PBKDF2-PMKID+EAPOL ou WPA3
                 "-a", "0",               # Ataque dicionário
+                "-d", "1",               # Forçar GPU (Device #1)
                 "-O",                    # Otimização de GPU
                 "--workload-profile=4",  # Perfil máximo
                 "--quiet",               # Output silencioso
@@ -4000,6 +4001,11 @@ class ParallelWordlistCracker:
                     timeout=self.timeout_por_wordlist,
                     text=True
                 )
+
+                # Logar stderr se houver erros (diagnóstico de GPU)
+                if resultado.stderr:
+                    stderr_lines = resultado.stderr.strip().split('\n')[:3]  # Primeiras 3 linhas
+                    logger.debug(f"[{wl_nome}] Hashcat stderr: {' | '.join(stderr_lines)}", extra=L("CRACK")) if logger else None
 
                 # Hashcat retorna 0 se encontrou, 1 se não encontrou, outros erros
                 if resultado.returncode == 0:
@@ -4033,9 +4039,15 @@ class ParallelWordlistCracker:
                 elif resultado.returncode == 1:
                     if logger:
                         logger.debug(f"[{wl_nome}] Nenhuma senha encontrada com esta wordlist", extra=L("CRACK"))
-                else:
+                elif resultado.returncode == 244:
+                    # Hash parsing error - likely invalid .cap file format
                     if logger:
-                        logger.warning(f"[{wl_nome}] Hashcat retornou código {resultado.returncode}: {resultado.stderr[:200]}", extra=L("CRACK"))
+                        logger.warning(f"[{wl_nome}] Erro ao parsear hash (código 244) - arquivo .cap pode estar inválido", extra=L("CRACK"))
+                else:
+                    # Outros erros
+                    if logger:
+                        stderr_msg = resultado.stderr[:200] if resultado.stderr else "Sem detalhes"
+                        logger.warning(f"[{wl_nome}] Hashcat retornou código {resultado.returncode}: {stderr_msg}", extra=L("CRACK"))
 
             except subprocess.TimeoutExpired:
                 if logger:
@@ -5734,6 +5746,8 @@ class Handler(BaseHTTPRequestHandler):
 
         # 🛡️ PROTEÇÃO MÚTUA: Se Evil Twin estiver rodando, parar primeiro
         with self.app.lock_operacao:
+            if self.app.operacao_ativa and self.app.operacao_ativa not in ("brute_force", "evil_twin"):
+                return self._erro(409, f"Operação {self.app.operacao_ativa} em andamento")
             if self.app.operacao_ativa == "evil_twin":
                 self.app.log.info("⚠️ Evil Twin ativo - parando para iniciar Brute Force...", extra=L("ATAQUE"))
                 try:
