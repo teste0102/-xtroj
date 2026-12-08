@@ -1639,6 +1639,103 @@ nav.abas, nav#abas {
             </div>
           </div>
 
+          <!-- 🔥 MONITOR DE PROGRESSO EM TEMPO REAL (30s) -->
+          <div style="background:var(--bg2);border:2px solid #ff9500;border-radius:8px;padding:14px;margin-top:12px">
+            <div style="font-size:12px;color:#ff9500;font-weight:bold;margin-bottom:10px">🔥 MONITOR PROGRESSO (atualiza a cada 30s)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+              <!-- 📋 Wordlist -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📋 Wordlist</div>
+                <div style="font-size:14px;font-weight:bold;color:#38d6ff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="Nome da wordlist" id="bfDash_wl_monitor">—</div>
+              </div>
+
+              <!-- 🔑 Senhas Testadas -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔑 Testadas</div>
+                <div style="font-size:14px;font-weight:bold;color:#2bff88;font-family:monospace" id="bfDash_tentativas">0</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="bfDash_progresso">de 0</div>
+              </div>
+
+              <!-- ⚡ Velocidade -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">⚡ Velocidade</div>
+                <div style="font-size:14px;font-weight:bold;color:#ffb020;font-family:monospace" id="bfDash_velocidade">0 H/s</div>
+              </div>
+
+              <!-- 🎯 Progresso % -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🎯 Progresso</div>
+                <div style="font-size:14px;font-weight:bold;color:#ffd34d;font-family:monospace" id="bfDash_progressoPct">0%</div>
+                <div style="background:var(--bg3);border-radius:4px;height:6px;overflow:hidden;margin:6px 0">
+                  <div id="bfDash_progressoBar" style="height:100%;width:0%;background:linear-gradient(90deg,#ff9500,#ffff00);transition:width 0.3s"></div>
+                </div>
+              </div>
+
+              <!-- 🕐 Tempo Restante -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🕐 Restante</div>
+                <div style="font-size:14px;font-weight:bold;color:#ff7ac8;font-family:monospace" id="bfDash_tempoRestante">—</div>
+              </div>
+
+              <!-- ✅ Senhas Encontradas -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">✅ Encontradas</div>
+                <div style="font-size:14px;font-weight:bold;color:#2bff88;font-family:monospace" id="bfDash_senhasCount">0</div>
+              </div>
+            </div>
+            <!-- Senhas encontradas (expandível) -->
+            <div id="bfDash_senhasEncontradas" style="margin-top:12px"></div>
+          </div>
+
+          <!-- ESTATÍSTICAS EM TEMPO REAL -->
+          <div style="background:var(--bg2);border:1px solid #2bff88;border-radius:8px;padding:14px;margin-top:12px">
+            <div style="font-size:12px;color:#2bff88;font-weight:bold;margin-bottom:10px">📈 ESTATÍSTICAS EM TEMPO REAL (atualiza a cada 30s)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+              <!-- Tempo Decorrido -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">⏱️ Tempo Decorrido</div>
+                <div style="font-size:18px;font-weight:bold;color:#38d6ff;font-family:monospace" id="statDash_tempo">00:00:00</div>
+              </div>
+
+              <!-- ETA -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🕐 ETA</div>
+                <div style="font-size:18px;font-weight:bold;color:#ffb020;font-family:monospace" id="statDash_eta">--:--:--</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="statDash_eta_status">Calculando...</div>
+              </div>
+
+              <!-- Taxa de Testes -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📊 Taxa Testes/s</div>
+                <div style="font-size:18px;font-weight:bold;color:#ff7ac8" id="statDash_rate">0 K/s</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="statDash_rate_detail">0 tentativas</div>
+              </div>
+
+              <!-- Ciclos Completados -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔄 Ciclos</div>
+                <div style="font-size:18px;font-weight:bold;color:#7aa7ff" id="statDash_cycles">0</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="statDash_cycles_detail">wordlist ciclos</div>
+              </div>
+
+              <!-- Eficiência GPU -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">⚡ Eficiência GPU</div>
+                <div style="font-size:18px;font-weight:bold;color:#2bff88" id="statDash_efficiency">0 p/s</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="statDash_efficiency_detail">senhas por segundo</div>
+              </div>
+
+              <!-- Progresso Percentual -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">📍 Progresso</div>
+                <div style="font-size:18px;font-weight:bold;color:#ffd34d" id="statDash_progress">0%</div>
+                <div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;margin:6px 0">
+                  <div id="statDash_progress_bar" style="height:100%;width:0%;background:linear-gradient(90deg,#2bff88,#ffd34d);transition:width 0.3s"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- REDES DISPONÍVEIS -->
           <div style="margin-top:12px">
             <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold">📡 REDES DISPONÍVEIS</div>
@@ -6530,6 +6627,7 @@ function scrollParaEvilTwin() {
       // ✅ FIX #6: Iniciar polling IMEDIATAMENTE para mostrar progresso
       window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
       window.iniciarPollingGPUStats(); // 🔄 Iniciar polling GPU stats a cada 30s
+      window.iniciarPollingBruteForce(); // 🔄 Iniciar polling Brute Force a cada 30s
       console.log("🔄 Dashboard polling iniciado");
     } catch (e) {
       console.error("❌ ERRO em iniciarSequenciaEvil_A:", e);
@@ -7008,6 +7106,7 @@ function scrollParaEvilTwin() {
       // 6️⃣ Iniciar polling do dashboard (redundante mas garante atualização)
       if (window.iniciarPollingDashboard) {
         window.iniciarPollingDashboard();
+        window.iniciarPollingBruteForce(); // 🔄 Iniciar polling Brute Force
         console.log("🔄 Polling do dashboard iniciado (500ms)");
       }
 
@@ -7462,10 +7561,14 @@ function scrollParaEvilTwin() {
     if (window.cronometroInterval) clearInterval(window.cronometroInterval);
     window.dashboardInterval = setInterval(() => window.atualizarDashboard(), 500);
     window.cronometroInterval = setInterval(atualizarCronometro, 1000);
+    // ✅ Iniciar polling de estatísticas sincronizado com dashboard
+    if (window.iniciarPollingEstatisticas) window.iniciarPollingEstatisticas();
   };
   window.pararPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
     window.dashboardInterval = null;
+    // ✅ Parar polling de estatísticas
+    if (window.pararPollingEstatisticas) window.pararPollingEstatisticas();
   };
 
   // 🔄 POLLING A CADA 30 SEGUNDOS: Atualiza log com 2 colunas
@@ -7602,8 +7705,225 @@ function scrollParaEvilTwin() {
       poll();
       window.iniciarPollingDashboard();
       window.iniciarPollingLog();
+      window.iniciarPollingBruteForce(); // 🔥 Monitor de Brute Force
     }
   });
+
+  // 🔥 POLLING BRUTE FORCE A CADA 30 SEGUNDOS: Monitor progresso em tempo real
+  window.bruteForceProgressInterval = null;
+  window.iniciarPollingBruteForce = function() {
+    if (window.bruteForceProgressInterval) clearInterval(window.bruteForceProgressInterval);
+    window.atualizarProgessoBruteForce(); // Atualiza IMEDIATAMENTE
+    window.bruteForceProgressInterval = setInterval(window.atualizarProgessoBruteForce, 30000); // A cada 30s
+  };
+  window.pararPollingBruteForce = function() {
+    if (window.bruteForceProgressInterval) clearInterval(window.bruteForceProgressInterval);
+    window.bruteForceProgressInterval = null;
+  };
+
+  window.atualizarProgessoBruteForce = async function() {
+    try {
+      const res = await fetch(S.api + "/api/brute_force_progress?token=" + S.token);
+      if (!res.ok) throw new Error("Erro ao obter progresso");
+      const data = await res.json();
+
+      if (!data.ok) return;
+
+      // 📋 Wordlist atual (monitor panel)
+      const wlMonEl = document.getElementById("bfDash_wl_monitor");
+      if (wlMonEl) wlMonEl.textContent = data.wordlist || "—";
+
+      // Atualizar wordlist info também
+      const wlEl = document.getElementById("bfDash_wl");
+      if (wlEl) wlEl.textContent = data.wordlist || "rockyou.txt";
+
+      // 🔑 Senhas testadas (número absoluto)
+      const tentEl = document.getElementById("bfDash_tentativas");
+      if (tentEl) tentEl.textContent = fmtN(data.tentativas || 0);
+
+      // 🎯 Progresso (X de Y senhas)
+      const progEl = document.getElementById("bfDash_progresso");
+      if (progEl) progEl.textContent = `de ${fmtN(data.total_tentativas || 0)}`;
+
+      // ⚡ Velocidade (tries/segundo)
+      const velEl = document.getElementById("bfDash_velocidade");
+      if (velEl) {
+        const tps = data.velocidade_tps || 0;
+        if (tps > 1000000) velEl.textContent = (tps / 1000000).toFixed(1) + " MH/s";
+        else if (tps > 1000) velEl.textContent = (tps / 1000).toFixed(1) + " KH/s";
+        else velEl.textContent = Math.round(tps) + " H/s";
+      }
+
+      // 🎯 Progresso % e Barra
+      const pctEl = document.getElementById("bfDash_progressoPct");
+      if (pctEl) pctEl.textContent = (data.progresso_pct || 0).toFixed(1) + "%";
+
+      const barEl = document.getElementById("bfDash_progressoBar");
+      if (barEl) barEl.style.width = Math.min(100, data.progresso_pct || 0) + "%";
+
+      // 🕐 Tempo restante
+      const tempoRestEl = document.getElementById("bfDash_tempoRestante");
+      if (tempoRestEl) {
+        if (!data.ativo && (data.progresso_pct || 0) < 100) {
+          tempoRestEl.textContent = "—";
+        } else if (data.tempo_restante <= 0) {
+          tempoRestEl.textContent = "Finalizando";
+        } else {
+          const seg = data.tempo_restante || 0;
+          const h = Math.floor(seg / 3600);
+          const m = Math.floor((seg % 3600) / 60);
+          const s = seg % 60;
+          tempoRestEl.textContent = h > 0 ? `${h}h ${m}m` : m > 0 ? `${m}m ${s}s` : `${s}s`;
+        }
+      }
+
+      // ✅ Senhas encontradas
+      const countEl = document.getElementById("bfDash_senhasCount");
+      if (countEl) countEl.textContent = (data.senhas_encontradas || []).length;
+
+      const senhasEl = document.getElementById("bfDash_senhasEncontradas");
+      if (senhasEl && data.senhas_encontradas && data.senhas_encontradas.length > 0) {
+        const html = data.senhas_encontradas.map((s, i) => {
+          const ts = new Date(s.timestamp);
+          const hora = ts.toLocaleTimeString();
+          return `<div style="background:var(--bg3);border-left:3px solid #2bff88;border-radius:4px;padding:8px;margin-top:8px;font-size:11px">
+            <div style="color:#2bff88;font-weight:bold">✅ Senha ${i + 1}</div>
+            <div style="color:var(--dim);margin:4px 0">Hash: <span style="color:#38d6ff;font-family:monospace">${s.hash}</span></div>
+            <div style="color:var(--dim)">Tempo: ${s.tempo}s | ${hora}</div>
+          </div>`;
+        }).join("");
+        senhasEl.innerHTML = html;
+      } else if (senhasEl) {
+        senhasEl.innerHTML = "";
+      }
+
+      // Status geral
+      const statusEl = document.getElementById("bfDash_status");
+      if (statusEl) statusEl.textContent = data.status || "Aguardando…";
+
+    } catch (e) {
+      console.log("Brute Force progress polling:", e.message);
+    }
+  };
+
+  // 📈 ATUALIZAR ESTATÍSTICAS EM TEMPO REAL A CADA 30 SEGUNDOS
+  window.estatisticasInterval = null;
+  window.iniciarPollingEstatisticas = function() {
+    if (window.estatisticasInterval) clearInterval(window.estatisticasInterval);
+    window.atualizarEstatisticasTempoReal(); // Atualiza IMEDIATAMENTE
+    window.estatisticasInterval = setInterval(window.atualizarEstatisticasTempoReal, 30000); // A cada 30s
+  };
+  window.pararPollingEstatisticas = function() {
+    if (window.estatisticasInterval) clearInterval(window.estatisticasInterval);
+    window.estatisticasInterval = null;
+  };
+
+  window.atualizarEstatisticasTempoReal = async function() {
+    try {
+      // Buscar dados do dashboard atual
+      const data = await api("/api/status_sequencia_wpa2");
+      if (!data) return;
+
+      const progresso = parseInt(data.progresso || 0);
+      const velocidade = parseInt(data.hashcat_speed || 0);
+      const tempoDecorrido = parseInt(data.tempo_decorrido || 0);
+
+      // ⏱️ TEMPO DECORRIDO (HH:MM:SS)
+      const h = Math.floor(tempoDecorrido / 3600);
+      const m = Math.floor((tempoDecorrido % 3600) / 60);
+      const s = tempoDecorrido % 60;
+      const tempoFormatado = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      const tempoEl = document.getElementById("statDash_tempo");
+      if (tempoEl) tempoEl.textContent = tempoFormatado;
+
+      // 🕐 ETA (Estimado para terminar)
+      let etaTexto = "--:--:--";
+      let etaStatus = "Calculando...";
+      if (velocidade > 0 && progresso < 100 && progresso > 0) {
+        // ETA = (100 - progresso) / velocidade (em % por segundo)
+        // Considerando que a velocidade é tries/segundo, estimamos:
+        // Tempo restante = (100 - progresso) / (progresso / tempoDecorrido)
+        if (tempoDecorrido > 0) {
+          const velocidadeProgresso = progresso / tempoDecorrido; // % por segundo
+          const tempoRestante = Math.ceil((100 - progresso) / velocidadeProgresso);
+
+          const hEta = Math.floor(tempoRestante / 3600);
+          const mEta = Math.floor((tempoRestante % 3600) / 60);
+          const sEta = tempoRestante % 60;
+          etaTexto = `${String(hEta).padStart(2, '0')}:${String(mEta).padStart(2, '0')}:${String(sEta).padStart(2, '0')}`;
+
+          if (hEta > 0) {
+            etaStatus = `~${hEta}h restante`;
+          } else if (mEta > 0) {
+            etaStatus = `~${mEta}m restante`;
+          } else {
+            etaStatus = `~${sEta}s restante`;
+          }
+        }
+      } else if (progresso >= 100) {
+        etaTexto = "CONCLUÍDO";
+        etaStatus = "100%";
+      }
+      const etaEl = document.getElementById("statDash_eta");
+      if (etaEl) etaEl.textContent = etaTexto;
+      const etaStatusEl = document.getElementById("statDash_eta_status");
+      if (etaStatusEl) etaStatusEl.textContent = etaStatus;
+
+      // 📊 TAXA DE TESTES/SEGUNDO
+      let rateTexto = "0 K/s";
+      let rateDetail = "0 tentativas";
+      if (velocidade > 0) {
+        rateTexto = velocidade > 1000000 ? (velocidade / 1000000).toFixed(1) + " M/s" :
+                    velocidade > 1000 ? (velocidade / 1000).toFixed(1) + " K/s" :
+                    velocidade + " /s";
+        // Calcula total de tentativas aproximado
+        const totalTentativas = Math.round((velocidade * tempoDecorrido) / 1000);
+        rateDetail = fmtN(totalTentativas) + " tentativas";
+      }
+      const rateEl = document.getElementById("statDash_rate");
+      if (rateEl) rateEl.textContent = rateTexto;
+      const rateDetailEl = document.getElementById("statDash_rate_detail");
+      if (rateDetailEl) rateDetailEl.textContent = rateDetail;
+
+      // 🔄 CICLOS COMPLETADOS
+      let cyclesTexto = "0";
+      let cyclesDetail = "wordlist ciclos";
+      if (velocidade > 0 && tempoDecorrido > 0) {
+        // Estimamos ciclos como: (progresso / 100) * número de ciclos (aproximado)
+        const ciclosEstimados = Math.floor(progresso / 10); // Aproximação
+        cyclesTexto = fmtN(ciclosEstimados);
+        cyclesDetail = ciclosEstimados > 1 ? "ciclos completados" : "ciclo em progresso";
+      }
+      const cyclesEl = document.getElementById("statDash_cycles");
+      if (cyclesEl) cyclesEl.textContent = cyclesTexto;
+      const cyclesDetailEl = document.getElementById("statDash_cycles_detail");
+      if (cyclesDetailEl) cyclesDetailEl.textContent = cyclesDetail;
+
+      // ⚡ EFICIÊNCIA GPU (senhas/segundo)
+      let efficiencyTexto = "0 p/s";
+      let efficiencyDetail = "senhas por segundo";
+      if (velocidade > 0) {
+        // A eficiência é aproximadamente a velocidade em K tries/segundo
+        const eficiencia = (velocidade / 1000).toFixed(1);
+        efficiencyTexto = eficiencia + " K p/s";
+        efficiencyDetail = `${fmtN(velocidade)} senhas testadas/s`;
+      }
+      const effEl = document.getElementById("statDash_efficiency");
+      if (effEl) effEl.textContent = efficiencyTexto;
+      const effDetailEl = document.getElementById("statDash_efficiency_detail");
+      if (effDetailEl) effDetailEl.textContent = efficiencyDetail;
+
+      // 📍 PROGRESSO PERCENTUAL
+      const progressEl = document.getElementById("statDash_progress");
+      if (progressEl) progressEl.textContent = progresso + "%";
+      const progressBarEl = document.getElementById("statDash_progress_bar");
+      if (progressBarEl) progressBarEl.style.width = progresso + "%";
+
+      console.log("✅ Estatísticas atualizadas:", {progresso, velocidade, tempo: tempoFormatado, eta: etaTexto});
+    } catch (e) {
+      console.log("Estatísticas polling:", e.message);
+    }
+  };
 
   // ========================================================================
   // 🔑 GERENCIAMENTO DE TOKEN
