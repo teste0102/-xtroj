@@ -5211,7 +5211,8 @@ class Handler(BaseHTTPRequestHandler):
         """Retorna o progresso em tempo real da sequência WPA2 (Deauth → Handshake → Crack)."""
         with _SEQ_TRAVA:
             snap = {k: _SEQ[k] for k in
-                    ("etapa", "progresso", "log", "status", "resultado", "ativo", "bssid", "ssid", "canal")}
+                    ("etapa", "progresso", "log", "status", "resultado", "ativo", "bssid", "ssid", "canal",
+                     "senha_encontrada", "deauth_sent", "hashcat_speed", "timestamp_encontrada", "opcao")}
             tempo_inicio = _SEQ.get("tempo_inicio", 0)
             snap["tempo_decorrido"] = max(0, int(time.time() - tempo_inicio)) if tempo_inicio else 0
         self._json({"ok": True, **snap})
@@ -5314,6 +5315,7 @@ class Handler(BaseHTTPRequestHandler):
             if senha_encontrada:
                 self._log_ataque(f"✅ SENHA ENCONTRADA (DADOS REAIS): {senha_encontrada}")
                 tempo_decorrido = int(time.time() - _SEQ["tempo_inicio"])
+                timestamp_agora = agora_iso()
                 with _SEQ_TRAVA:
                     _SEQ["resultado"] = {
                         "sucesso": True,
@@ -5321,10 +5323,13 @@ class Handler(BaseHTTPRequestHandler):
                         "bssid": bssid,
                         "tempo": tempo_decorrido
                     }
+                    _SEQ["senha_encontrada"] = senha_encontrada
+                    _SEQ["timestamp_encontrada"] = timestamp_agora
+                    _SEQ["progresso"] = 100
                 # ✅ FIX #8: Adicionar senha quebrada ao histórico para LEITURA FINAL
                 with _SENHAS_QUEBRADAS_TRAVA:
                     _SENHAS_QUEBRADAS.append({
-                        "timestamp": agora_iso(),
+                        "timestamp": timestamp_agora,
                         "bssid": bssid,
                         "ssid": _SEQ.get("ssid", "(desconhecido)"),
                         "senha": senha_encontrada,
@@ -6133,53 +6138,46 @@ class Handler(BaseHTTPRequestHandler):
             ultimo_progresso = 0
 
             try:
-                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
 
-                while proc.poll() is None:
-                    try:
-                        line = proc.stdout.readline()
-                        if not line:
-                            continue
+                while True:
+                    linha = proc.stdout.readline()
+                    if not linha and proc.poll() is not None:
+                        break  # Fim do processo
 
-                        linha = line.strip()
-                        if not linha:
-                            continue
+                    if not linha.strip():
+                        continue
 
-                        # Extrair progresso e velocidade
-                        progresso = 0
-                        velocidade = 0
+                    # Extrair progresso e velocidade
+                    progresso = 0
+                    velocidade = 0
 
-                        if "Progress" in linha:
-                            m = re.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+\.?\d*)%\)", linha)
-                            if m:
-                                progresso = float(m.group(3))
-                                ultimo_progresso = progresso
+                    if "Progress" in linha:
+                        m = re.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+\.?\d*)%\)", linha)
+                        if m:
+                            progresso = float(m.group(3))
+                            ultimo_progresso = progresso
 
-                        if "Speed" in linha:
-                            m = re.search(r"Speed[.:]?\s*([\d.]+)\s*([KMGT]?)H/s", linha)
-                            if m:
-                                val = float(m.group(1))
-                                unidade = m.group(2)
-                                multiplicador = {"K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(unidade, 1)
-                                velocidade = int(val * multiplicador)
+                    if "Speed" in linha:
+                        m = re.search(r"Speed[.:]?\s*([\d.]+)\s*([KMGT]?)H/s", linha)
+                        if m:
+                            val = float(m.group(1))
+                            unidade = m.group(2)
+                            multiplicador = {"K": 1e3, "M": 1e6, "G": 1e9, "T": 1e12}.get(unidade, 1)
+                            velocidade = int(val * multiplicador)
 
-                        # Enviar atualização a cada segundo
-                        agora = time.time()
-                        if agora - tempo_ultima_metrica >= 1 or progresso >= 100:
-                            enviar_evento("gpu_progress", {
-                                "deauth_count": deauth_count,
-                                "handshake_status": "capturado",
-                                "gpu_progress": progresso,
-                                "gpu_speed": velocidade
-                            })
-                            tempo_ultima_metrica = agora
+                    # Enviar atualização a cada segundo
+                    agora = time.time()
+                    if agora - tempo_ultima_metrica >= 1:
+                        enviar_evento("gpu_progress", {
+                            "deauth_count": deauth_count,
+                            "handshake_status": "capturado",
+                            "gpu_progress": progresso,
+                            "gpu_speed": velocidade
+                        })
+                        tempo_ultima_metrica = agora
 
-                            if progresso >= 100:
-                                break
-                    except:
-                        pass
-
-                proc.wait(timeout=3600)
+                retcode = proc.wait(timeout=3600)
 
             except subprocess.TimeoutExpired:
                 proc.kill()
