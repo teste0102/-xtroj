@@ -3068,7 +3068,7 @@ class GerenciadorCaptura:
             raise ValueError(f"A varredura de canais exige {nome} em modo monitor")
         if banda not in ("2.4", "5", "ambas"):
             raise ValueError("banda do hop deve ser 2.4, 5 ou ambas")
-        canais = [c["canal"] for c in i["canais"] if not c["desativado"] and banda in ("ambas", c["banda"])]
+        canais = [c["canal"] for c in i["canais"] if not c["desativado"] and (banda == "ambas" or banda == c["banda"])]
         if not canais:
             raise ValueError(f"Nenhum canal suportado pela placa {nome} na banda {banda}")
         return canais
