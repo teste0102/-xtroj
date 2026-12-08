@@ -7444,11 +7444,11 @@ function scrollParaEvilTwin() {
   // ======================================
   // 💉 DEAUTH MANUAL (Broadcast Inteligente)
   // ======================================
-  window.deathManualEmExecucao = false;
-  window.deathManualTimeoutID = null;
+  window.deauthManualEmExecucao = false;
+  window.deauthManualTimeoutID = null;
 
   window.iniciarDeauthManual = async function() {
-    if (window.deathManualEmExecucao) {
+    if (window.deauthManualEmExecucao) {
       if (window.toast) window.toast("⚠️ Deauth já está em execução!", "var(--ambar)");
       return;
     }
@@ -7467,7 +7467,7 @@ function scrollParaEvilTwin() {
       return;
     }
 
-    window.deathManualEmExecucao = true;
+    window.deauthManualEmExecucao = true;
 
     // UI feedback
     document.getElementById("btn_deauth_iniciar").disabled = true;
@@ -7494,11 +7494,11 @@ function scrollParaEvilTwin() {
 
       // Aguardar conclusão (duracao + margem)
       await new Promise(resolve => {
-        window.deathManualTimeoutID = setTimeout(resolve, (duracao + 5) * 1000);
+        window.deauthManualTimeoutID = setTimeout(resolve, (duracao + 5) * 1000);
       });
 
       // Finalizar
-      window.deathManualEmExecucao = false;
+      window.deauthManualEmExecucao = false;
       document.getElementById("btn_deauth_iniciar").disabled = false;
       document.getElementById("btn_deauth_parar").disabled = true;
       document.getElementById("btn_deauth_parar").style.opacity = "0.5";
@@ -7508,7 +7508,7 @@ function scrollParaEvilTwin() {
 
     } catch (err) {
       console.error("❌ Erro Deauth:", err);
-      window.deathManualEmExecucao = false;
+      window.deauthManualEmExecucao = false;
       document.getElementById("btn_deauth_iniciar").disabled = false;
       document.getElementById("btn_deauth_parar").disabled = true;
       document.getElementById("btn_deauth_parar").style.opacity = "0.5";
@@ -7519,13 +7519,13 @@ function scrollParaEvilTwin() {
   };
 
   window.pararDeauthManual = function() {
-    if (!window.deathManualEmExecucao) {
+    if (!window.deauthManualEmExecucao) {
       if (window.toast) window.toast("⚠️ Nenhum Deauth em execução", "var(--ambar)");
       return;
     }
 
-    clearTimeout(window.deathManualTimeoutID);
-    window.deathManualEmExecucao = false;
+    clearTimeout(window.deauthManualTimeoutID);
+    window.deauthManualEmExecucao = false;
 
     document.getElementById("btn_deauth_iniciar").disabled = false;
     document.getElementById("btn_deauth_parar").disabled = true;
