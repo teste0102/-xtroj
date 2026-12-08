@@ -5814,6 +5814,11 @@ class Handler(BaseHTTPRequestHandler):
             _BF["ssid"] = ssid
             _BF["bssid"] = bssid
             _BF["arquivo_cap"] = os.path.basename(arquivo_cap)
+            _BF["gpu_temp"] = 0
+            _BF["gpu_util"] = 0
+            _BF["vram_usado"] = 0
+            _BF["vram_total"] = 12288
+            _BF["potencia"] = 0
 
         # Enviar header SSE
         self.send_response(200)

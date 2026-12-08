@@ -4476,6 +4476,25 @@ function atualizarMetricasBruteForce(metricasStr) {
       </div>`;
     }
 
+    if (metricas.vram_usado && metricas.vram_total) {
+      const vram_usado = parseInt(metricas.vram_usado);
+      const vram_total = parseInt(metricas.vram_total);
+      const vram_pct = Math.round((vram_usado / vram_total) * 100);
+      html += `<div style="margin-bottom: 8px;">
+        <div style="color: var(--dim); font-size: 11px;">💾 VRAM: ${vram_usado} MB / ${vram_total} MB (${vram_pct}%)</div>
+        <div style="width: 100%; height: 6px; background: rgba(43,255,136,.1); border-radius: 3px; overflow: hidden;">
+          <div style="width: ${vram_pct}%; height: 100%; background: var(--verde); transition: width 0.3s;"></div>
+        </div>
+      </div>`;
+    }
+
+    if (metricas.potencia) {
+      const potencia = parseFloat(metricas.potencia);
+      html += `<div style="margin-bottom: 8px; color: var(--txt);">
+        <span style="color: var(--dim);">⚡ Potência:</span> ${potencia.toFixed(1)} W
+      </div>`;
+    }
+
     widget.innerHTML = html;
   } catch (e) {
     console.error("Erro ao atualizar métricas:", e);
@@ -7640,6 +7659,9 @@ function scrollParaEvilTwin() {
   window.pararPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
     window.dashboardInterval = null;
+    // 🔧 FIX: Limpar cronometroInterval também (evitar acúmulo de intervalos)
+    if (window.cronometroInterval) clearInterval(window.cronometroInterval);
+    window.cronometroInterval = null;
     // ✅ Parar polling de estatísticas
     if (window.pararPollingEstatisticas) window.pararPollingEstatisticas();
   };
@@ -7782,6 +7804,33 @@ function scrollParaEvilTwin() {
     }
   });
 
+  // 🛠️ FUNÇÃO AUXILIAR: Mapear status para mensagem user-friendly
+  window.formatarStatusBF = function(status, etapa, resultado) {
+    const statusMap = {
+      "aguardando": "⏳ Aguardando",
+      "em_andamento": "🔄 Processando",
+      "completo": "✅ Completo",
+      "erro": "❌ Erro",
+      "parado": "⏹️ Parado"
+    };
+
+    const etapaMap = {
+      0: "Inicializando",
+      1: "Deauth (Desconexão)",
+      2: "Handshake (Captura)",
+      3: "Crack (Teste GPU)"
+    };
+
+    let msg = statusMap[status] || status || "⏳ Aguardando";
+    if (etapa && etapaMap[etapa]) {
+      msg += ` - ${etapaMap[etapa]}`;
+    }
+    if (resultado && resultado !== "") {
+      msg += ` (${resultado})`;
+    }
+    return msg;
+  };
+
   // 🔥 POLLING BRUTE FORCE A CADA 30 SEGUNDOS: Monitor progresso em tempo real
   window.bruteForceProgressInterval = null;
   window.iniciarPollingBruteForce = function() {
@@ -7870,9 +7919,20 @@ function scrollParaEvilTwin() {
         senhasEl.innerHTML = "";
       }
 
-      // Status geral
+      // Status geral com melhorias
       const statusEl = document.getElementById("bfDash_status");
-      if (statusEl) statusEl.textContent = data.status || "Aguardando…";
+      if (statusEl) {
+        const statusMsg = window.formatarStatusBF(data.status, data.etapa, data.resultado);
+        statusEl.textContent = statusMsg;
+        // Atualizar cores baseado no status
+        if (data.status === "erro") {
+          statusEl.style.color = "#ff6b6b";
+        } else if (data.status === "completo") {
+          statusEl.style.color = "#2bff88";
+        } else {
+          statusEl.style.color = "var(--ambar)";
+        }
+      }
 
     } catch (e) {
       console.log("Brute Force progress polling:", e.message);
