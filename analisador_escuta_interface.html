@@ -1521,9 +1521,12 @@ nav.abas, nav#abas {
             </div>
 
             <!-- SENHA (GRANDE) -->
-            <div style="background:var(--bg2);border:2px solid var(--verde);border-radius:8px;padding:14px;grid-column:span 2;text-align:center">
-              <div style="font-size:12px;color:var(--dim);margin-bottom:6px">🔑 SENHA ENCONTRADA</div>
-              <div style="font-size:24px;font-weight:bold;color:var(--verde);font-family:monospace;word-break:break-all;min-height:40px" id="bfDash_senha">procurando...</div>
+            <div style="background:var(--bg2);border:2px solid var(--verde);border-radius:8px;padding:14px;grid-column:span 2">
+              <div style="font-size:12px;color:var(--dim);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between">
+                <span>🔑 SENHA ENCONTRADA</span>
+                <button class="btn peq verde" onclick="copiarTexto('bfDash_senha')" style="font-size:11px;padding:4px 8px">📋 Copiar</button>
+              </div>
+              <div style="font-size:24px;font-weight:bold;color:var(--verde);font-family:monospace;word-break:break-all;min-height:40px;text-align:center;user-select:all;cursor:text" id="bfDash_senha" title="Clique para selecionar / Ctrl+C para copiar">procurando...</div>
             </div>
 
             <!-- Status Cards -->
@@ -1710,6 +1713,13 @@ function classeProto(nome) {
 function toast(msg, cor = "var(--verde)", ms = 4500) {
   const t = document.createElement("div"); t.className = "toast"; t.style.setProperty("--cor", cor); t.textContent = msg;
   $("#toasts").appendChild(t); setTimeout(() => t.remove(), ms);
+}
+function copiarTexto(elementoId) {
+  const el = document.getElementById(elementoId);
+  if (!el) { toast("Elemento não encontrado", "var(--vermelho)"); return; }
+  const texto = el.textContent.trim();
+  if (!texto || texto === "procurando...") { toast("Nada para copiar", "var(--ambar)"); return; }
+  navigator.clipboard.writeText(texto).then(() => toast("✅ Copiado: " + texto.substring(0, 30) + "...", "var(--verde)", 2000)).catch(() => toast("Erro ao copiar", "var(--vermelho)"));
 }
 async function api(caminho, opts = {}) {
   const r = await fetch(S.api + caminho, {
@@ -6594,9 +6604,6 @@ function scrollParaEvilTwin() {
       return;
     }
 
-    const logEl = document.getElementById("evilLog");
-    if (logEl) logEl.innerHTML = "🚀 <b>Opção B:</b> Deauth → Handshake → Crack GPU<br>⬇️ Baixando wordlist se necessário…";
-
     const btn = document.getElementById("evilBtn_B");
     if (btn) { btn.disabled = true; btn.textContent = "⏳ EXECUTANDO…"; }
 
@@ -6617,9 +6624,8 @@ function scrollParaEvilTwin() {
       document.getElementById('btnDashA').style.borderBottom='none';
       document.getElementById('btnDashB').style.borderBottom='none';
 
-      if (logEl) logEl.innerHTML += "<br>🚀 Iniciando Opção B via SSE...";
-
-      // ✅ OPÇÃO B COM SSE: Deauth → Handshake → Crack
+      // ✅ OPÇÃO B COM SSE: Deauth → Handshake → Crack (usar bfDash_log)
+      const logEl = document.getElementById("bfDash_log");
       iniciarBruteForcaBComSSE(ssid, bssid, canal, wordlist, logEl);
 
       iniciarPolling();
