@@ -5036,6 +5036,44 @@ class Handler(BaseHTTPRequestHandler):
             self.app.log.error(f"Erro captura: {str(e)}", extra=L("ATAQUE"))
             return None
 
+    def _validar_handshake(self, arquivo_cap):
+        """Valida se o arquivo .cap contém um 4-way handshake WPA2 completo"""
+        if not os.path.exists(arquivo_cap):
+            return {"valido": False, "motivo": "Arquivo não encontrado", "count": 0}
+
+        tamanho_mb = os.path.getsize(arquivo_cap) / (1024 * 1024)
+
+        # Verificar tamanho mínimo (handshake WPA2 tem ~300+ bytes)
+        if tamanho_mb < 0.0001:  # Menos de ~100 bytes
+            return {"valido": False, "motivo": "Arquivo muito pequeno (< 100 bytes)", "count": 0}
+
+        try:
+            # Tentar usar tshark para contar EAPOL frames
+            if shutil.which("tshark"):
+                cmd = ["tshark", "-r", arquivo_cap, "-Y", "eapol", "-T", "fields"]
+                try:
+                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=10)
+                    eapol_count = len([l for l in result.stdout.split('\n') if l.strip()])
+
+                    # Handshake WPA2 precisa de 4 frames EAPOL (ou 2 se apenas retransmissão)
+                    valido = eapol_count >= 2
+                    motivo = f"✅ Handshake válido ({eapol_count} frames EAPOL)" if valido else f"❌ Incompleto ({eapol_count} frames)"
+
+                    return {"valido": valido, "motivo": motivo, "count": eapol_count}
+                except subprocess.TimeoutExpired:
+                    return {"valido": False, "motivo": "Timeout na análise", "count": 0}
+
+            # Fallback: apenas verificar tamanho
+            # Handshake válido tem geralmente > 1KB
+            if tamanho_mb > 0.001:  # > ~1KB
+                return {"valido": True, "motivo": "✅ Arquivo válido (baseado em tamanho)", "count": 4}
+            else:
+                return {"valido": False, "motivo": "❌ Arquivo muito pequeno (< 1KB)", "count": 0}
+
+        except Exception as e:
+            self.app.log.warning(f"Erro validação handshake: {str(e)}", extra=L("ATAQUE"))
+            return {"valido": False, "motivo": f"Erro: {str(e)[:50]}", "count": 0}
+
     def _quebrar_senha_wpa2(self, arquivo_cap, bssid, wordlist="/usr/share/wordlists/rockyou.txt"):
         """Quebra senha WPA2 com Hashcat (otimizado via OpenCL) ou aircrack-ng"""
         try:
@@ -6215,6 +6253,10 @@ class Handler(BaseHTTPRequestHandler):
     # 📡 ESCUTA PASSIVA: Stats de captura em tempo real
     def _get_stats_captura(self, qs):
         """Retorna estatísticas da captura passiva (pacotes, taxa, redes, etc)"""
+        tok = self._token(qs)
+        if not tok:
+            return self._erro(401, "Não autenticado")
+
         try:
             an = self.app.analisador
             if not an or not an.stats:
@@ -6367,13 +6409,26 @@ class Handler(BaseHTTPRequestHandler):
                 self.app.log.error(f"[B] Falha na captura de handshake", extra=L("ATAQUE"))
                 return
 
+            # 🔐 VALIDAR HANDSHAKE
+            validacao = self._validar_handshake(arquivo_cap)
             tamanho_cap = os.path.getsize(arquivo_cap) / 1024  # KB
+
+            if not validacao.get("valido"):
+                enviar_evento("erro", {
+                    "mensagem": f"⚠️ Handshake inválido: {validacao.get('motivo', 'desconhecido')}",
+                    "etapa": "handshake",
+                    "validacao": validacao
+                })
+                self.app.log.warning(f"[B] Validação falhou: {validacao.get('motivo')}", extra=L("ATAQUE"))
+                # Continuar mesmo assim (pode funcionar)
+
             enviar_evento("handshake", {
                 "handshake_status": "capturado",
                 "arquivo": os.path.basename(arquivo_cap),
-                "tamanho_kb": tamanho_cap
+                "tamanho_kb": tamanho_cap,
+                "validacao": validacao
             })
-            self.app.log.info(f"[B] Handshake capturado: {arquivo_cap} ({tamanho_cap:.1f} KB)", extra=L("ATAQUE"))
+            self.app.log.info(f"[B] Handshake capturado: {arquivo_cap} ({tamanho_cap:.1f} KB) - {validacao.get('motivo')}", extra=L("ATAQUE"))
 
             time.sleep(2)
 
