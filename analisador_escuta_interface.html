@@ -1455,10 +1455,11 @@ nav.abas, nav#abas {
 
         <!-- DASHBOARD VISUAL COM ABAS A, B E BRUTE FORCE -->
         <div style="display:flex;gap:8px;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:10px">
-          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
-          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
-          <button onclick="S.dashTab='ESCUTA';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardEscutaPassiva').style.display='block';document.getElementById('btnDashEscuta').style.borderBottom='3px solid #38d6ff';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none';if(window.iniciarPollingEscutaPassiva)window.iniciarPollingEscutaPassiva()" id="btnDashEscuta" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">📡 ESCUTA</button>
-          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';if(window.iniciarPollingGPUStats)window.iniciarPollingGPUStats()" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
+          <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none';document.getElementById('btnDashMonit').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
+          <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none';document.getElementById('btnDashMonit').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
+          <button onclick="S.dashTab='ESCUTA';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardEscutaPassiva').style.display='block';document.getElementById('btnDashEscuta').style.borderBottom='3px solid #38d6ff';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none';document.getElementById('btnDashMonit').style.borderBottom='none';if(window.iniciarPollingEscutaPassiva)window.iniciarPollingEscutaPassiva()" id="btnDashEscuta" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">📡 ESCUTA</button>
+          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashMonit').style.borderBottom='none';if(window.iniciarPollingGPUStats)window.iniciarPollingGPUStats()" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
+          <button onclick="S.dashTab='MONIT';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardMonitoramento').style.display='block';document.getElementById('btnDashMonit').style.borderBottom='3px solid #38d6ff';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashEscuta').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashMonit" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">📊 MONITORAMENTO</button>
         </div>
 
         <!-- DASHBOARD A: Evil Twin -->
@@ -1848,6 +1849,52 @@ Aguardando início da sequência…
             <div style="text-align:center;color:var(--dim);padding:20px">
               Aguardando dados…
             </div>
+          </div>
+        </div>
+
+        <!-- DASHBOARD MONITORAMENTO: Monitoramento de Deauth -->
+        <div id="dashboardMonitoramento" style="display:none">
+          <!-- Título -->
+          <div style="font-size:14px;font-weight:bold;color:#38d6ff;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid #38d6ff">💉 MONITORAMENTO DE DEAUTH</div>
+
+          <!-- CARDS PRINCIPAIS - CONTADORES -->
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0">
+            <!-- Clientes Antes -->
+            <div style="background:var(--bg2);border:1px solid #38d6ff;border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">👥</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Antes</div>
+              <div style="font-size:24px;font-weight:bold;color:#38d6ff;margin-top:6px" id="monit_antes">0</div>
+              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes conectados</div>
+            </div>
+
+            <!-- Clientes Desconectados -->
+            <div style="background:var(--bg2);border:1px solid #ff6400;border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">❌</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Deslogou</div>
+              <div style="font-size:24px;font-weight:bold;color:#ff6400;margin-top:6px" id="monit_deslogou">0</div>
+              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes desconectados</div>
+            </div>
+
+            <!-- Clientes Reconectados -->
+            <div style="background:var(--bg2);border:1px solid #2bff88;border-radius:8px;padding:14px;text-align:center">
+              <div style="font-size:28px">✅</div>
+              <div style="color:var(--dim);font-size:11px;margin-top:4px;text-transform:uppercase;letter-spacing:.5px">Logou</div>
+              <div style="font-size:24px;font-weight:bold;color:#2bff88;margin-top:6px" id="monit_logou">0</div>
+              <div style="font-size:10px;color:var(--dim);margin-top:3px">clientes reconectados</div>
+            </div>
+          </div>
+
+          <!-- LOG DETALHADO -->
+          <div style="margin-top:16px">
+            <div style="color:var(--dim);font-size:11px;margin-bottom:6px;font-weight:bold;text-transform:uppercase;letter-spacing:.5px">📜 LOG EVENTOS</div>
+            <div style="background:#000;border:1px solid var(--line);border-radius:8px;padding:12px;font-family:monospace;font-size:11px;color:#0f0;overflow-y:auto;max-height:300px" id="monit_log">
+[*] Aguardando eventos…
+            </div>
+          </div>
+
+          <!-- BOTÃO INICIAR DEAUTH MANUAL -->
+          <div style="margin-top:16px">
+            <button onclick="document.getElementById('painelDeauthManual').style.display='block'" class="btn" style="width:100%;background:#CCFF00;color:#000;border:none;border-radius:6px;font-weight:bold;padding:12px;font-size:14px;cursor:pointer">💉 INICIAR DEAUTH MANUAL</button>
           </div>
         </div>
 
