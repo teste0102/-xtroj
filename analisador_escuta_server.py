@@ -5905,6 +5905,35 @@ class Handler(BaseHTTPRequestHandler):
                 outfile = f"/tmp/bf_{job_id}_result.txt"
                 potfile = f"/tmp/bf_{job_id}.pot"  # Resume automático
 
+                # 🔄 CONVERSÃO PCAP → HCCAPX com FEEDBACK SSE
+                arquivo_hash = arquivo_cap
+                if arquivo_cap.endswith('.cap') and shutil.which("hcxpcapngtool"):
+                    arquivo_hash = arquivo_cap.replace('.cap', '.22000')
+                    enviar_log(f"🔄 CONVERSÃO: Convertendo .pcap → HCCAPX...")
+                    with _BF_TRAVA:
+                        _BF["status"] = "Convertendo .pcap → HCCAPX..."
+
+                    try:
+                        inicio_conv = time.time()
+                        conv_cmd = ["hcxpcapngtool", "-o", arquivo_hash, arquivo_cap]
+                        proc_conv = subprocess.run(conv_cmd, capture_output=True, text=True, timeout=120, check=False)
+                        duracao_conv = time.time() - inicio_conv
+
+                        if os.path.exists(arquivo_hash) and os.path.getsize(arquivo_hash) > 0:
+                            tamanho_mb = os.path.getsize(arquivo_hash) / (1024 * 1024)
+                            enviar_log(f"✅ CONVERSÃO OK: {arquivo_hash} ({tamanho_mb:.2f}MB) em {duracao_conv:.1f}s")
+                            with _BF_TRAVA:
+                                _BF["status"] = "Conversão completa - Iniciando GPU crack..."
+                        else:
+                            enviar_log(f"⚠️ CONVERSÃO: Arquivo vazio, usando .cap direto")
+                            arquivo_hash = arquivo_cap
+                    except subprocess.TimeoutExpired:
+                        enviar_log(f"⏱️ CONVERSÃO: timeout (>120s) - arquivo .pcap muito grande, usando .cap direto")
+                        arquivo_hash = arquivo_cap
+                    except Exception as e:
+                        enviar_log(f"❌ CONVERSÃO FALHOU: {str(e)[:100]} - usando .cap direto")
+                        arquivo_hash = arquivo_cap
+
                 # Executar hashcat com otimizações de kernel threads
                 cmd = [
                     "hashcat",
@@ -5915,7 +5944,7 @@ class Handler(BaseHTTPRequestHandler):
                     "--kernel-threads=256",  # Kernel threads otimizado
                     "-d", "1",      # GPU only
                     f"--potfile-path={potfile}",  # Resume automático
-                    arquivo_cap,
+                    arquivo_hash,  # 🔧 USE ARQUIVO CONVERTIDO
                     wordlist,
                     f"--outfile={outfile}"
                 ]
