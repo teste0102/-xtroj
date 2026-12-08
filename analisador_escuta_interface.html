@@ -6737,6 +6737,15 @@ function scrollParaEvilTwin() {
 
     toast("🔥 Widget Brute Force preenchido. Clique 🔥 INICIAR para começar.", "var(--verde)");
 
+    // 🤖 AUTO-INICIAR OPÇÃO B após 500ms
+    setTimeout(() => {
+      const btn = Array.from(document.querySelectorAll('button')).find(b => b.textContent.includes('B FORCE B'));
+      if (btn) {
+        console.log("🤖 Auto-clicando B FORCE B...");
+        btn.click();
+      }
+    }, 500);
+
     // 📊 FIX #12: SCROLL ATÉ O WIDGET
     setTimeout(() => {
       widget.scrollIntoView({ behavior: 'smooth', block: 'center' });
