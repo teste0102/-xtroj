@@ -475,8 +475,8 @@ nav.abas, nav#abas {
         <div class="linha" style="margin-top:10px">
           <label class="chk" title="Placa Wi-Fi que será colocada em modo monitor (lista obtida com 'iw dev')">Placa Wi-Fi <select class="inp" id="mdIface" onfocus="this.size=Math.min(this.options.length, 5)" onblur="this.size=1" onclick="this.focus()"></select></label>
           <label class="chk" title="Canal da placa: escolha um canal suportado (aplica na hora, inclusive durante a escuta) ou varrer canais (hop). A lista vem de 'iw phy ... info'">Canal <select class="inp" id="mdCanal" onfocus="this.size=Math.min(this.options.length, 5)" onblur="this.size=1" onclick="this.focus()"><option value="">manter o atual</option></select></label>
-          <span class="linha hidden" id="hopOpc">
-            <label class="chk" title="Bandas que a varredura percorre">banda <select class="inp" id="hopBanda"><option value="ambas">2,4 + 5 GHz</option><option value="2.4">só 2,4 GHz</option><option value="5">só 5 GHz</option></select></label>
+          <span class="linha" id="hopOpc">
+            <label class="chk" title="Bandas que a varredura percorre (padrão: ambas para máxima cobertura)">🌐 Banda <select class="inp" id="hopBanda"><option value="ambas" selected>2,4 + 5 GHz (recomendado)</option><option value="2.4">só 2,4 GHz</option><option value="5">só 5 GHz</option></select></label>
             <label class="chk" title="Tempo parado em cada canal (0,2 a 5 s)">intervalo (s) <input class="inp" id="hopInt" type="number" min="0.2" max="5" step="0.1" value="1" style="width:72px"></label>
           </span>
           <button class="btn peq verde" id="mdMon" title="Coloca a placa em modo monitor para ESCUTAR (pede confirmação: a internet desta placa cai)">Ligar MODO MONITOR</button>

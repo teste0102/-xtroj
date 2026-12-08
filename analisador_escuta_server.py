@@ -7820,7 +7820,7 @@ def main():
     signal.signal(signal.SIGTERM, encerrar)
     if args.auto_iniciar:
         try:
-            app.cap.iniciar(args.interface or "any", args.filtro or "")
+            app.cap.iniciar(args.interface or "any", args.filtro or "", hop=True, hop_banda="ambas")
         except (RuntimeError, ValueError) as e:
             log.error(f"Auto-início falhou: {e}", extra=L("CAPTURA"))
     try:
