@@ -5066,12 +5066,33 @@ class Handler(BaseHTTPRequestHandler):
                 arquivo_hash = arquivo_cap.replace('.cap', '.22000')
                 # Tentar converter com hcxpcapngtool se disponível
                 if shutil.which("hcxpcapngtool"):
+                    # 📊 FEEDBACK: Início da conversão
+                    _seq_log("🔄 CONVERSÃO: iniciando .pcap → HCCAPX...")
+                    self.app.log.info(f"Convertendo .pcap para formato 22000: {arquivo_cap}", extra=L("ATAQUE"))
+
                     conv_cmd = ["hcxpcapngtool", "-o", arquivo_hash, arquivo_cap]
                     try:
-                        subprocess.run(conv_cmd, capture_output=True, timeout=30, check=False)
-                        self.app.log.debug(f"Convertido para 22000: {arquivo_hash}", extra=L("ATAQUE"))
+                        inicio = time.time()
+                        proc = subprocess.run(conv_cmd, capture_output=True, text=True, timeout=120, check=False)
+                        duracao = time.time() - inicio
+
+                        # 📊 FEEDBACK: Verificar sucesso da conversão
+                        if os.path.exists(arquivo_hash) and os.path.getsize(arquivo_hash) > 0:
+                            tamanho_mb = os.path.getsize(arquivo_hash) / (1024 * 1024)
+                            msg_sucesso = f"🟢 CONVERSÃO OK: {arquivo_hash} ({tamanho_mb:.2f}MB) em {duracao:.1f}s"
+                            _seq_log(msg_sucesso)
+                            self.app.log.info(msg_sucesso, extra=L("ATAQUE"))
+                        else:
+                            raise RuntimeError(f"Arquivo .22000 vazio ou não criado")
+                    except subprocess.TimeoutExpired:
+                        msg_erro = "⏱️ CONVERSÃO: timeout (>120s) - arquivo .pcap muito grande"
+                        _seq_log(msg_erro)
+                        self.app.log.error(msg_erro, extra=L("ATAQUE"))
+                        arquivo_hash = arquivo_cap
                     except Exception as e:
-                        self.app.log.warning(f"Conversão falhou: {e}, usando .cap direto", extra=L("ATAQUE"))
+                        msg_erro = f"❌ CONVERSÃO FALHOU: {str(e)[:100]} - usando .cap direto"
+                        _seq_log(msg_erro)
+                        self.app.log.warning(msg_erro, extra=L("ATAQUE"))
                         arquivo_hash = arquivo_cap
 
             arquivo_pot = "/tmp/hashcat_output.pot"
@@ -5832,13 +5853,16 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
         def obter_metricas_gpu():
-            """Obtém temperatura e utilização da GPU NVIDIA"""
+            """Obtém temperatura, utilização, VRAM e potência da GPU NVIDIA"""
             temp = 0
             util = 0
+            vram_usado = 0
+            vram_total = 12288  # Valor padrão
+            potencia = 0
             try:
-                # Tentar obter informações com nvidia-smi
+                # Obter todas as métricas com nvidia-smi
                 resultado = subprocess.run(
-                    ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu", "--format=csv,noheader,nounits"],
+                    ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw", "--format=csv,noheader,nounits"],
                     capture_output=True,
                     text=True,
                     timeout=2
@@ -5848,9 +5872,14 @@ class Handler(BaseHTTPRequestHandler):
                     if len(partes) >= 2:
                         temp = int(float(partes[0].strip()))
                         util = int(float(partes[1].strip()))
+                    if len(partes) >= 4:
+                        vram_usado = int(float(partes[2].strip()))
+                        vram_total = int(float(partes[3].strip()))
+                    if len(partes) >= 5:
+                        potencia = float(partes[4].strip())
             except:
                 pass
-            return temp, util
+            return temp, util, vram_usado, vram_total, potencia
 
         enviar_log(f"🔥 BRUTE FORCE GPU INICIADO")
         enviar_log(f"━━━━━━━━━━━━━━━━━━━━━━━━━")
@@ -5891,74 +5920,94 @@ class Handler(BaseHTTPRequestHandler):
                     f"--outfile={outfile}"
                 ]
 
-                # 🔒 FIX #6: Usar subprocess.run com timeout
+                # 🔒 FIX #6: Usar subprocess.Popen COM monitoramento em tempo real
                 enviar_log(f"🔄 Processando com hashcat...")
                 tempo_ultima_metrica = time.time()
 
                 try:
-                    result = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+                    # Usar Popen para leitura em tempo real, não Popen bloqueante
+                    processo = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, bufsize=1)
+
+                    # Ler output linha por linha conforme fica disponível
+                    inicio_timeout = time.time()
+                    while True:
+                        line = processo.stdout.readline()
+                        if not line:
+                            # EOF ou processo terminou
+                            if processo.poll() is not None:
+                                break
+                            time.sleep(0.1)
+                            continue
+
+                        # Verificar timeout global
+                        if time.time() - inicio_timeout > 3600:
+                            processo.kill()
+                            raise subprocess.TimeoutExpired(cmd[0], 3600)
+
+                        linha_limpa = line.strip()
+                        if linha_limpa:
+                            enviar_log(f"  {linha_limpa}")
+
+                            # Extrair métricas do hashcat em tempo real
+                            if "Speed" in linha_limpa:
+                                try:
+                                    parts = linha_limpa.split("Speed:")
+                                    if len(parts) > 1:
+                                        speed_str = parts[1].split("MH/s")[0].strip()
+                                        metricas["velocidade_tps"] = float(speed_str) * 1000000 if "M" in parts[1] else float(speed_str)
+                                except:
+                                    pass
+
+                            if "Progress" in linha_limpa:
+                                try:
+                                    import re as re_metricas
+                                    match = re_metricas.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+\.?\d*)%\)", linha_limpa)
+                                    if match:
+                                        metricas["tentativas"] = int(match.group(1))
+                                        metricas["total_tentativas"] = int(match.group(2))
+                                        metricas["progresso_pct"] = float(match.group(3))
+
+                                        tempo_decorrido = time.time() - tempo_inicio
+                                        if metricas["tentativas"] > 0 and tempo_decorrido > 0:
+                                            tps = metricas["tentativas"] / tempo_decorrido
+                                            restantes = metricas["total_tentativas"] - metricas["tentativas"]
+                                            metricas["tempo_restante"] = int(restantes / tps) if tps > 0 else 0
+                                except:
+                                    pass
+
+                            # 🔥 Enviar métricas a cada 1 segundo (EM TEMPO REAL)
+                            agora = time.time()
+                            if agora - tempo_ultima_metrica >= 1:
+                                tempo_decorrido = int(agora - tempo_inicio)
+                                gpu_temp, gpu_util, vram_usado, vram_total, potencia = obter_metricas_gpu()
+                                msg_metricas = f"tentativas={metricas['tentativas']};total={metricas['total_tentativas']};velocidade={int(metricas['velocidade_tps'])};progresso={metricas['progresso_pct']:.2f};tempo_restante={metricas['tempo_restante']};tempo_decorrido={tempo_decorrido};gpu_temp={gpu_temp};gpu_util={gpu_util};vram_usado={vram_usado};vram_total={vram_total};potencia={potencia:.1f}"
+                                enviar_metrica(msg_metricas)
+
+                                # 🔥 Atualizar estado global de Brute Force
+                                with _BF_TRAVA:
+                                    _BF["tentativas"] = metricas["tentativas"]
+                                    _BF["total_tentativas"] = metricas["total_tentativas"]
+                                    _BF["velocidade_tps"] = metricas["velocidade_tps"]
+                                    _BF["progresso_pct"] = metricas["progresso_pct"]
+                                    _BF["tempo_restante"] = metricas["tempo_restante"]
+                                    _BF["tempo_decorrido"] = tempo_decorrido
+                                    _BF["gpu_temp"] = gpu_temp
+                                    _BF["gpu_util"] = gpu_util
+                                    _BF["vram_usado"] = vram_usado
+                                    _BF["vram_total"] = vram_total
+                                    _BF["potencia"] = potencia
+                                    _BF["status"] = f"Testando ({metricas['progresso_pct']:.1f}%)"
+
+                                tempo_ultima_metrica = agora
+
+                    processo.wait(timeout=3600)
                 except subprocess.TimeoutExpired:
                     enviar_log(f"❌ TIMEOUT: Hashcat excedeu 3600s")
-                    # Cleanup da race condition
+                    if 'processo' in locals():
+                        processo.kill()
                     if os.path.exists(outfile):
                         os.remove(outfile)
                     raise RuntimeError("Hashcat timeout após 3600s")
-
-                # Processar output do hashcat
-                for line in result.stdout.split('\n'):
-                    linha_limpa = line.strip()
-                    if linha_limpa:
-                        enviar_log(f"  {linha_limpa}")
-
-                        # Extrair métricas do hashcat
-                        if "Speed" in linha_limpa:
-                            # Exemplo: "Speed: 234.5 MH/s (GPU) / 12.3 MH/s (CPU)"
-                            try:
-                                parts = linha_limpa.split("Speed:")
-                                if len(parts) > 1:
-                                    speed_str = parts[1].split("MH/s")[0].strip()
-                                    metricas["velocidade_tps"] = float(speed_str) * 1000000 if "M" in parts[1] else float(speed_str)
-                            except:
-                                pass
-
-                        if "Progress" in linha_limpa:
-                            # Exemplo: "Progress: 123456/14344392 (0.86%)"
-                            try:
-                                import re as re_metricas
-                                match = re_metricas.search(r"(\d+)\s*/\s*(\d+)\s*\((\d+\.?\d*)%\)", linha_limpa)
-                                if match:
-                                    metricas["tentativas"] = int(match.group(1))
-                                    metricas["total_tentativas"] = int(match.group(2))
-                                    metricas["progresso_pct"] = float(match.group(3))
-
-                                    # Calcular tempo restante
-                                    tempo_decorrido = time.time() - tempo_inicio
-                                    if metricas["tentativas"] > 0 and tempo_decorrido > 0:
-                                        tps = metricas["tentativas"] / tempo_decorrido
-                                        restantes = metricas["total_tentativas"] - metricas["tentativas"]
-                                        metricas["tempo_restante"] = int(restantes / tps) if tps > 0 else 0
-                            except:
-                                pass
-
-                        # Enviar métricas a cada 1 segundo
-                        agora = time.time()
-                        if agora - tempo_ultima_metrica >= 1:
-                            tempo_decorrido = int(agora - tempo_inicio)
-                            gpu_temp, gpu_util = obter_metricas_gpu()
-                            msg_metricas = f"tentativas={metricas['tentativas']};total={metricas['total_tentativas']};velocidade={int(metricas['velocidade_tps'])};progresso={metricas['progresso_pct']:.2f};tempo_restante={metricas['tempo_restante']};tempo_decorrido={tempo_decorrido};gpu_temp={gpu_temp};gpu_util={gpu_util}"
-                            enviar_metrica(msg_metricas)
-
-                            # 🔥 Atualizar estado global de Brute Force
-                            with _BF_TRAVA:
-                                _BF["tentativas"] = metricas["tentativas"]
-                                _BF["total_tentativas"] = metricas["total_tentativas"]
-                                _BF["velocidade_tps"] = metricas["velocidade_tps"]
-                                _BF["progresso_pct"] = metricas["progresso_pct"]
-                                _BF["tempo_restante"] = metricas["tempo_restante"]
-                                _BF["tempo_decorrido"] = tempo_decorrido
-                                _BF["status"] = f"Testando ({metricas['progresso_pct']:.1f}%)"
-
-                            tempo_ultima_metrica = agora
 
                 # Verificar resultado
                 if os.path.exists(outfile):
@@ -6016,9 +6065,9 @@ class Handler(BaseHTTPRequestHandler):
                     agora = time.time()
                     if agora - tempo_ultima_metrica >= 1:
                         tempo_decorrido = int(agora - tempo_inicio)
-                        gpu_temp, gpu_util = obter_metricas_gpu()
+                        gpu_temp, gpu_util, vram_usado, vram_total, potencia = obter_metricas_gpu()
                         # Aircrack-ng não fornece progresso detalhado, então enviamos apenas tempo decorrido
-                        msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util}"
+                        msg_metricas = f"tempo_decorrido={tempo_decorrido};status=aircrack-ng rodando;gpu_temp={gpu_temp};gpu_util={gpu_util};vram_usado={vram_usado};vram_total={vram_total};potencia={potencia:.1f}"
                         enviar_metrica(msg_metricas)
                         tempo_ultima_metrica = agora
             except subprocess.TimeoutExpired:
@@ -6873,7 +6922,8 @@ _BF_TRAVA = threading.Lock()
 _BF = {"ativo": False, "wordlist": "", "tentativas": 0, "total_tentativas": 0,
        "velocidade_tps": 0, "progresso_pct": 0, "tempo_restante": 0,
        "tempo_decorrido": 0, "tempo_inicio": 0.0, "senhas_encontradas": [],
-       "status": "aguardando", "ssid": "", "bssid": "", "arquivo_cap": ""}
+       "status": "aguardando", "ssid": "", "bssid": "", "arquivo_cap": "",
+       "gpu_temp": 0, "gpu_util": 0, "vram_usado": 0, "vram_total": 12288, "potencia": 0}
 
 # ✅ FIX #8: Histórico de senhas quebradas pelo Evil Twin (Opção A/B)
 _SENHAS_QUEBRADAS_TRAVA = threading.Lock()
@@ -7013,18 +7063,44 @@ def _quebra_worker(bssid, captura, wordlist):
         hcx = _quebra_bin("hcxpcapngtool")
         if not hcx:
             raise RuntimeError("hcxpcapngtool não encontrado (instale o hcxtools)")
+
+        # 📊 FEEDBACK: Início da conversão .pcap
+        tamanho_cap = captura.stat().st_size / (1024 * 1024)
+        _quebra_log(f"\n{'='*60}")
+        _quebra_log(f"🔄 CONVERSÃO .PCAP → HCCAPX")
+        _quebra_log(f"📁 Arquivo: {captura.name}")
+        _quebra_log(f"📊 Tamanho: {tamanho_cap:.2f}MB")
+        _quebra_log(f"🔍 Extraindo handshakes/PMKID para {bssid}...")
+        _quebra_log(f"{'='*60}\n")
+
         # 1) Extrai handshakes/PMKID da captura e mantém só o BSSID alvo
+        inicio = time.time()
         _quebra_executar([hcx, "-o", str(tmp / "todos.22000"), str(captura)], timeout=600)
+        duracao = time.time() - inicio
+
         mac = bssid.replace(":", "").lower()
         arq = tmp / "todos.22000"
+
+        # 📊 FEEDBACK: Resultado da conversão
+        if arq.exists():
+            tamanho_hccapx = arq.stat().st_size / (1024 * 1024)
+            _quebra_log(f"🟢 CONVERSÃO OK: {tamanho_hccapx:.2f}MB em {duracao:.1f}s")
+        else:
+            _quebra_log(f"⚠️ Arquivo .22000 não criado")
+
         linhas = []
         if arq.exists():
             for l in arq.read_text(errors="replace").splitlines():
                 campos = l.split("*")
                 if l.startswith("WPA*") and len(campos) > 3 and campos[3] == mac:
                     linhas.append(l)
+
         if not linhas:
             raise RuntimeError(f"Nenhum handshake/PMKID de {bssid} em {captura.parent.name}")
+
+        # 📊 FEEDBACK: Handshakes encontrados
+        _quebra_log(f"🔑 Handshakes encontrados: {len(linhas)}")
+        _quebra_log(f"{'='*60}\n")
         alvo = tmp / "alvo.22000"
         alvo.write_text("\n".join(linhas) + "\n")
         # 2) Quebra offline: hashcat (modo 22000) ou, se ausente, aircrack-ng

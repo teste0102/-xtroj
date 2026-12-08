@@ -4784,6 +4784,50 @@ let metricas = {
   tempoInicio: 0
 };
 
+// ⏱️ TIMER EM TEMPO REAL
+let timerState = {
+  tempoAtual: 0, // tempo em segundos
+  timerInterval: null, // ID do setInterval
+  ultimaAtualizacaoServidor: 0 // timestamp da última update do servidor
+};
+
+function iniciarTimerRealtime() {
+  if (timerState.timerInterval) clearInterval(timerState.timerInterval);
+
+  timerState.timerInterval = setInterval(() => {
+    timerState.tempoAtual++;
+    atualizarDisplayTimer();
+  }, 1000);
+}
+
+function pararTimerRealtime() {
+  if (timerState.timerInterval) {
+    clearInterval(timerState.timerInterval);
+    timerState.timerInterval = null;
+  }
+}
+
+function resetarTimer() {
+  pararTimerRealtime();
+  timerState.tempoAtual = 0;
+  timerState.ultimaAtualizacaoServidor = Date.now();
+  atualizarDisplayTimer();
+}
+
+function atualizarDisplayTimer() {
+  const horas = String(Math.floor(timerState.tempoAtual / 3600)).padStart(2, '0');
+  const minutos = String(Math.floor((timerState.tempoAtual % 3600) / 60)).padStart(2, '0');
+  const segundos = String(timerState.tempoAtual % 60).padStart(2, '0');
+  document.getElementById('tempoDecorrido').textContent = horas + ':' + minutos + ':' + segundos;
+}
+
+function sincronizarTimer(tempoServidor) {
+  timerState.tempoAtual = tempoServidor;
+  timerState.ultimaAtualizacaoServidor = Date.now();
+  iniciarTimerRealtime(); // sempre rodar em tempo real
+  atualizarDisplayTimer();
+}
+
 // 🔗 CONECTAR AO SERVIDOR VIA SSE
 function conectarSSE_AtaqueWPA2() {
   if (sseConexao) {
@@ -4904,12 +4948,12 @@ function formatarHora() {
 
 // 📊 ATUALIZAR STATUS
 function atualizarStatusEvil() {
-  const tempoDecorrido = Math.floor((Date.now() - metricas.tempoInicio) / 1000);
-  const horas = String(Math.floor(tempoDecorrido / 3600)).padStart(2, '0');
-  const minutos = String(Math.floor((tempoDecorrido % 3600) / 60)).padStart(2, '0');
-  const segundos = String(tempoDecorrido % 60).padStart(2, '0');
+  // ⏱️ Sincronizar timer se tempoInicio foi definido (vem do servidor)
+  if (metricas.tempoInicio > 0) {
+    const tempoDecorrido = Math.floor((Date.now() - metricas.tempoInicio) / 1000);
+    sincronizarTimer(tempoDecorrido);
+  }
 
-  document.getElementById('tempoDecorrido').textContent = horas + ':' + minutos + ':' + segundos;
   document.getElementById('clientesConectados').textContent = metricas.clientesConectados;
   document.getElementById('pacotesInjetados').textContent = metricas.pacotesInjetados;
   document.getElementById('taxaPacotes').textContent = metricas.taxaPacotes + ' pkt/s';
@@ -6624,6 +6668,9 @@ function scrollParaEvilTwin() {
 
       if (window.toast) toast("✅ Opção A iniciada! Acompanhe abaixo…", "var(--verde)", 5000);
 
+      // ⏱️ Resetar timer
+      resetarTimer();
+
       // ✅ FIX #6: Iniciar polling IMEDIATAMENTE para mostrar progresso
       window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
       window.iniciarPollingGPUStats(); // 🔄 Iniciar polling GPU stats a cada 30s
@@ -6854,6 +6901,9 @@ function scrollParaEvilTwin() {
       // ✅ OPÇÃO B COM SSE: Deauth → Handshake → Crack (usar bfDash_log)
       const logEl = document.getElementById("bfDash_log");
       iniciarBruteForcaBComSSE(ssid, bssid, canal, wordlist, logEl);
+
+      // ⏱️ Resetar timer
+      resetarTimer();
 
       iniciarPolling();
       if (window.iniciarPollingGPUStats) {
@@ -7088,6 +7138,9 @@ function scrollParaEvilTwin() {
       document.getElementById("bfDash_crack").textContent = "0%";
       document.getElementById("bfDash_crackbar").style.width = "0%";
       document.getElementById("bfDash_tempo").textContent = "00:00:00";
+
+      // ⏱️ Resetar timer
+      resetarTimer();
 
       // 4️⃣ Scroll suave para dashboard (após 300ms para visualização do toast)
       setTimeout(() => {
@@ -7848,13 +7901,16 @@ function scrollParaEvilTwin() {
       const velocidade = parseInt(data.hashcat_speed || 0);
       const tempoDecorrido = parseInt(data.tempo_decorrido || 0);
 
-      // ⏱️ TEMPO DECORRIDO (HH:MM:SS)
-      const h = Math.floor(tempoDecorrido / 3600);
-      const m = Math.floor((tempoDecorrido % 3600) / 60);
-      const s = tempoDecorrido % 60;
-      const tempoFormatado = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      // ⏱️ TEMPO DECORRIDO (HH:MM:SS) - Sincronizar com timer em tempo real
+      sincronizarTimer(tempoDecorrido);
       const tempoEl = document.getElementById("statDash_tempo");
-      if (tempoEl) tempoEl.textContent = tempoFormatado;
+      if (tempoEl) {
+        const h = Math.floor(tempoDecorrido / 3600);
+        const m = Math.floor((tempoDecorrido % 3600) / 60);
+        const s = tempoDecorrido % 60;
+        const tempoFormatado = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        tempoEl.textContent = tempoFormatado;
+      }
 
       // 🕐 ETA (Estimado para terminar)
       let etaTexto = "--:--:--";
