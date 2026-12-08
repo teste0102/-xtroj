@@ -7151,7 +7151,11 @@ function scrollParaEvilTwin() {
       const btnMonit = document.getElementById("btnDashMonit");
       if (btnMonit) {
         console.log("📊 Mudando para aba MONITORAMENTO...");
+        btnMonit.scrollIntoView({behavior: "smooth", block: "center"});
         btnMonit.click();
+        setTimeout(() => {
+          document.getElementById("dashboardMonitoramento")?.scrollIntoView({behavior: "smooth"});
+        }, 100);
       }
 
       // 3️⃣ Iniciar DEAUTH automaticamente após 500ms
