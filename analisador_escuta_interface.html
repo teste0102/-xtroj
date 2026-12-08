@@ -1456,7 +1456,7 @@ nav.abas, nav#abas {
         <div style="display:flex;gap:8px;margin:14px 0;border-bottom:2px solid var(--line);padding-bottom:10px">
           <button onclick="S.dashTab='A';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardA').style.display='block';document.getElementById('btnDashA').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashB').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashA" class="btn" style="flex:1;background:transparent;border:none;border-bottom:3px solid var(--ciano);border-radius:0;padding:10px;font-weight:bold;color:var(--ciano);font-size:14px">📊 OPÇÃO A</button>
           <button onclick="S.dashTab='B';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardB').style.display='block';document.getElementById('btnDashB').style.borderBottom='3px solid var(--ciano)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashBF').style.borderBottom='none'" id="btnDashB" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">⚡ OPÇÃO B</button>
-          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none'" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
+          <button onclick="S.dashTab='BF';document.querySelectorAll('[id^=dashboard]').forEach(e=>e.style.display='none');document.getElementById('dashboardBruteForca').style.display='block';document.getElementById('btnDashBF').style.borderBottom='3px solid var(--ambar)';document.getElementById('btnDashA').style.borderBottom='none';document.getElementById('btnDashB').style.borderBottom='none';if(window.iniciarPollingGPUStats)window.iniciarPollingGPUStats()" id="btnDashBF" class="btn" style="flex:1;background:transparent;border:none;border-radius:0;padding:10px;font-weight:bold;color:var(--dim);font-size:14px">🔥 BRUTE FORCE</button>
         </div>
 
         <!-- DASHBOARD A: Evil Twin -->
@@ -1600,6 +1600,42 @@ nav.abas, nav#abas {
               <div><span style="color:var(--dim)">📶 BSSID:</span><br><b id="bfDash_bssid">—</b></div>
               <div><span style="color:var(--dim)">📡 Canal:</span><br><b id="bfDash_canal">—</b></div>
               <div><span style="color:var(--dim)">🔒 Wordlist:</span><br><b id="bfDash_wl">rockyou.txt</b></div>
+            </div>
+          </div>
+
+          <!-- GPU STATS EM TEMPO REAL -->
+          <div style="background:var(--bg2);border:1px solid #ff9500;border-radius:8px;padding:14px;margin-top:12px">
+            <div style="font-size:12px;color:var(--ambar);font-weight:bold;margin-bottom:10px">📊 GPU MONITOR (atualiza a cada 30s)</div>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
+              <!-- GPU Util -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔧 GPU Util</div>
+                <div style="font-size:18px;font-weight:bold;color:#ffff00" id="gpuDash_util">0%</div>
+                <div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;margin:6px 0">
+                  <div id="gpuDash_util_bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00ff00,#ffff00,#ff6600);transition:width 0.3s"></div>
+                </div>
+              </div>
+
+              <!-- GPU Temp -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🌡️ Temperatura</div>
+                <div style="font-size:18px;font-weight:bold;color:#38d6ff" id="gpuDash_temp">0°C</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="gpuDash_temp_status">Normal</div>
+              </div>
+
+              <!-- VRAM -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">💾 VRAM</div>
+                <div style="font-size:18px;font-weight:bold;color:#2bff88" id="gpuDash_vram">0 MB</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="gpuDash_vram_pct">0%</div>
+              </div>
+
+              <!-- Power -->
+              <div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">⚡ Potência</div>
+                <div style="font-size:18px;font-weight:bold;color:#ff7ac8" id="gpuDash_power">0 W</div>
+                <div style="font-size:11px;color:var(--dim);margin-top:4px" id="gpuDash_status">GPU inativa</div>
+              </div>
             </div>
           </div>
 
@@ -6493,6 +6529,7 @@ function scrollParaEvilTwin() {
 
       // ✅ FIX #6: Iniciar polling IMEDIATAMENTE para mostrar progresso
       window.iniciarPollingDashboard(); // 🔄 Iniciar atualização do dashboard a cada 2s
+      window.iniciarPollingGPUStats(); // 🔄 Iniciar polling GPU stats a cada 30s
       console.log("🔄 Dashboard polling iniciado");
     } catch (e) {
       console.error("❌ ERRO em iniciarSequenciaEvil_A:", e);
@@ -6710,6 +6747,10 @@ function scrollParaEvilTwin() {
       iniciarBruteForcaBComSSE(ssid, bssid, canal, wordlist, logEl);
 
       iniciarPolling();
+      if (window.iniciarPollingGPUStats) {
+        window.iniciarPollingGPUStats();
+        console.log("🔄 Polling GPU stats iniciado");
+      }
       if (window.toast) toast("✅ Opção B iniciada! Acompanhe em 🔥 BRUTE FORCE…", "var(--verde)", 5000);
     } catch (e) {
       pararPolling();
@@ -6968,6 +7009,12 @@ function scrollParaEvilTwin() {
       if (window.iniciarPollingDashboard) {
         window.iniciarPollingDashboard();
         console.log("🔄 Polling do dashboard iniciado (500ms)");
+      }
+
+      // 6.5️⃣ Iniciar polling GPU stats
+      if (window.iniciarPollingGPUStats) {
+        window.iniciarPollingGPUStats();
+        console.log("🔄 Polling GPU stats iniciado (30s)");
       }
 
       console.log("✅ BF-2: Fluxo automático completado!");
@@ -7431,6 +7478,57 @@ function scrollParaEvilTwin() {
   window.pararPollingLog = function() {
     if (window.pollingLogInterval) clearInterval(window.pollingLogInterval);
     window.pollingLogInterval = null;
+  };
+
+  // 🔄 POLLING GPU STATS A CADA 30 SEGUNDOS
+  window.gpuStatsInterval = null;
+  window.iniciarPollingGPUStats = function() {
+    if (window.gpuStatsInterval) clearInterval(window.gpuStatsInterval);
+    window.atualizarGPUStats(); // Atualiza IMEDIATAMENTE
+    window.gpuStatsInterval = setInterval(window.atualizarGPUStats, 30000); // A cada 30s
+  };
+  window.pararPollingGPUStats = function() {
+    if (window.gpuStatsInterval) clearInterval(window.gpuStatsInterval);
+    window.gpuStatsInterval = null;
+  };
+
+  window.atualizarGPUStats = async function() {
+    try {
+      const res = await fetch(S.api + "/api/gpu_stats?token=" + S.token);
+      if (!res.ok) throw new Error("Erro ao obter stats GPU");
+      const data = await res.json();
+
+      if (!data.ok) {
+        document.getElementById("gpuDash_status").textContent = "GPU inativa";
+        return;
+      }
+
+      const util = data.gpu_util || 0;
+      const temp = data.gpu_temp || 0;
+      const vram_usado = data.vram_usado || 0;
+      const vram_total = data.vram_total || 0;
+      const potencia = data.potencia || 0;
+
+      // Atualizar elementos
+      document.getElementById("gpuDash_util").textContent = util + "%";
+      document.getElementById("gpuDash_util_bar").style.width = util + "%";
+
+      document.getElementById("gpuDash_temp").textContent = temp + "°C";
+      const tempStatus = temp > 80 ? "CRÍTICO" : temp > 70 ? "Alto" : temp > 50 ? "Moderado" : "Normal";
+      const tempColor = temp > 80 ? "#ff4d5e" : temp > 70 ? "#ff9500" : "#2bff88";
+      document.getElementById("gpuDash_temp_status").textContent = tempStatus;
+      document.getElementById("gpuDash_temp_status").style.color = tempColor;
+
+      const vram_pct = vram_total > 0 ? Math.round((vram_usado / vram_total) * 100) : 0;
+      document.getElementById("gpuDash_vram").textContent = vram_usado + " MB";
+      document.getElementById("gpuDash_vram_pct").textContent = vram_pct + "% de " + vram_total + " MB";
+
+      document.getElementById("gpuDash_power").textContent = potencia.toFixed(1) + " W";
+      document.getElementById("gpuDash_status").textContent = util > 0 ? "Processando 🔥" : "GPU inativa";
+    } catch (e) {
+      console.log("GPU Stats polling:", e.message);
+      document.getElementById("gpuDash_status").textContent = "Indisponível";
+    }
   };
 
   window.atualizarLogDuoColunas = async function() {

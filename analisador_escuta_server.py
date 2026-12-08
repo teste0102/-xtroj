@@ -5743,6 +5743,24 @@ class Handler(BaseHTTPRequestHandler):
                     pass
             self.app.operacao_ativa = "brute_force"
 
+        # 🔥 Inicializar estado global de Brute Force
+        global _BF, _BF_TRAVA
+        with _BF_TRAVA:
+            _BF["ativo"] = True
+            _BF["wordlist"] = os.path.basename(wordlist)
+            _BF["tentativas"] = 0
+            _BF["total_tentativas"] = 0
+            _BF["velocidade_tps"] = 0
+            _BF["progresso_pct"] = 0
+            _BF["tempo_restante"] = 0
+            _BF["tempo_decorrido"] = 0
+            _BF["tempo_inicio"] = time.time()
+            _BF["senhas_encontradas"] = []
+            _BF["status"] = "Iniciando..."
+            _BF["ssid"] = ssid
+            _BF["bssid"] = bssid
+            _BF["arquivo_cap"] = os.path.basename(arquivo_cap)
+
         # Enviar header SSE
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -5896,6 +5914,17 @@ class Handler(BaseHTTPRequestHandler):
                             gpu_temp, gpu_util = obter_metricas_gpu()
                             msg_metricas = f"tentativas={metricas['tentativas']};total={metricas['total_tentativas']};velocidade={int(metricas['velocidade_tps'])};progresso={metricas['progresso_pct']:.2f};tempo_restante={metricas['tempo_restante']};tempo_decorrido={tempo_decorrido};gpu_temp={gpu_temp};gpu_util={gpu_util}"
                             enviar_metrica(msg_metricas)
+
+                            # 🔥 Atualizar estado global de Brute Force
+                            with _BF_TRAVA:
+                                _BF["tentativas"] = metricas["tentativas"]
+                                _BF["total_tentativas"] = metricas["total_tentativas"]
+                                _BF["velocidade_tps"] = metricas["velocidade_tps"]
+                                _BF["progresso_pct"] = metricas["progresso_pct"]
+                                _BF["tempo_restante"] = metricas["tempo_restante"]
+                                _BF["tempo_decorrido"] = tempo_decorrido
+                                _BF["status"] = f"Testando ({metricas['progresso_pct']:.1f}%)"
+
                             tempo_ultima_metrica = agora
 
                 # Verificar resultado
@@ -5914,6 +5943,17 @@ class Handler(BaseHTTPRequestHandler):
                         enviar_log(f"🔑 Hash: {senha_hash[:8]}... (protegido)")
                         enviar_log(f"⏱️ Tempo: {tempo_decorrido}s")
                         enviar_log(f"⏱️ Finalizado: {datetime.now().strftime('%H:%M:%S')}")
+
+                        # 🔥 Atualizar estado com senha encontrada
+                        with _BF_TRAVA:
+                            _BF["senhas_encontradas"].append({
+                                "hash": senha_hash[:8],
+                                "tempo": tempo_decorrido,
+                                "timestamp": datetime.now().isoformat()
+                            })
+                            _BF["progresso_pct"] = 100.0
+                            _BF["status"] = "Concluído - Senha encontrada!"
+                            _BF["ativo"] = False
 
                         # Salvar em JSON e TXT
                         _salvar_senha_quebrada(bssid, ssid, senha_capturada, "OpenCL GPU Brute Force (hashcat)", tempo_decorrido)
@@ -5975,12 +6015,23 @@ class Handler(BaseHTTPRequestHandler):
 
         except Exception as e:
             enviar_log(f"❌ ERRO: {str(e)}")
+            # 🔥 Atualizar estado com erro
+            with _BF_TRAVA:
+                _BF["ativo"] = False
+                _BF["status"] = f"Erro: {str(e)[:50]}"
         finally:
             # 🛡️ PROTEÇÃO MÚTUA: Desmarcar que Brute Force está rodando
             with self.app.lock_operacao:
                 if self.app.operacao_ativa == "brute_force":
                     self.app.operacao_ativa = None
                     self.app.log.info("✅ Brute Force finalizado - operacao_ativa resetada", extra=L("ATAQUE"))
+
+            # 🔥 Reset final de Brute Force
+            with _BF_TRAVA:
+                if _BF["ativo"]:  # Se ainda está marcado como ativo
+                    _BF["ativo"] = False
+                    if _BF["status"] == "Iniciando...":  # Não foi processado
+                        _BF["status"] = "Interrompido"
 
     def _get_brute_force_gpu_logs(self, qs):
         """Retorna logs em tempo real do Brute Force GPU via SSE (placeholder)"""
@@ -5996,6 +6047,19 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
         except:
             pass
+
+    def _get_brute_force_progress(self, qs):
+        """Retorna progresso em tempo real do Brute Force (polling a cada 30s)"""
+        global _BF, _BF_TRAVA
+        with _BF_TRAVA:
+            snap = {k: _BF[k] for k in
+                    ("ativo", "wordlist", "tentativas", "total_tentativas",
+                     "velocidade_tps", "progresso_pct", "tempo_restante",
+                     "tempo_decorrido", "senhas_encontradas", "status",
+                     "ssid", "bssid", "arquivo_cap")}
+            tempo_inicio = _BF.get("tempo_inicio", 0)
+            snap["tempo_decorrido"] = max(0, int(time.time() - tempo_inicio)) if tempo_inicio else 0
+        self._json({"ok": True, **snap})
 
     # 🔵 BRUTE FORCE B: Deauth → Handshake → Crack GPU com SSE
     def _post_brute_force_start(self, d, tok):
@@ -6517,6 +6581,49 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(500, f"Erro ao gerar relatório: {e}")
 
+    def _get_gpu_stats(self, qs):
+        """Obtém estatísticas em tempo real da GPU"""
+        try:
+            temp = 0
+            util = 0
+            vram_usado = 0
+            vram_total = 0
+            potencia = 0
+
+            try:
+                # Temperatura e Utilização
+                resultado = subprocess.run(
+                    ["nvidia-smi", "--query-gpu=temperature.gpu,utilization.gpu,memory.used,memory.total,power.draw", "--format=csv,noheader,nounits"],
+                    capture_output=True,
+                    text=True,
+                    timeout=2
+                )
+                if resultado.returncode == 0:
+                    partes = resultado.stdout.strip().split(",")
+                    if len(partes) >= 2:
+                        temp = int(float(partes[0].strip()))
+                        util = int(float(partes[1].strip()))
+                    if len(partes) >= 4:
+                        vram_usado = int(float(partes[2].strip()))
+                        vram_total = int(float(partes[3].strip()))
+                    if len(partes) >= 5:
+                        potencia = float(partes[4].strip())
+            except:
+                pass
+
+            stats = {
+                "ok": True,
+                "gpu_temp": temp,
+                "gpu_util": util,
+                "vram_usado": vram_usado,
+                "vram_total": vram_total,
+                "potencia": potencia,
+                "timestamp": time.time()
+            }
+            self._json(stats)
+        except Exception as e:
+            self._erro(500, f"Erro ao obter stats GPU: {e}")
+
     def _post_desativar_vpn(self, d, tok):
         """Desativa VPN e limpa rastros"""
         try:
@@ -6727,6 +6834,13 @@ _SEQ = {"ativo": False, "etapa": 0, "progresso": 0, "log": "",
         "etapa_inicio": 0.0, "etapa_dur": 1.0,
         "senha_encontrada": None, "deauth_sent": 0, "hashcat_speed": 0,
         "timestamp_encontrada": None, "opcao": None}
+
+# 🔥 BRUTE FORCE: Estado global em tempo real (monitor 30s)
+_BF_TRAVA = threading.Lock()
+_BF = {"ativo": False, "wordlist": "", "tentativas": 0, "total_tentativas": 0,
+       "velocidade_tps": 0, "progresso_pct": 0, "tempo_restante": 0,
+       "tempo_decorrido": 0, "tempo_inicio": 0.0, "senhas_encontradas": [],
+       "status": "aguardando", "ssid": "", "bssid": "", "arquivo_cap": ""}
 
 # ✅ FIX #8: Histórico de senhas quebradas pelo Evil Twin (Opção A/B)
 _SENHAS_QUEBRADAS_TRAVA = threading.Lock()
