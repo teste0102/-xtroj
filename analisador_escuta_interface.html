@@ -1139,6 +1139,35 @@ nav.abas, nav#abas {
           <button class="btn roxo" onclick="(function(){window.acessoManual_B=true;S.opSeq='B';const b=document.getElementById('evilBssid_B').value.trim().toUpperCase();if(!b||!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(b)){alert('❌ BSSID inválido: \\''+b+'\\' (formato AA:BB:CC:DD:EE:FF)');return;}iniciarSequenciaEvil_B()})()" style="font-weight:bold; padding:12px;">🔵 OPÇÃO B: Deauth → Handshake → Crack</button>
         </div>
 
+        <!-- 📊 INFORMAÇÕES DAS OPÇÕES -->
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px">
+          <!-- OPÇÃO A -->
+          <div style="border:2px solid #ff4d5e;border-radius:8px;padding:12px;background:rgba(255,77,94,.08)">
+            <div style="color:#ff4d5e;font-weight:bold;font-size:13px;margin-bottom:8px">🔴 OPÇÃO A</div>
+            <div style="font-size:11px;color:var(--dim);line-height:1.6">
+              <div style="margin-bottom:6px"><b>Método:</b> Evil Twin + Injeção</div>
+              <div style="margin-bottom:6px"><b>Captura:</b> ✅ Senha em tempo real</div>
+              <div style="margin-bottom:6px"><b>GPU/Hashcat:</b> ❌ Não usa</div>
+              <div style="margin-bottom:6px"><b>Tempo:</b> ⚡ Rápido</div>
+              <div style="margin-bottom:6px"><b>Resultado:</b> Senha real capturada</div>
+              <div style="padding-top:6px;border-top:1px solid #ff4d5e;color:#ff4d5e"><b>✓ Use quando:</b> Precisa da senha real</div>
+            </div>
+          </div>
+
+          <!-- OPÇÃO B -->
+          <div style="border:2px solid #4d9bff;border-radius:8px;padding:12px;background:rgba(77,155,255,.08)">
+            <div style="color:#4d9bff;font-weight:bold;font-size:13px;margin-bottom:8px">🔵 OPÇÃO B</div>
+            <div style="font-size:11px;color:var(--dim);line-height:1.6">
+              <div style="margin-bottom:6px"><b>Método:</b> Deauth → Handshake</div>
+              <div style="margin-bottom:6px"><b>Captura:</b> 🤝 Handshake WPA</div>
+              <div style="margin-bottom:6px"><b>GPU/Hashcat:</b> ✅ <b style="color:#4d9bff">USA GPU!</b></div>
+              <div style="margin-bottom:6px"><b>Tempo:</b> ⏳ Depende da senha</div>
+              <div style="margin-bottom:6px"><b>Resultado:</b> Quebra offline com GPU</div>
+              <div style="padding-top:6px;border-top:1px solid #4d9bff;color:#4d9bff"><b>✓ Use quando:</b> Quer usar GPU/hashcat</div>
+            </div>
+          </div>
+        </div>
+
         <div style="display:flex; gap:10px; margin-top:10px;">
           <button class="btn vermelho" onclick="pararSequenciaEvil()" style="flex:1;">⏹️ PARAR TUDO</button>
           <button class="btn ciano" onclick="limparLogEvil()" style="flex:1;">🗑️ LIMPAR LOG</button>
