@@ -4155,6 +4155,18 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(204); self.end_headers(); return
             if metodo == "POST" and caminho == "/api/login":
                 return self._login()
+            # 🎨 DASHBOARD BUILDER - Servir arquivos estáticos
+            if metodo == "GET" and caminho.startswith("/dashboard-builder/"):
+                arquivo = caminho[1:]  # Remove primeira /
+                caminho_arquivo = Path(__file__).resolve().parent / arquivo
+                if caminho_arquivo.exists() and caminho_arquivo.is_file():
+                    self.send_response(200)
+                    if arquivo.endswith('.css'): self.send_header("Content-Type", "text/css")
+                    elif arquivo.endswith('.js'): self.send_header("Content-Type", "text/javascript")
+                    self.end_headers()
+                    self.wfile.write(caminho_arquivo.read_bytes())
+                    return
+                return self._erro(404, f"Arquivo não encontrado: {arquivo}")
             if not caminho.startswith("/api/"):
                 return self._erro(404, "Rota não encontrada")
             tok = self._token(qs)
