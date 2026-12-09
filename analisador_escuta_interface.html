@@ -2224,10 +2224,11 @@ function desabilitarFuncoesDosBotoes() {
     // 2. REMOVER handler JavaScript onclick
     btn.onclick = null;
 
-    // 3. DESABILITAR TODA interação
-    btn.style.pointerEvents = "none";
-    btn.style.cursor = "not-allowed";
-    btn.style.opacity = "0.6";
+    // 3. ⚠️ NÃO usar pointerEvents: none (bloqueia drag!)
+    // Deixar pointerEvents: auto para permitir drag
+    btn.style.pointerEvents = "auto";
+    btn.style.cursor = "grab";
+    btn.style.opacity = "0.7";
 
     // 4. PREVENIR qualquer click
     const preventClick = function(e) {
@@ -2257,7 +2258,7 @@ function desabilitarFuncoesDosBotoes() {
     btn.setAttribute("data-funcoes-disabled", "true");
   });
 
-  console.log("✅ Funções dos botões DESABILITADAS - 100% BLOQUEADOS (todos eventos, keyboard incluído)");
+  console.log("✅ Funções dos botões DESABILITADAS - Cliques bloqueados, mas arrastáveis!");
 }
 
 /**
