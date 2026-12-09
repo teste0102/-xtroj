@@ -39,65 +39,41 @@ class DragManager {
     return manager;
   }
 
-  // Encontrar elemento arrastável (bloco, label, span, ícone, etc)
-  encontrarBlocoContainer(el) {
-    let atual = el;
-
-    // Tags que são consideradas "arrastáveis" (em ordem de prioridade)
-    const tagsArrastavel = [
-      'BUTTON', 'A', // Links e botões
-      'LABEL', 'SPAN', // Labels e spans (ícones, pequenos textos)
-      'P', // Parágrafos
-      'H1', 'H2', 'H3', 'H4', 'H5', 'H6', // Títulos
-      'DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'MAIN' // Blocos grandes
-    ];
-
-    // Subir na árvore procurando por elemento arrastável
-    let nivelMaximo = 10; // Não subir muito na árvore
-    while (atual && atual !== document.body && atual !== document.documentElement && nivelMaximo > 0) {
-      // Verificar se é elemento arrastável
-      if (tagsArrastavel.includes(atual.tagName)) {
-        // Verificar se tem conteúdo
-        const conteudo = atual.textContent ? atual.textContent.trim() : '';
-
-        // Se é um LABEL ou SPAN pequeno, retornar (ícones, pequenos textos)
-        if (['LABEL', 'SPAN', 'BUTTON', 'A'].includes(atual.tagName) && conteudo.length > 0) {
-          return atual;
-        }
-
-        // Se é bloco e tem conteúdo, retornar
-        if (conteudo.length > 0) {
-          return atual;
-        }
-      }
-
-      atual = atual.parentElement;
-      nivelMaximo--;
-    }
-
-    // Se não encontrou nada, retornar o elemento original
-    return el;
-  }
-
   handleMouseDown(e) {
     // Verificar estado de travamento global
     const botoesTravados = typeof window.botoesTravados !== 'undefined' ? window.botoesTravados : true;
 
-    // Detectar se é elemento draggable
     let el = e.target;
 
-    // Se desbloqueado, TUDO é arrastável (incluindo blocos de texto)
+    // Se desbloqueado, TUDO é arrastável - SEM RESTRIÇÕES
     if (!botoesTravados) {
-      // 1. Tentar encontrar elemento com data-draggable
+      // Encontrar o elemento mais apropriado para arrastar
+      // Prioridade: button → label → span → div → p → qualquer coisa
+
       let temp = el;
-      while (temp && !temp.hasAttribute('data-draggable')) {
+      let encontrou = false;
+
+      // 1. Procurar por button/label/span (elementos pequenos)
+      while (temp && temp !== document.body) {
+        if (['BUTTON', 'LABEL', 'SPAN', 'A'].includes(temp.tagName)) {
+          el = temp;
+          encontrou = true;
+          break;
+        }
         temp = temp.parentElement;
       }
-      if (temp && temp.hasAttribute('data-draggable')) {
-        el = temp;
-      } else {
-        // 2. Se não encontrou data-draggable, procurar por bloco container
-        el = this.encontrarBlocoContainer(e.target);
+
+      // 2. Se não encontrou, procurar por qualquer elemento com conteúdo
+      if (!encontrou) {
+        temp = el;
+        while (temp && temp !== document.body && temp !== document.documentElement) {
+          const conteudo = temp.textContent ? temp.textContent.trim() : '';
+          if (conteudo.length > 0 && !['SCRIPT', 'STYLE', 'HTML', 'BODY'].includes(temp.tagName)) {
+            el = temp;
+            break;
+          }
+          temp = temp.parentElement;
+        }
       }
     } else {
       // Se travado, só elementos marcados com data-draggable
