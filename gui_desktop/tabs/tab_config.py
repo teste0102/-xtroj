@@ -1,10 +1,10 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QComboBox, QSlider, QCheckBox, QGroupBox, QGridLayout,
-    QTextEdit, QSpinBox, QFileDialog
+    QTextEdit, QSpinBox, QFileDialog, QLineEdit, QMessageBox
 )
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QFont
+from PyQt6.QtGui import QFont, QColor
 
 
 class TabConfiguracao(QWidget):
@@ -16,10 +16,109 @@ class TabConfiguracao(QWidget):
     auto_update_toggled = pyqtSignal(bool)
     cache_cleared = pyqtSignal()
     logs_exported = pyqtSignal()
+    root_password_changed = pyqtSignal(str)  # nova senha
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.init_ui()
+
+    def on_save_root_password(self):
+        """Salva senha root criptografada."""
+        senha = self.root_password_input.text().strip()
+
+        if not senha:
+            QMessageBox.warning(self, "Erro", "Digite uma senha antes de salvar")
+            return
+
+        try:
+            from backend.root_auth import RootAuthManager
+            root_auth = RootAuthManager()
+
+            if root_auth.salvar_senha(senha):
+                QMessageBox.information(
+                    self,
+                    "Sucesso",
+                    "Senha root salva com segurança!\n\nArmazenada em: ~/.analisador/root_pass\n(Encriptada com Fernet)"
+                )
+                self.root_password_input.clear()
+                self.update_root_status()
+                self.root_password_changed.emit(senha)
+            else:
+                QMessageBox.critical(self, "Erro", "Falha ao salvar senha")
+        except ImportError:
+            QMessageBox.critical(self, "Erro", "Módulo root_auth não disponível")
+        except Exception as e:
+            QMessageBox.critical(self, "Erro", f"Erro ao salvar: {str(e)}")
+
+    def on_test_root_connection(self):
+        """Testa conexão sudo."""
+        try:
+            from backend.root_auth import RootAuthManager
+            root_auth = RootAuthManager()
+
+            # Se há senha no input, usa ela; senão usa a salva
+            senha = self.root_password_input.text().strip()
+            if not senha:
+                senha = root_auth.carregar_senha()
+
+            if not senha:
+                QMessageBox.warning(self, "Erro", "Nenhuma senha fornecida")
+                return
+
+            sucesso, msg = root_auth.testar_conexao(senha)
+
+            if sucesso:
+                QMessageBox.information(self, "Sucesso", msg)
+                self.update_root_status()
+            else:
+                QMessageBox.warning(self, "Erro", msg)
+        except ImportError:
+            QMessageBox.critical(self, "Erro", "Módulo root_auth não disponível")
+        except Exception as e:
+            QMessageBox.critical(self, "Erro", f"Erro: {str(e)}")
+
+    def on_delete_root_password(self):
+        """Deleta senha salva."""
+        reply = QMessageBox.question(
+            self,
+            "Confirmar Deleção",
+            "Tem certeza que deseja deletar a senha root salva?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            try:
+                from backend.root_auth import RootAuthManager
+                root_auth = RootAuthManager()
+
+                if root_auth.deletar_senha():
+                    QMessageBox.information(self, "Sucesso", "Senha deletada com segurança")
+                    self.update_root_status()
+                else:
+                    QMessageBox.warning(self, "Erro", "Falha ao deletar senha")
+            except ImportError:
+                QMessageBox.critical(self, "Erro", "Módulo root_auth não disponível")
+            except Exception as e:
+                QMessageBox.critical(self, "Erro", f"Erro: {str(e)}")
+
+    def update_root_status(self):
+        """Atualiza o status da autenticação root."""
+        try:
+            from backend.root_auth import RootAuthManager
+            root_auth = RootAuthManager()
+
+            if root_auth.tem_senha_salva():
+                self.root_status_label.setText("● Status: Senha salva e disponível")
+                self.root_status_label.setStyleSheet("color: #2ecc71;")
+            else:
+                self.root_status_label.setText("● Status: Nenhuma senha salva")
+                self.root_status_label.setStyleSheet("color: #95a5a6;")
+        except ImportError:
+            self.root_status_label.setText("● Status: Módulo não disponível")
+            self.root_status_label.setStyleSheet("color: #e74c3c;")
+        except Exception as e:
+            self.root_status_label.setText(f"● Status: Erro ({str(e)[:30]})")
+            self.root_status_label.setStyleSheet("color: #e74c3c;")
 
     def __del__(self):
         """Cleanup de signals."""
@@ -121,7 +220,45 @@ class TabConfiguracao(QWidget):
         behavior_layout.addWidget(self.check_confirm_delete, 3, 0, 1, 2)
         
         layout.addWidget(behavior_group)
-        
+
+        # Grupo: Autenticação Root
+        auth_group = QGroupBox("Autenticação Root")
+        auth_layout = QGridLayout(auth_group)
+        auth_layout.setSpacing(10)
+
+        # Campo de entrada de senha
+        auth_layout.addWidget(QLabel("Senha Root:"), 0, 0)
+        self.root_password_input = QLineEdit()
+        self.root_password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.root_password_input.setPlaceholderText("Digite sua senha root (salva localmente de forma segura)")
+        self.root_password_input.setToolTip("Senha será criptografada com Fernet")
+        auth_layout.addWidget(self.root_password_input, 0, 1)
+
+        # Botão Salvar Senha
+        btn_save_root_pass = QPushButton("💾 Salvar Senha")
+        btn_save_root_pass.setToolTip("Salva a senha root criptografada em ~/.analisador/root_pass")
+        btn_save_root_pass.clicked.connect(self.on_save_root_password)
+        auth_layout.addWidget(btn_save_root_pass, 1, 0)
+
+        # Botão Testar Conexão
+        btn_test_root_connection = QPushButton("🔗 Testar Conexão")
+        btn_test_root_connection.setToolTip("Testa a conexão sudo com a senha salva")
+        btn_test_root_connection.clicked.connect(self.on_test_root_connection)
+        auth_layout.addWidget(btn_test_root_connection, 1, 1)
+
+        # Label de status
+        self.root_status_label = QLabel("● Status: Nenhuma senha salva")
+        self.root_status_label.setStyleSheet("color: #95a5a6;")
+        auth_layout.addWidget(self.root_status_label, 2, 0, 1, 2)
+
+        # Botão deletar senha
+        btn_delete_root_pass = QPushButton("🗑️ Deletar Senha")
+        btn_delete_root_pass.setToolTip("Remove a senha salva")
+        btn_delete_root_pass.clicked.connect(self.on_delete_root_password)
+        auth_layout.addWidget(btn_delete_root_pass, 3, 0, 1, 2)
+
+        layout.addWidget(auth_group)
+
         # Grupo: Cache e Limpeza
         cache_group = QGroupBox("Cache e Limpeza")
         cache_layout = QHBoxLayout(cache_group)
@@ -172,9 +309,12 @@ class TabConfiguracao(QWidget):
         logs_layout.addLayout(h_logs_buttons)
         
         layout.addWidget(logs_group)
-        
+
         # Stretch
         layout.addStretch()
+
+        # Atualizar status de autenticação root
+        self.update_root_status()
     
     def on_theme_changed(self):
         """Altera tema."""

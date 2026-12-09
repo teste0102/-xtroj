@@ -4,6 +4,7 @@ from PyQt6.QtWidgets import (
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
 from PyQt6.QtGui import QFont, QColor
+import logging
 
 from gui_desktop.tabs import (
     TabEscuta, TabAnalise, TabWiFi, TabGPUCracking, TabConfiguracao
@@ -73,12 +74,18 @@ class MainWindow(QMainWindow):
     def __init__(self, username: str, parent=None):
         super().__init__(parent)
         self.username = username
+        self.logger = logging.getLogger("gui.MainWindow")
         self.setWindowTitle(f"Packet Analyzer - Bem-vindo, {username}!")
         self.setGeometry(100, 100, 1400, 900)
 
         # Definir mínimo de dimensões (acessibilidade/UX)
         self.setMinimumWidth(800)
         self.setMinimumHeight(600)
+
+        # Inicializar autenticação root
+        self.root_auth_manager = None
+        self.root_password = None
+        self._init_root_auth()
 
         self.init_ui()
         self.current_theme = "dark"
@@ -90,7 +97,20 @@ class MainWindow(QMainWindow):
             self.theme_combo.currentIndexChanged.disconnect()
         except RuntimeError:
             pass
-        
+
+    def _init_root_auth(self):
+        """Inicializa gerenciador de autenticação root e carrega senha salva."""
+        try:
+            from backend.root_auth import RootAuthManager
+            self.root_auth_manager = RootAuthManager()
+            self.root_password = self.root_auth_manager.carregar_senha()
+            if self.root_password:
+                self.logger.info("Senha root carregada do armazenamento seguro")
+        except ImportError:
+            self.logger.warning("Módulo root_auth não disponível")
+        except Exception as e:
+            self.logger.error(f"Erro ao inicializar autenticação root: {e}")
+
     def init_ui(self):
         """Inicializa a interface."""
         # Widget central
@@ -189,7 +209,10 @@ class MainWindow(QMainWindow):
         self.tab_wifi = TabWiFi()
         self.tab_gpu_cracking = TabGPUCracking()
         self.tab_config = TabConfiguracao()
-        
+
+        # Conectar signals de autenticação root
+        self.tab_config.root_password_changed.connect(self.on_root_password_changed)
+
         # Adicionar tabs
         self.tabs.addTab(self.tab_escuta, "🎧 Captura")
         self.tabs.addTab(self.tab_analise, "📊 Análise")
@@ -225,11 +248,16 @@ class MainWindow(QMainWindow):
             "Tem certeza que deseja sair?",
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
         )
-        
+
         if reply == QMessageBox.StandardButton.Yes:
             self.logout_requested.emit()
             self.close()
-    
+
+    def on_root_password_changed(self, senha: str):
+        """Atualiza senha root em memória quando ela for alterada."""
+        self.root_password = senha
+        self.logger.info("Senha root atualizada em memória")
+
     def update_status_metrics(self, packets: int, bytes_sec: int, uptime: str, alerts: int):
         """Atualiza métricas na barra de status."""
         self.status_bar.packets_label.setText(f"Pacotes: {packets}")
