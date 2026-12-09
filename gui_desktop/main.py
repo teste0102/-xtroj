@@ -92,7 +92,7 @@ class AnalyseMiReApp:
             self.login_window = None
 
         # Abrir MainWindow
-        self.main_window = MainWindow(token, theme="dark")
+        self.main_window = MainWindow(token)
         self.main_window.logout_requested.connect(self.show_login)
         self.main_window.show()
 
