@@ -71,7 +71,7 @@ class StatusIndicator(QWidget):
         """Atualiza a cor do LED baseado no status."""
         color_map = {
             "stopped": "#ff4444",      # Vermelho
-            "running": "#2bff88",      # Verde
+            "running": "#27ae60",      # Verde
             "paused": "#ffcc00",       # Amarelo
             "error": "#ff0000",        # Vermelho intenso
         }
@@ -105,7 +105,7 @@ class MetricCard(QFrame):
         """Inicializa a interface."""
         self.setStyleSheet(
             "QFrame { "
-            "border: 1px solid #2bff88; "
+            "border: 1px solid #27ae60; "
             "border-radius: 8px; "
             "padding: 15px; "
             "background-color: rgba(43, 255, 136, 0.05); "
@@ -131,7 +131,7 @@ class MetricCard(QFrame):
         value_font.setPointSize(14)
         value_font.setBold(True)
         self.value_label.setFont(value_font)
-        self.value_label.setStyleSheet("color: #2bff88;")
+        self.value_label.setStyleSheet("color: #27ae60;")
         
         layout.addWidget(self.value_label)
         
@@ -194,7 +194,7 @@ class CollapsiblePanel(QWidget):
             "QPushButton { "
             "border: none; "
             "background-color: transparent; "
-            "color: #2bff88; "
+            "color: #27ae60; "
             "font-size: 12px; "
             "}"
         )
@@ -215,7 +215,7 @@ class CollapsiblePanel(QWidget):
         header_frame = QFrame()
         header_frame.setStyleSheet(
             "QFrame { "
-            "border-bottom: 1px solid #2bff88; "
+            "border-bottom: 1px solid #27ae60; "
             "}"
         )
         header_frame.setLayout(header_layout)
@@ -282,7 +282,7 @@ class AppStatusBar(QFrame):
         """Inicializa a interface."""
         self.setStyleSheet(
             "QFrame { "
-            "border-top: 1px solid #2bff88; "
+            "border-top: 1px solid #27ae60; "
             "background-color: #0a0e14; "
             "padding: 8px; "
             "}"
@@ -298,7 +298,7 @@ class AppStatusBar(QFrame):
         
         # Separador
         sep = QFrame()
-        sep.setStyleSheet("border-left: 1px solid #2bff88;")
+        sep.setStyleSheet("border-left: 1px solid #27ae60;")
         sep.setMaximumWidth(1)
         layout.addWidget(sep)
         

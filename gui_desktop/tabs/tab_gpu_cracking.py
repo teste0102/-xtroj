@@ -320,7 +320,7 @@ class TabGPUCracking(QWidget):
         elif temp > 60:
             self.gpu_temp.setStyleSheet("color: #f39c12; font-weight: bold;")
         else:
-            self.gpu_temp.setStyleSheet("color: #2ecc71; font-weight: bold;")
+            self.gpu_temp.setStyleSheet("color: #27ae60; font-weight: bold;")
     
     def set_result(self, password: str, success: bool):
         """Define resultado do cracking."""

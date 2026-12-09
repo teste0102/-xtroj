@@ -93,7 +93,7 @@ class AppStatusBar(QStatusBar):
         """)
 
         # Atualiza cor do indicador de conexão (mantém verde sempre)
-        self.connection_label.setStyleSheet("color: #2ecc71;")
+        self.connection_label.setStyleSheet("color: #27ae60;")
 
 
 class MainWindow(QMainWindow):

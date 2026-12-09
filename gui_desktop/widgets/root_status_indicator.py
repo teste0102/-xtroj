@@ -77,7 +77,7 @@ class RootStatusIndicator(QWidget):
         """Atualiza a cor do LED baseado no status."""
         if self.logged_in:
             # Verde para autenticado
-            color = "#2ecc71"  # Verde brilhante
+            color = "#27ae60"  # Verde profissional
         else:
             # Vermelho para desautenticado
             color = "#e74c3c"  # Vermelho

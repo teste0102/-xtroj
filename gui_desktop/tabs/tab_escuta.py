@@ -205,7 +205,7 @@ class TabEscuta(QWidget):
         # Atualiza status
         self.led_status.set_live(True)
         self.status_label.setText("Ao vivo - Capturando...")
-        self.status_label.setStyleSheet("color: #2ecc71;")
+        self.status_label.setStyleSheet("color: #27ae60;")
         
         # Emite signal
         self.capture_started.emit(interface, bpf_filter)

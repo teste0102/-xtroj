@@ -135,7 +135,7 @@ class TabConfiguracao(QWidget):
 
             if user_auth.tem_senha_salva():
                 self.user_status_label.setText("● Status: Senha de login salva")
-                self.user_status_label.setStyleSheet("color: #2ecc71;")
+                self.user_status_label.setStyleSheet("color: #27ae60;")
             else:
                 self.user_status_label.setText("● Status: Nenhuma senha salva")
                 self.user_status_label.setStyleSheet("color: #95a5a6;")
@@ -154,7 +154,7 @@ class TabConfiguracao(QWidget):
 
             if root_auth.tem_senha_salva():
                 self.root_status_label.setText("● Status: Senha salva e disponível")
-                self.root_status_label.setStyleSheet("color: #2ecc71;")
+                self.root_status_label.setStyleSheet("color: #27ae60;")
             else:
                 self.root_status_label.setText("● Status: Nenhuma senha salva")
                 self.root_status_label.setStyleSheet("color: #95a5a6;")
@@ -178,9 +178,9 @@ class TabConfiguracao(QWidget):
     def init_ui(self):
         """Inicializa a interface."""
         layout = QVBoxLayout(self)
-        layout.setSpacing(15)
-        layout.setContentsMargins(20, 20, 20, 20)
-        
+        layout.setSpacing(20)
+        layout.setContentsMargins(25, 25, 25, 25)
+
         # Título
         title = QLabel("Configurações")
         title_font = QFont()
@@ -188,20 +188,28 @@ class TabConfiguracao(QWidget):
         title_font.setBold(True)
         title.setFont(title_font)
         layout.addWidget(title)
-        
+
+        # Separador visual
+        separator = QLabel("")
+        separator.setMaximumHeight(5)
+        layout.addWidget(separator)
+
         # Grupo: Aparência
         appearance_group = QGroupBox("Aparência")
+        appearance_group.setStyleSheet("QGroupBox { padding: 15px; }")
         appearance_layout = QGridLayout(appearance_group)
-        appearance_layout.setSpacing(10)
+        appearance_layout.setSpacing(12)
+        appearance_layout.setContentsMargins(10, 10, 10, 10)
         
         # Tema
         appearance_layout.addWidget(QLabel("Tema:"), 0, 0)
         self.theme_combo = QComboBox()
         self.theme_combo.addItems(["Escuro (Dark)", "Claro (Light)", "Automático"])
         self.theme_combo.setToolTip("Escolha o tema visual da aplicação")
+        self.theme_combo.setMinimumWidth(300)
         self.theme_combo.currentTextChanged.connect(self.on_theme_changed)
         appearance_layout.addWidget(self.theme_combo, 0, 1)
-        
+
         # Fonte - Família
         appearance_layout.addWidget(QLabel("Fonte:"), 1, 0)
         self.font_combo = QComboBox()
@@ -213,6 +221,7 @@ class TabConfiguracao(QWidget):
             "Consolas",
             "Monaco"
         ])
+        self.font_combo.setMinimumWidth(300)
         self.font_combo.currentTextChanged.connect(self.on_font_changed)
         appearance_layout.addWidget(self.font_combo, 1, 1)
         
@@ -234,11 +243,13 @@ class TabConfiguracao(QWidget):
         appearance_layout.addLayout(h_font_size, 2, 1)
         
         layout.addWidget(appearance_group)
-        
+
         # Grupo: Comportamento
         behavior_group = QGroupBox("Comportamento")
+        behavior_group.setStyleSheet("QGroupBox { padding: 15px; }")
         behavior_layout = QGridLayout(behavior_group)
-        behavior_layout.setSpacing(10)
+        behavior_layout.setSpacing(12)
+        behavior_layout.setContentsMargins(10, 10, 10, 10)
         
         # Atualizar automático
         self.check_auto_update = QCheckBox("Atualizar dados automaticamente")
@@ -268,15 +279,18 @@ class TabConfiguracao(QWidget):
 
         # Grupo: Autenticação de Usuário
         user_auth_group = QGroupBox("Autenticação de Usuário")
+        user_auth_group.setStyleSheet("QGroupBox { padding: 15px; }")
         user_auth_layout = QHBoxLayout(user_auth_group)
-        user_auth_layout.setSpacing(10)
+        user_auth_layout.setSpacing(15)
+        user_auth_layout.setContentsMargins(10, 10, 10, 10)
 
         self.user_status_label = QLabel("● Status: Senha de login salva")
-        self.user_status_label.setStyleSheet("color: #2ecc71;")
+        self.user_status_label.setStyleSheet("color: #27ae60;")
         user_auth_layout.addWidget(self.user_status_label)
 
         btn_forget_password = QPushButton("🔑 Esquecer Senha de Login")
         btn_forget_password.setToolTip("Remove a senha de login salva e força re-autenticação")
+        btn_forget_password.setMinimumWidth(250)
         btn_forget_password.clicked.connect(self.on_forget_user_password)
         user_auth_layout.addWidget(btn_forget_password)
 
@@ -285,8 +299,10 @@ class TabConfiguracao(QWidget):
 
         # Grupo: Autenticação Root
         auth_group = QGroupBox("Autenticação Root")
+        auth_group.setStyleSheet("QGroupBox { padding: 15px; }")
         auth_layout = QGridLayout(auth_group)
-        auth_layout.setSpacing(10)
+        auth_layout.setSpacing(12)
+        auth_layout.setContentsMargins(10, 10, 10, 10)
 
         # Campo de entrada de senha
         auth_layout.addWidget(QLabel("Senha Root:"), 0, 0)
@@ -294,17 +310,21 @@ class TabConfiguracao(QWidget):
         self.root_password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.root_password_input.setPlaceholderText("Digite sua senha root (salva localmente de forma segura)")
         self.root_password_input.setToolTip("Senha será criptografada com Fernet")
+        self.root_password_input.setMinimumWidth(350)
+        self.root_password_input.setMinimumHeight(40)
         auth_layout.addWidget(self.root_password_input, 0, 1)
 
         # Botão Salvar Senha
         btn_save_root_pass = QPushButton("💾 Salvar Senha")
         btn_save_root_pass.setToolTip("Salva a senha root criptografada em ~/.analisador/root_pass")
+        btn_save_root_pass.setMinimumWidth(200)
         btn_save_root_pass.clicked.connect(self.on_save_root_password)
         auth_layout.addWidget(btn_save_root_pass, 1, 0)
 
         # Botão Testar Conexão
         btn_test_root_connection = QPushButton("🔗 Testar Conexão")
         btn_test_root_connection.setToolTip("Testa a conexão sudo com a senha salva")
+        btn_test_root_connection.setMinimumWidth(200)
         btn_test_root_connection.clicked.connect(self.on_test_root_connection)
         auth_layout.addWidget(btn_test_root_connection, 1, 1)
 
@@ -316,6 +336,7 @@ class TabConfiguracao(QWidget):
         # Botão deletar senha
         btn_delete_root_pass = QPushButton("🗑️ Deletar Senha")
         btn_delete_root_pass.setToolTip("Remove a senha salva")
+        btn_delete_root_pass.setMinimumWidth(200)
         btn_delete_root_pass.clicked.connect(self.on_delete_root_password)
         auth_layout.addWidget(btn_delete_root_pass, 3, 0, 1, 2)
 
@@ -323,53 +344,65 @@ class TabConfiguracao(QWidget):
 
         # Grupo: Cache e Limpeza
         cache_group = QGroupBox("Cache e Limpeza")
+        cache_group.setStyleSheet("QGroupBox { padding: 15px; }")
         cache_layout = QHBoxLayout(cache_group)
-        
+        cache_layout.setSpacing(15)
+        cache_layout.setContentsMargins(10, 10, 10, 10)
+
         btn_clear_cache = QPushButton("🗑️ Limpar Cache")
         btn_clear_cache.setToolTip("Remove dados em cache da aplicação (não pode ser desfeito)")
+        btn_clear_cache.setMinimumWidth(200)
         btn_clear_cache.clicked.connect(self.on_clear_cache)
         cache_layout.addWidget(btn_clear_cache)
 
         btn_clear_logs = QPushButton("📋 Limpar Logs")
         btn_clear_logs.setToolTip("Deleta todos os logs da aplicação permanentemente")
+        btn_clear_logs.setMinimumWidth(200)
         btn_clear_logs.clicked.connect(self.on_clear_logs)
         cache_layout.addWidget(btn_clear_logs)
 
         btn_reset_config = QPushButton("🔄 Restaurar Padrões")
         btn_reset_config.setToolTip("Restaura todas as configurações para valores padrão")
+        btn_reset_config.setMinimumWidth(200)
         btn_reset_config.clicked.connect(self.on_reset_config)
         cache_layout.addWidget(btn_reset_config)
-        
+
         cache_layout.addStretch()
-        
+
         layout.addWidget(cache_group)
         
         # Grupo: Logs
         logs_group = QGroupBox("Visualizador de Logs")
+        logs_group.setStyleSheet("QGroupBox { padding: 15px; }")
         logs_layout = QVBoxLayout(logs_group)
-        
+        logs_layout.setSpacing(12)
+        logs_layout.setContentsMargins(10, 10, 10, 10)
+
         self.logs_viewer = QTextEdit()
         self.logs_viewer.setReadOnly(True)
         self.logs_viewer.setPlaceholderText("Logs da aplicação aparecem aqui...")
-        self.logs_viewer.setMaximumHeight(150)
+        self.logs_viewer.setMinimumHeight(200)
         logs_layout.addWidget(self.logs_viewer)
-        
+
         # Botões de ação para logs
         h_logs_buttons = QHBoxLayout()
-        
+        h_logs_buttons.setSpacing(12)
+
         btn_export_logs = QPushButton("📥 Exportar Logs")
         btn_export_logs.setToolTip("Exporta logs para arquivo de texto")
+        btn_export_logs.setMinimumWidth(180)
         btn_export_logs.clicked.connect(self.on_export_logs)
         h_logs_buttons.addWidget(btn_export_logs)
 
         btn_refresh_logs = QPushButton("🔄 Atualizar")
         btn_refresh_logs.setToolTip("Recarrega logs do backend")
+        btn_refresh_logs.setMinimumWidth(180)
         btn_refresh_logs.clicked.connect(self.on_refresh_logs)
         h_logs_buttons.addWidget(btn_refresh_logs)
-        
+
         h_logs_buttons.addStretch()
         logs_layout.addLayout(h_logs_buttons)
-        
+
         layout.addWidget(logs_group)
 
         # Stretch
