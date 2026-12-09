@@ -471,6 +471,16 @@ nav.abas, nav#abas {
     <button class="btn" onclick="document.getElementById('painelDeauthManual').style.display='block'" title="💉 Painel de Controle Deauth Manual - Broadcast Inteligente" style="background:#ff6400;border-color:#ff6400;color:#fff;font-weight:bold"><span class="passo">💉</span>DEAUTH MANUAL</button>
   </div>
 
+  <!-- 📐 PAINEL DE CONTROLE DE LAYOUTS -->
+  <div style="display: flex; justify-content: center; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--roxo); gap: 12px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
+    <button class="btn roxo" id="btnSalvarLayout" onclick="window.salvarLayoutUI()" title="💾 Salvar configuração atual como novo layout"><span class="passo">💾</span>SALVAR</button>
+    <select id="layoutSelect" style="padding: 8px; background: var(--fundo); border: 1px solid var(--roxo); border-radius: 4px; color: var(--texto); cursor: pointer;">
+      <option value="">📂 Carregar Layout...</option>
+    </select>
+    <button class="btn roxo" id="btnCarregarLayout" onclick="window.carregarLayoutUI()" title="📂 Carregar layout selecionado"><span class="passo">📂</span>CARREGAR</button>
+    <button class="btn vermelho" id="btnResetarLayout" onclick="window.resetarLayoutUI()" title="🔄 Resetar para layout padrão"><span class="passo">🔄</span>RESETAR</button>
+  </div>
+
   <main>
     <!-- ======================= 1 MODO DE CAPTURA -->
     <section class="painel" id="modo">
@@ -8962,6 +8972,72 @@ function scrollParaEvilTwin() {
   // Executar verificação inicial
   setTimeout(verificarERegistrarEventListeners, 100);
 })();
+
+// 📐 CONTROLE DE LAYOUTS - Dashboard Builder
+window.salvarLayoutUI = function() {
+  const nome = prompt('💾 Digite o nome do layout:', 'layout-' + new Date().getTime().toString().slice(-6));
+  if (!nome) return;
+
+  if (typeof LayoutManager !== 'undefined') {
+    // Usar LayoutManager se disponível
+    const manager = window.dashboardLayoutManager || new LayoutManager();
+    manager.save(nome);
+    window.atualizarSelectLayouts();
+    alert('✅ Layout "' + nome + '" salvo!');
+  }
+};
+
+window.carregarLayoutUI = function() {
+  const select = document.getElementById('layoutSelect');
+  const nome = select.value;
+
+  if (!nome) {
+    alert('⚠️ Selecione um layout para carregar');
+    return;
+  }
+
+  if (typeof LayoutManager !== 'undefined') {
+    const manager = window.dashboardLayoutManager || new LayoutManager();
+    manager.load(nome);
+    alert('✅ Layout "' + nome + '" carregado!');
+  }
+};
+
+window.resetarLayoutUI = function() {
+  if (!confirm('🔄 Resetar layout para padrão? Todas as posições serão perdidas.')) return;
+
+  if (typeof LayoutManager !== 'undefined') {
+    const manager = window.dashboardLayoutManager || new LayoutManager();
+    manager.reset();
+    location.reload(); // Recarregar para limpar tudo
+  }
+};
+
+window.atualizarSelectLayouts = function() {
+  const select = document.getElementById('layoutSelect');
+  if (typeof LayoutManager === 'undefined') return;
+
+  const manager = window.dashboardLayoutManager || new LayoutManager();
+  const layouts = manager.listLayouts();
+
+  // Limpar opções (manter a primeira)
+  while (select.options.length > 1) {
+    select.remove(1);
+  }
+
+  // Adicionar layouts
+  layouts.forEach(nome => {
+    const opt = document.createElement('option');
+    opt.value = nome;
+    opt.textContent = '📂 ' + nome;
+    select.appendChild(opt);
+  });
+};
+
+// Inicializar select de layouts quando LayoutManager estiver pronto
+setTimeout(function() {
+  window.atualizarSelectLayouts();
+}, 1000);
 </script>
 </body>
 </html>
