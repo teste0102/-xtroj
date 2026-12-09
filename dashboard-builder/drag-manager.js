@@ -118,8 +118,8 @@ class DragManager {
 
     // Salvar posição
     const id = this.draggingElement.id || this.draggingElement.textContent.substring(0, 20);
-    const x = parseFloat(this.draggingElement.style.left);
-    const y = parseFloat(this.draggingElement.style.top);
+    const x = parseFloat(this.draggingElement.style.left || '0') || 0;
+    const y = parseFloat(this.draggingElement.style.top || '0') || 0;
 
     this.positions.set(id, { x, y });
     this.savePositions();
