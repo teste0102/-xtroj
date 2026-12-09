@@ -18,7 +18,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QFont
 
-from .themes import get_theme, get_color_palette
+from gui_desktop.themes import get_theme, get_color_palette
 
 
 class LoginWindow(QWidget):

@@ -11,11 +11,15 @@ Fluxo:
 """
 
 import sys
+from pathlib import Path
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QFont
 
-from .login_window import LoginWindow, LoginWindowDemo
-from .main_window import MainWindow
+# Adicionar diretório current ao path para imports
+sys.path.insert(0, str(Path(__file__).parent))
+
+from gui_desktop.login_window import LoginWindow, LoginWindowDemo
+from gui_desktop.main_window import MainWindow
 
 
 class AnalyseMiReApp:

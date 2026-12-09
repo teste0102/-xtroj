@@ -2,7 +2,7 @@
 Custom widgets reutilizáveis
 """
 
-from .custom_widgets import (
+from gui_desktop.widgets.custom_widgets import (
     StatusIndicator,
     MetricCard,
     CollapsiblePanel,

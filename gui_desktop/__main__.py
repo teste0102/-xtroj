@@ -6,7 +6,7 @@ Permite executar como:
   python -m gui_desktop --demo
 """
 
-from .main import main
+from gui_desktop.main import main
 
 if __name__ == "__main__":
     main()
