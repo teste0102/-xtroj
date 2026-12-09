@@ -2428,6 +2428,12 @@ function destravarbotao() {
   // Fazer toggle do estado
   botoesTravados = !botoesTravados;
 
+  console.log(`\n${'='.repeat(60)}`);
+  console.log(`🔓 DESTRAVARBOTAO CLICADO`);
+  console.log(`📊 botoesTravados = ${botoesTravados}`);
+  console.log(`${botoesTravados ? '🔒 TRAVADO' : '🔓 DESBLOQUEADO'}`);
+  console.log(`${'='.repeat(60)}\n`);
+
   // Pegar TODOS os elementos draggáveis da página
   const todosBotoes = document.querySelectorAll(".btn");
   const todosInputs = document.querySelectorAll("input, select, textarea");

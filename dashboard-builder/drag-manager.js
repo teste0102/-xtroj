@@ -43,8 +43,10 @@ class DragManager {
     // Verificar estado de travamento global
     const botoesTravados = typeof window.botoesTravados !== 'undefined' ? window.botoesTravados : true;
 
-    if (!botoesTravados || (e.target.tagName === 'BUTTON' || e.target.closest('button'))) {
-      console.log(`🔍 [DRAGMANAGER] mousedown detectado | travados=${botoesTravados} | target=${e.target.tagName} | id=${e.target.id || 'sem-id'}`);
+    // ⬇️ LOG a cada mousedown
+    const eh_button = e.target.tagName === 'BUTTON' || e.target.closest('button');
+    if (eh_button || !botoesTravados) {
+      console.log(`⬇️  [DRAGMANAGER mousedown] travados=${botoesTravados ? '🔒' : '🔓'} | target=${e.target.tagName} ${e.target.id || ''}`);
     }
 
     let el = e.target;
