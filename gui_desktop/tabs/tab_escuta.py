@@ -27,9 +27,16 @@ class StatusLED(QFrame):
     def __del__(self):
         """Cleanup do timer."""
         try:
-            if self.blink_timer:
-                self.blink_timer.stop()
-                self.blink_timer.timeout.disconnect()
+            if hasattr(self, 'blink_timer') and self.blink_timer:
+                try:
+                    if self.blink_timer.isActive():
+                        self.blink_timer.stop()
+                except RuntimeError:
+                    pass
+                try:
+                    self.blink_timer.timeout.disconnect()
+                except RuntimeError:
+                    pass
         except RuntimeError:
             # Widget pode ter sido deletado já
             pass
@@ -102,12 +109,28 @@ class TabEscuta(QWidget):
         """Cleanup de signals e timers."""
         try:
             self.stop_capture()
-            if hasattr(self, 'stats_timer'):
-                self.stats_timer.stop()
+        except RuntimeError:
+            pass
+
+        # Parar timer de stats com verificação segura
+        try:
+            if hasattr(self, 'stats_timer') and self.stats_timer:
+                if self.stats_timer.isActive():
+                    self.stats_timer.stop()
+        except RuntimeError:
+            pass
+
+        # Desconectar signals
+        try:
             self.btn_start.clicked.disconnect()
             self.btn_stop.clicked.disconnect()
+        except RuntimeError:
+            pass
+
+        # Parar LED com verificação segura
+        try:
             if hasattr(self, 'led_status') and self.led_status:
-                if self.led_status.blink_timer:
+                if self.led_status.blink_timer and self.led_status.blink_timer.isActive():
                     self.led_status.blink_timer.stop()
         except RuntimeError:
             pass
@@ -319,6 +342,13 @@ class TabEscuta(QWidget):
         bpf_filter = self.bpf_filter.text()
 
         try:
+            # Garantir que timer anterior é parado antes de iniciar novo
+            if hasattr(self, 'stats_timer') and self.stats_timer and self.stats_timer.isActive():
+                try:
+                    self.stats_timer.stop()
+                except RuntimeError:
+                    pass
+
             if not self.demo_mode:
                 # Usar backend real
                 from backend.workers import CaptureWorker
@@ -416,7 +446,14 @@ class TabEscuta(QWidget):
                 self.capture_thread.quit()
                 self.capture_thread.wait(timeout=2000)
 
-            self.stats_timer.stop()
+            # Parar timer com verificação segura
+            if hasattr(self, 'stats_timer') and self.stats_timer:
+                try:
+                    if self.stats_timer.isActive():
+                        self.stats_timer.stop()
+                except RuntimeError:
+                    # Timer pode ter sido deletado
+                    pass
 
         except Exception as e:
             self.logger.warning(f"Erro ao parar captura: {e}")
