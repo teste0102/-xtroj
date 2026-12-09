@@ -2209,7 +2209,7 @@ let botoesTravados = true; // Começa travado (vermelho)
  * Usado quando botão "DESTRAVAR" está VERDE
  */
 function desabilitarFuncoesDosBotoes() {
-  const todosBotoes = document.querySelectorAll(".btn");
+  const todosBotoes = document.querySelectorAll("button");
 
   todosBotoes.forEach(btn => {
     // EXCEÇÃO: Botão DESTRAVAR nunca é desabilitado
@@ -2229,8 +2229,17 @@ function desabilitarFuncoesDosBotoes() {
     // Remover o handler onclick JavaScript
     btn.onclick = null;
 
+    // Adicionar event listener que previne click
+    btn.addEventListener("click", function(e) {
+      if (btn.getAttribute("data-funcoes-disabled") === "true") {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }, true); // Usar capture phase para garantir que intercepta antes
+
     // Marcar como desabilitado
     btn.setAttribute("data-funcoes-disabled", "true");
+    btn.style.pointerEvents = "none"; // Desabilitar interação com mouse
   });
 
   console.log("Funções dos botões DESABILITADAS - apenas arrastáveis");
@@ -2269,6 +2278,9 @@ function reabilitarFuncoesDosBotoes() {
 
     // Remover marcador de desabilitado
     btn.removeAttribute("data-funcoes-disabled");
+
+    // Restaurar interação com mouse
+    btn.style.pointerEvents = "auto";
   });
 
   console.log("Funções dos botões REABILITADAS - 100% funcionais");

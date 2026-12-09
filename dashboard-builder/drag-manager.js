@@ -39,25 +39,43 @@ class DragManager {
     return manager;
   }
 
-  // Encontrar bloco container (div, section, article, etc)
+  // Encontrar elemento arrastável (bloco, label, span, ícone, etc)
   encontrarBlocoContainer(el) {
     let atual = el;
 
-    // Tags que são consideradas "blocos arrastáveis"
-    const tagsBloco = ['DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'MAIN', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
+    // Tags que são consideradas "arrastáveis" (em ordem de prioridade)
+    const tagsArrastavel = [
+      'BUTTON', 'A', // Links e botões
+      'LABEL', 'SPAN', // Labels e spans (ícones, pequenos textos)
+      'P', // Parágrafos
+      'H1', 'H2', 'H3', 'H4', 'H5', 'H6', // Títulos
+      'DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'MAIN' // Blocos grandes
+    ];
 
-    // Subir na árvore procurando por bloco
-    while (atual && atual !== document.body && atual !== document.documentElement) {
-      if (tagsBloco.includes(atual.tagName)) {
-        // Encontrou um bloco, mas verificar se tem conteúdo suficiente
-        if (atual.textContent && atual.textContent.trim().length > 0) {
+    // Subir na árvore procurando por elemento arrastável
+    let nivelMaximo = 10; // Não subir muito na árvore
+    while (atual && atual !== document.body && atual !== document.documentElement && nivelMaximo > 0) {
+      // Verificar se é elemento arrastável
+      if (tagsArrastavel.includes(atual.tagName)) {
+        // Verificar se tem conteúdo
+        const conteudo = atual.textContent ? atual.textContent.trim() : '';
+
+        // Se é um LABEL ou SPAN pequeno, retornar (ícones, pequenos textos)
+        if (['LABEL', 'SPAN', 'BUTTON', 'A'].includes(atual.tagName) && conteudo.length > 0) {
+          return atual;
+        }
+
+        // Se é bloco e tem conteúdo, retornar
+        if (conteudo.length > 0) {
           return atual;
         }
       }
+
       atual = atual.parentElement;
+      nivelMaximo--;
     }
 
-    // Se não encontrou bloco, retornar o elemento original
+    // Se não encontrou nada, retornar o elemento original
     return el;
   }
 
