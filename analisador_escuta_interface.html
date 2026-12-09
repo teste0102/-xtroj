@@ -2215,18 +2215,13 @@ function desabilitarFuncoesDosBotoes() {
     // EXCEÇÃO: Botão DESTRAVAR nunca é desabilitado
     if (btn.id === "btnDestravaerBotao") return;
 
-    // Salvar o onclick original em data-onclick se existir
-    if (btn.onclick !== null) {
-      btn.setAttribute("data-onclick", btn.onclick.toString());
-    }
-
     // Remover o atributo onclick do HTML se existir
     if (btn.hasAttribute("onclick")) {
       btn.setAttribute("data-onclick-attr", btn.getAttribute("onclick"));
       btn.removeAttribute("onclick");
     }
 
-    // Remover o handler onclick JavaScript
+    // Remover o handler onclick JavaScript (simples, sem tentar ler)
     btn.onclick = null;
 
     // Adicionar event listener que previne click
@@ -2235,7 +2230,7 @@ function desabilitarFuncoesDosBotoes() {
         e.preventDefault();
         e.stopPropagation();
       }
-    }, true); // Usar capture phase para garantir que intercepta antes
+    }, true);
 
     // Marcar como desabilitado
     btn.setAttribute("data-funcoes-disabled", "true");
