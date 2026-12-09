@@ -43,6 +43,8 @@ class WindowSystem {
   createWindow(windowId, sourceElement) {
     if (!sourceElement) return;
 
+    const system = this; // Capturar contexto para closures
+
     // Obter conteúdo original
     const title = sourceElement.querySelector('h2, h3, h4') || sourceElement;
     const titleText = title.textContent.trim() || windowId;
@@ -60,9 +62,9 @@ class WindowSystem {
     titleBar.innerHTML = `
       <span class="window-title">${titleText}</span>
       <div class="window-buttons">
-        <button class="window-btn" data-action="minimize">−</button>
-        <button class="window-btn" data-action="maximize">□</button>
-        <button class="window-btn" data-action="close">✕</button>
+        <button class="window-btn" data-action="minimize" type="button">−</button>
+        <button class="window-btn" data-action="maximize" type="button">□</button>
+        <button class="window-btn" data-action="close" type="button">✕</button>
       </div>
     `;
 
@@ -85,22 +87,25 @@ class WindowSystem {
     });
 
     // Event listeners dos botões
-    titleBar.querySelectorAll('[data-action]').forEach((btn) => {
+    const buttons = titleBar.querySelectorAll('[data-action]');
+    buttons.forEach((btn) => {
       btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         const action = btn.getAttribute('data-action');
-        if (action === 'minimize') this.minimize(windowId);
-        else if (action === 'maximize') this.maximize(windowId);
-        else if (action === 'close') this.close(windowId);
+        if (action === 'minimize') system.minimize(windowId);
+        else if (action === 'maximize') system.maximize(windowId);
+        else if (action === 'close') system.close(windowId);
       });
     });
 
     // Clique na janela = trazer para frente
-    windowDiv.addEventListener('mousedown', () => this.bringToFront(windowId));
+    windowDiv.addEventListener('mousedown', () => system.bringToFront(windowId));
 
     // Marcar barra de título como arrastável
     titleBar.setAttribute('data-draggable', 'true');
 
-    console.log(`🪟 Janela "${windowId}" criada`);
+    console.log(`🪟 Janela "${windowId}" criada com ${buttons.length} botões`);
   }
 
   minimize(windowId) {
