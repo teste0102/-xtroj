@@ -39,6 +39,28 @@ class DragManager {
     return manager;
   }
 
+  // Encontrar bloco container (div, section, article, etc)
+  encontrarBlocoContainer(el) {
+    let atual = el;
+
+    // Tags que são consideradas "blocos arrastáveis"
+    const tagsBloco = ['DIV', 'SECTION', 'ARTICLE', 'ASIDE', 'MAIN', 'P', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6'];
+
+    // Subir na árvore procurando por bloco
+    while (atual && atual !== document.body && atual !== document.documentElement) {
+      if (tagsBloco.includes(atual.tagName)) {
+        // Encontrou um bloco, mas verificar se tem conteúdo suficiente
+        if (atual.textContent && atual.textContent.trim().length > 0) {
+          return atual;
+        }
+      }
+      atual = atual.parentElement;
+    }
+
+    // Se não encontrou bloco, retornar o elemento original
+    return el;
+  }
+
   handleMouseDown(e) {
     // Verificar estado de travamento global
     const botoesTravados = typeof window.botoesTravados !== 'undefined' ? window.botoesTravados : true;
@@ -46,15 +68,18 @@ class DragManager {
     // Detectar se é elemento draggable
     let el = e.target;
 
-    // Se desbloqueado, TUDO é arrastável (exceto alguns elementos)
+    // Se desbloqueado, TUDO é arrastável (incluindo blocos de texto)
     if (!botoesTravados) {
-      // Encontrar elemento arrastável (pode ser qualquer um, exceto script/style/html)
-      while (el && el.parentElement && (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HTML')) {
-        el = el.parentElement;
+      // 1. Tentar encontrar elemento com data-draggable
+      let temp = el;
+      while (temp && !temp.hasAttribute('data-draggable')) {
+        temp = temp.parentElement;
       }
-      // Se chegou em algo inválido, tenta pegar o target
-      if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HTML') {
-        el = e.target;
+      if (temp && temp.hasAttribute('data-draggable')) {
+        el = temp;
+      } else {
+        // 2. Se não encontrou data-draggable, procurar por bloco container
+        el = this.encontrarBlocoContainer(e.target);
       }
     } else {
       // Se travado, só elementos marcados com data-draggable
