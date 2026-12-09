@@ -8975,15 +8975,14 @@ function scrollParaEvilTwin() {
 
 // 📐 CONTROLE DE LAYOUTS - Dashboard Builder
 window.salvarLayoutUI = function() {
-  const nome = prompt('💾 Digite o nome do layout:', 'layout-' + new Date().getTime().toString().slice(-6));
-  if (!nome) return;
-
-  if (typeof LayoutManager !== 'undefined') {
-    // Usar LayoutManager se disponível
-    const manager = window.dashboardLayoutManager || new LayoutManager();
-    manager.save(nome);
-    window.atualizarSelectLayouts();
-    alert('✅ Layout "' + nome + '" salvo!');
+  const nome = 'layout-' + new Date().getTime().toString().slice(-6);
+  if (confirm('💾 Salvar layout com nome: ' + nome + '?')) {
+    if (typeof LayoutManager !== 'undefined') {
+      const manager = window.dashboardLayoutManager || new LayoutManager();
+      manager.save(nome);
+      window.atualizarSelectLayouts();
+      alert('✅ Layout "' + nome + '" salvo!');
+    }
   }
 };
 
