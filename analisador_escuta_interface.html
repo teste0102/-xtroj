@@ -2209,35 +2209,43 @@ let botoesTravados = true; // Começa travado (vermelho)
  * Usado quando botão "DESTRAVAR" está VERDE
  */
 function desabilitarFuncoesDosBotoes() {
-  const todosBotoes = document.querySelectorAll("button");
+  const todosBotoes = document.querySelectorAll("button, [onclick], div[onclick], span[onclick]");
 
   todosBotoes.forEach(btn => {
     // EXCEÇÃO: Botão DESTRAVAR nunca é desabilitado
     if (btn.id === "btnDestravaerBotao") return;
 
-    // Remover o atributo onclick do HTML se existir
+    // 1. REMOVER onclick do HTML completamente
     if (btn.hasAttribute("onclick")) {
       btn.setAttribute("data-onclick-attr", btn.getAttribute("onclick"));
       btn.removeAttribute("onclick");
     }
 
-    // Remover o handler onclick JavaScript (simples, sem tentar ler)
+    // 2. REMOVER handler JavaScript onclick
     btn.onclick = null;
 
-    // Adicionar event listener que previne click
-    btn.addEventListener("click", function(e) {
-      if (btn.getAttribute("data-funcoes-disabled") === "true") {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, true);
+    // 3. DESABILITAR TODA interação
+    btn.style.pointerEvents = "none";
+    btn.style.cursor = "not-allowed";
+    btn.style.opacity = "0.6";
 
-    // Marcar como desabilitado
+    // 4. PREVENIR qualquer click
+    const preventClick = function(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      return false;
+    };
+
+    btn.addEventListener("click", preventClick, true);
+    btn.addEventListener("mousedown", preventClick, true);
+    btn.addEventListener("mouseup", preventClick, true);
+
+    // 5. Marcar como desabilitado
     btn.setAttribute("data-funcoes-disabled", "true");
-    btn.style.pointerEvents = "none"; // Desabilitar interação com mouse
   });
 
-  console.log("Funções dos botões DESABILITADAS - apenas arrastáveis");
+  console.log("✅ Funções dos botões DESABILITADAS - 100% BLOQUEADOS");
 }
 
 /**
