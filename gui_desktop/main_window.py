@@ -66,19 +66,30 @@ class AppStatusBar(QStatusBar):
 
 class MainWindow(QMainWindow):
     """Janela principal da aplicação."""
-    
+
     # Signals
     logout_requested = pyqtSignal()
-    
+
     def __init__(self, username: str, parent=None):
         super().__init__(parent)
         self.username = username
         self.setWindowTitle(f"Packet Analyzer - Bem-vindo, {username}!")
         self.setGeometry(100, 100, 1400, 900)
-        
+
+        # Definir mínimo de dimensões (acessibilidade/UX)
+        self.setMinimumWidth(800)
+        self.setMinimumHeight(600)
+
         self.init_ui()
         self.current_theme = "dark"
         self.apply_theme(self.current_theme)
+
+    def __del__(self):
+        """Cleanup de signals."""
+        try:
+            self.theme_combo.currentIndexChanged.disconnect()
+        except RuntimeError:
+            pass
         
     def init_ui(self):
         """Inicializa a interface."""

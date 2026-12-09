@@ -10,17 +10,27 @@ from PyQt6.QtWidgets import QFrame
 
 class StatusLED(QFrame):
     """LED indicador de status com animação de pulso."""
-    
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedSize(QSize(20, 20))
         self.setFrameShape(QFrame.Shape.StyledPanel)
         self.is_live = False
         self.blink_state = False
-        
+
         # Timer para animação de pulso
         self.blink_timer = QTimer()
         self.blink_timer.timeout.connect(self.toggle_blink)
+
+    def __del__(self):
+        """Cleanup do timer."""
+        try:
+            if self.blink_timer:
+                self.blink_timer.stop()
+                self.blink_timer.timeout.disconnect()
+        except RuntimeError:
+            # Widget pode ter sido deletado já
+            pass
         
     def set_live(self, live: bool):
         """Ativa/desativa o LED."""
@@ -57,14 +67,25 @@ class StatusLED(QFrame):
 
 class TabEscuta(QWidget):
     """Tab de captura de pacotes com filtros BPF."""
-    
+
     # Signals para comunicação com backend
     capture_started = pyqtSignal(str, str)  # interface, bpf_filter
     capture_stopped = pyqtSignal()
-    
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.init_ui()
+
+    def __del__(self):
+        """Cleanup de signals e timers."""
+        try:
+            self.btn_start.clicked.disconnect()
+            self.btn_stop.clicked.disconnect()
+            if hasattr(self, 'led_status') and self.led_status:
+                if self.led_status.blink_timer:
+                    self.led_status.blink_timer.stop()
+        except RuntimeError:
+            pass
         
     def init_ui(self):
         """Inicializa a interface."""

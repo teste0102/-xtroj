@@ -10,7 +10,8 @@ Características:
 from PyQt6.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QTabWidget, QTextEdit,
     QPushButton, QLabel, QTableWidget, QTableWidgetItem, QHeaderView,
-    QTreeWidget, QTreeWidgetItem, QScrollArea, QWidget
+    QTreeWidget, QTreeWidgetItem, QScrollArea, QWidget, QApplication,
+    QMessageBox
 )
 from PyQt6.QtCore import Qt, QSize
 from PyQt6.QtGui import QIcon, QFont, QColor, QMonospaceFont
@@ -37,6 +38,13 @@ class PacketDetailsDialog(QDialog):
         self.setup_ui()
         self.setup_style()
         self.populate_data()
+
+    def __del__(self):
+        """Cleanup de signals."""
+        try:
+            self.tabs.disconnect()
+        except RuntimeError:
+            pass
 
     def setSize(self, width: int, height: int):
         """Define tamanho do dialog"""
@@ -321,13 +329,10 @@ class PacketDetailsDialog(QDialog):
 
     def _copy_json(self):
         """Copia dados como JSON para clipboard"""
-        from PyQt6.QtWidgets import QApplication
-
         json_str = json.dumps(self.packet_data, indent=2, ensure_ascii=False)
         QApplication.clipboard().setText(json_str)
 
         # Feedback
-        from PyQt6.QtWidgets import QMessageBox
         QMessageBox.information(self, "Copiado", "Dados copiados para clipboard!")
 
 

@@ -48,6 +48,16 @@ class AnalyseMiReApp:
         self.login_window = None
         self.main_window = None
 
+    def __del__(self):
+        """Cleanup de signals."""
+        try:
+            if self.login_window:
+                self.login_window.login_success.disconnect()
+            if self.main_window:
+                self.main_window.logout_requested.disconnect()
+        except RuntimeError:
+            pass
+
     def show_login(self):
         """Mostra a janela de login."""
         if self.main_window:
