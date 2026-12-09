@@ -5,7 +5,11 @@ LoginWindow - Janela de login com validação JWT
 import sys
 import json
 import base64
+import hmac
+import hashlib
+import os
 from datetime import datetime
+from typing import Optional
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
@@ -143,7 +147,7 @@ class LoginWindow(QWidget):
         # --- INFO LABEL ---
         main_layout.addSpacing(10)
 
-        info_label = QLabel("Credenciais padrão:\nUsário: admin\nSenha: admin123")
+        info_label = QLabel("Digite suas credenciais para acessar\nConfigurejas via variáveis de ambiente")
         info_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         info_label.setStyleSheet(f"color: {self.colors['text_alt']}; font-size: 10px;")
 
@@ -192,8 +196,11 @@ class LoginWindow(QWidget):
     @staticmethod
     def validate_credentials(username: str, password: str) -> bool:
         """
-        Valida credenciais.
-        NOTA: Integrar com sistema real de autenticação
+        Valida credenciais via environment variables.
+
+        Para usar em desenvolvimento, defina:
+        - LOGIN_ADMIN_PASS=sua_senha_admin
+        - LOGIN_USER_PASS=sua_senha_user
 
         Args:
             username: nome de usuário
@@ -202,20 +209,21 @@ class LoginWindow(QWidget):
         Returns:
             True se válido, False caso contrário
         """
-        # Credenciais padrão para demo
+        # Credenciais obtidas de variáveis de ambiente (não hardcoded)
         valid_users = {
-            "admin": "admin123",
-            "user": "user123",
-            "test": "test123",
+            "admin": os.environ.get("LOGIN_ADMIN_PASS"),
+            "user": os.environ.get("LOGIN_USER_PASS"),
         }
+
+        # Remover entradas None (não configuradas)
+        valid_users = {k: v for k, v in valid_users.items() if v is not None}
 
         return username in valid_users and valid_users[username] == password
 
     @staticmethod
     def generate_jwt_token(username: str) -> str:
         """
-        Gera um token JWT simples.
-        NOTA: Implementação básica apenas para demo
+        Gera um token JWT com assinatura HMAC-SHA256.
 
         Args:
             username: nome do usuário autenticado
@@ -224,6 +232,9 @@ class LoginWindow(QWidget):
             Token JWT como string
         """
         import time
+
+        # Obter secret key do ambiente ou usar padrão seguro (apenas para dev)
+        secret_key = os.environ.get("JWT_SECRET_KEY", "dev-only-secret-key-change-in-production")
 
         # Header
         header = {
@@ -247,16 +258,21 @@ class LoginWindow(QWidget):
             json.dumps(payload).encode()
         ).decode().rstrip("=")
 
-        # Assinatura (simplificada, apenas demo)
+        # Assinatura com HMAC-SHA256
+        message = f"{header_b64}.{payload_b64}".encode()
         signature = base64.urlsafe_b64encode(
-            (header_b64 + payload_b64).encode()
+            hmac.new(
+                secret_key.encode(),
+                message,
+                hashlib.sha256
+            ).digest()
         ).decode().rstrip("=")
 
         token = f"{header_b64}.{payload_b64}.{signature}"
         return token
 
     @staticmethod
-    def verify_jwt_token(token: str) -> dict or None:
+    def verify_jwt_token(token: str) -> Optional[dict]:
         """
         Verifica e decodifica um token JWT.
 
