@@ -40,13 +40,30 @@ class DragManager {
   }
 
   handleMouseDown(e) {
+    // Verificar estado de travamento global
+    const botoesTravados = typeof window.botoesTravados !== 'undefined' ? window.botoesTravados : true;
+
     // Detectar se é elemento draggable
     let el = e.target;
-    while (el && !el.hasAttribute('data-draggable')) {
-      el = el.parentElement;
+
+    // Se desbloqueado, TUDO é arrastável (exceto alguns elementos)
+    if (!botoesTravados) {
+      // Encontrar elemento arrastável (pode ser qualquer um, exceto script/style/html)
+      while (el && el.parentElement && (el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HTML')) {
+        el = el.parentElement;
+      }
+      // Se chegou em algo inválido, tenta pegar o target
+      if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE' || el.tagName === 'HTML') {
+        el = e.target;
+      }
+    } else {
+      // Se travado, só elementos marcados com data-draggable
+      while (el && !el.hasAttribute('data-draggable')) {
+        el = el.parentElement;
+      }
     }
 
-    if (!el) return; // Não é draggable
+    if (!el || el === document.body || el === document.documentElement) return; // Não é arrastável
 
     this.draggingElement = el;
     const rect = el.getBoundingClientRect();
