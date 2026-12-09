@@ -157,9 +157,7 @@ class MainWindow(QMainWindow):
         self.theme_combo.setMaximumWidth(100)
         self.theme_combo.currentIndexChanged.connect(self.on_theme_changed)
         toolbar.addWidget(self.theme_combo)
-        
-        toolbar.addStretch()
-        
+
         # Botão de Logout
         btn_logout = QPushButton("🚪 Sair")
         btn_logout.setStyleSheet("""
