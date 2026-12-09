@@ -95,9 +95,9 @@ else
   echo "$(date '+%F %T') ⚠️  Aviso: Não foi possível obter token para MODO MONITOR" >> "$LOG"
 fi
 
-# 9. ABRIR NAVEGADOR
-echo "$(date '+%F %T') 🌐 Abrindo navegador..." >> "$LOG"
-xdg-open "http://127.0.0.1:8090/" >/dev/null 2>&1 &
+# 9. ABRIR NAVEGADOR (SEM CACHE - MODO PRIVADO)
+echo "$(date '+%F %T') 🌐 Abrindo navegador em modo privado..." >> "$LOG"
+firefox --new-private-window "http://127.0.0.1:8090/" >/dev/null 2>&1 & || xdg-open "http://127.0.0.1:8090/" >/dev/null 2>&1 &
 
 echo "$(date '+%F %T') ✅ ESCUTA INICIADA COM SUCESSO!" >> "$LOG"
 echo "================================================" >> "$LOG"
