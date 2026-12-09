@@ -172,16 +172,7 @@
   }
 }
 
-/* Animação de drag */
-@keyframes dragPulse {
-  0%, 100% {
-    opacity: 0.9;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
+/* Animação removida - sem piscar */
 .dragging {
-  animation: dragPulse 0.5s ease infinite;
+  opacity: 0.9;
 }

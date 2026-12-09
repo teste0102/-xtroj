@@ -56,19 +56,11 @@ class WindowSystem {
     windowDiv.style.top = '100px';
     windowDiv.style.left = '100px';
 
-    // Barra de título (apenas título, sem botões)
-    const titleBar = document.createElement('div');
-    titleBar.className = 'window-title-bar';
-    titleBar.innerHTML = `
-      <span class="window-title">${titleText}</span>
-    `;
-
-    // Conteúdo
+    // Conteúdo (sem barra de título)
     const contentDiv = document.createElement('div');
     contentDiv.className = 'window-content';
     contentDiv.appendChild(sourceElement.cloneNode(true));
 
-    windowDiv.appendChild(titleBar);
     windowDiv.appendChild(contentDiv);
 
     // Adicionar à página
@@ -86,10 +78,7 @@ class WindowSystem {
     // Clique na janela = trazer para frente
     windowDiv.addEventListener('mousedown', () => system.bringToFront(windowId));
 
-    // Marcar barra de título como arrastável
-    titleBar.setAttribute('data-draggable', 'true');
-
-    console.log(`🪟 Janela "${windowId}" criada (barra apenas informativa)`);
+    console.log(`🪟 Janela "${windowId}" criada (sem barra)`);
   }
 
   minimize(windowId) {
