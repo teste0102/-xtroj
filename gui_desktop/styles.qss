@@ -42,3 +42,140 @@ QDialog {
 QFileDialog {
     background-color: #06080c;
 }
+
+/* Toggle Switch - Tema Dinâmico */
+ToggleSwitch {
+    spacing: 8px;
+}
+
+ToggleSwitch::indicator {
+    width: 40px;
+    height: 20px;
+}
+
+ToggleSwitch::indicator:unchecked {
+    background-color: #bdc3c7;
+    border-radius: 10px;
+    border: 1px solid #95a5a6;
+}
+
+ToggleSwitch::indicator:checked {
+    background-color: #2ecc71;
+    border-radius: 10px;
+    border: 1px solid #27ae60;
+}
+
+/* Botão SCAN */
+#btn_scan {
+    background-color: #3498db;
+    color: white;
+    font-weight: bold;
+    padding: 8px;
+    border-radius: 5px;
+    border: none;
+}
+
+#btn_scan:hover {
+    background-color: #2980b9;
+}
+
+#btn_scan:pressed {
+    background-color: #1f618d;
+}
+
+#btn_scan:disabled {
+    background-color: #95a5a6;
+    color: #7f8c8d;
+}
+
+/* Botão DEAUTH */
+#btn_deauth {
+    background-color: #f39c12;
+    color: white;
+    font-weight: bold;
+    padding: 8px;
+    border-radius: 5px;
+    border: none;
+}
+
+#btn_deauth:hover {
+    background-color: #e67e22;
+}
+
+#btn_deauth:pressed {
+    background-color: #d35400;
+}
+
+#btn_deauth:disabled {
+    background-color: #95a5a6;
+    color: #7f8c8d;
+}
+
+/* Botão EVIL TWIN */
+#btn_evil_twin {
+    background-color: #c0392b;
+    color: white;
+    font-weight: bold;
+    padding: 8px;
+    border-radius: 5px;
+    border: none;
+}
+
+#btn_evil_twin:hover {
+    background-color: #a93226;
+}
+
+#btn_evil_twin:pressed {
+    background-color: #922b21;
+}
+
+#btn_evil_twin:disabled {
+    background-color: #95a5a6;
+    color: #7f8c8d;
+}
+
+/* Botão START CRACKING */
+#btn_start {
+    background-color: #2ecc71;
+    color: white;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+}
+
+#btn_start:hover {
+    background-color: #27ae60;
+}
+
+#btn_start:pressed {
+    background-color: #1e8449;
+}
+
+#btn_start:disabled {
+    background-color: #95a5a6;
+    color: #7f8c8d;
+}
+
+/* Botão STOP */
+#btn_stop {
+    background-color: #e74c3c;
+    color: white;
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+}
+
+#btn_stop:hover {
+    background-color: #c0392b;
+}
+
+#btn_stop:pressed {
+    background-color: #a93226;
+}
+
+#btn_stop:disabled {
+    background-color: #95a5a6;
+    color: #7f8c8d;
+}
