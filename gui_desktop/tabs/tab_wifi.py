@@ -8,29 +8,12 @@ from PyQt6.QtGui import QFont, QColor
 
 
 class ToggleSwitch(QCheckBox):
-    """Toggle switch customizado."""
-    
+    """Toggle switch customizado com temas dinâmicos."""
+
     def __init__(self, text="", parent=None):
         super().__init__(text, parent)
-        self.setStyleSheet("""
-            QCheckBox {
-                spacing: 8px;
-            }
-            QCheckBox::indicator {
-                width: 40px;
-                height: 20px;
-            }
-            QCheckBox::indicator:unchecked {
-                background-color: #bdc3c7;
-                border-radius: 10px;
-                border: 1px solid #95a5a6;
-            }
-            QCheckBox::indicator:checked {
-                background-color: #2ecc71;
-                border-radius: 10px;
-                border: 1px solid #27ae60;
-            }
-        """)
+        # Estilos dinâmicos são carregados via styles.qss
+        self.setObjectName("ToggleSwitch")
 
 
 class TabWiFi(QWidget):
