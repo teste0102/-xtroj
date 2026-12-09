@@ -2665,83 +2665,51 @@ function gerarIDEstavel(el, tipo) {
 
 // Função para salvar posições de todos os elementos arrastáveis
 function salvarPosicoesElementos() {
+  console.log(`💾 [SALVAR] INICIANDO SALVAMENTO...`);
+
+  // Prioridade 1: Usar o que o DragManager salvou
+  const dragManagerData = localStorage.getItem("posicoesBotoes");
+  if (dragManagerData) {
+    try {
+      const parsed = JSON.parse(dragManagerData);
+      console.log(`✅ [SALVAR] Usando dados do DragManager! Posições encontradas:`, parsed);
+      return; // Já está salvo pelo DragManager!
+    } catch (e) {
+      console.warn(`⚠️ [SALVAR] Erro ao ler dados do DragManager:`, e);
+    }
+  }
+
+  // Prioridade 2: Procurar por elementos que têm position: fixed
   const posicoes = {};
   let contador = 0;
 
-  // Salvar posições de todos os botões
-  document.querySelectorAll(".btn").forEach((btn, idx) => {
-    if (btn.style.left || btn.style.top) {
-      const id = btn.id || `btn-${idx}`;
-      posicoes[id] = {
-        x: btn.style.left,
-        y: btn.style.top,
-        tagName: btn.tagName
-      };
-      contador++;
-    }
-  });
+  console.log(`🔍 [SALVAR] Procurando por elementos com position: fixed...`);
 
-  // Salvar posições de inputs, selects, textareas
-  document.querySelectorAll("input, select, textarea").forEach((el, idx) => {
-    if (el.style.left || el.style.top) {
-      const id = el.id || `${el.tagName.toLowerCase()}-${idx}`;
+  // Procurar em TODOS os elementos da página
+  document.querySelectorAll("*").forEach((el) => {
+    // Skip invisíveis e containers
+    if (el.style.display === "none" || !el.offsetParent) return;
+
+    // Se tem position: fixed E tem left/top, é um elemento arrastado!
+    if (el.style.position === "fixed" && (el.style.left || el.style.top)) {
+      const id = el.id || el.textContent.substring(0, 30) || `elem-${contador}`;
       posicoes[id] = {
         x: el.style.left,
         y: el.style.top,
         tagName: el.tagName
       };
+      console.log(`✅ [SALVAR] Encontrado: "${id}" em (${el.style.left}, ${el.style.top})`);
       contador++;
     }
   });
 
-  // Salvar posições de controles
-  document.querySelectorAll(".controle").forEach((ctrl, idx) => {
-    if (ctrl.style.left || ctrl.style.top) {
-      const id = ctrl.id || `controle-${idx}`;
-      posicoes[id] = {
-        x: ctrl.style.left,
-        y: ctrl.style.top,
-        tagName: ctrl.tagName
-      };
-      contador++;
-    }
-  });
-
-  // Salvar posições de labels
-  document.querySelectorAll("label").forEach((lbl, idx) => {
-    if (lbl.style.left || lbl.style.top) {
-      const id = lbl.id || `label-${idx}`;
-      posicoes[id] = {
-        x: lbl.style.left,
-        y: lbl.style.top,
-        tagName: lbl.tagName
-      };
-      contador++;
-    }
-  });
-
-  // Salvar posições de modais draggáveis
-  document.querySelectorAll(".draggable-window").forEach((modal, idx) => {
-    if (modal.style.position === 'fixed' && (modal.style.left || modal.style.top)) {
-      const id = modal.id || `modal-${idx}`;
-      posicoes[id] = {
-        x: modal.style.left,
-        y: modal.style.top,
-        transform: modal.style.transform,
-        tagName: "DIV",
-        isModal: true
-      };
-      contador++;
-    }
-  });
-
-  console.log(`💾 [SALVAR] Total encontrado: ${contador} elementos`);
+  console.log(`💾 [SALVAR] Total encontrado: ${contador} elementos com position:fixed`);
   if (contador > 0) {
     console.log(`📝 [SALVAR] Salvando no localStorage:`, posicoes);
     localStorage.setItem("posicoesBotoes", JSON.stringify(posicoes));
     console.log(`✅ [SALVAR] Posições salvas com sucesso!`);
   } else {
-    console.warn(`⚠️ [SALVAR] Nenhum elemento com posição foi encontrado para salvar`);
+    console.warn(`⚠️ [SALVAR] Nenhum elemento com position:fixed encontrado. Verifique se o DragManager está funcionando.`);
   }
 }
 
