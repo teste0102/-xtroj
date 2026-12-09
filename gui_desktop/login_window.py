@@ -1,5 +1,5 @@
 """
-LoginWindow - Janela de login com validação JWT
+LoginWindow - Janela de login com validação JWT e salvamento de senha
 """
 
 import sys
@@ -13,7 +13,7 @@ from typing import Optional
 
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QLineEdit, QPushButton, QMessageBox, QFrame
+    QLineEdit, QPushButton, QMessageBox, QFrame, QCheckBox
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QFont
@@ -46,7 +46,10 @@ class LoginWindow(QWidget):
         super().__init__()
         self.theme = theme
         self.colors = get_color_palette(theme)
+        self.user_auth_manager = None
+        self._init_user_auth()
         self.init_ui()
+        self._load_saved_credentials()
 
     def init_ui(self):
         """Inicializa a interface."""
@@ -128,6 +131,11 @@ class LoginWindow(QWidget):
         form_layout.addWidget(pass_label)
         form_layout.addWidget(self.pass_input)
 
+        # Checkbox: Lembrar senha
+        self.remember_password_check = QCheckBox("Lembrar minha senha")
+        self.remember_password_check.setToolTip("Salva sua senha de forma criptografada no dispositivo")
+        form_layout.addWidget(self.remember_password_check)
+
         main_layout.addLayout(form_layout)
 
         # --- BOTÃO LOGIN ---
@@ -167,6 +175,40 @@ class LoginWindow(QWidget):
         # Focus no usuário
         self.user_input.setFocus()
 
+    def _init_user_auth(self):
+        """Inicializa gerenciador de autenticação de usuário."""
+        try:
+            from backend.user_auth import UserAuthManager
+            self.user_auth_manager = UserAuthManager()
+        except ImportError:
+            import logging
+            logger = logging.getLogger("gui.LoginWindow")
+            logger.warning("UserAuthManager não disponível")
+        except Exception as e:
+            import logging
+            logger = logging.getLogger("gui.LoginWindow")
+            logger.error(f"Erro ao inicializar UserAuthManager: {e}")
+
+    def _load_saved_credentials(self):
+        """Carrega credenciais salvas se existirem."""
+        if not self.user_auth_manager:
+            return
+
+        try:
+            creds = self.user_auth_manager.carregar_senha()
+            if creds:
+                username, password = creds
+                self.user_input.setText(username)
+                self.pass_input.setText(password)
+                self.remember_password_check.setChecked(True)
+
+                # Auto-login após 500ms se senha salva existir
+                QTimer.singleShot(500, self.handle_login)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger("gui.LoginWindow")
+            logger.warning(f"Erro ao carregar credenciais salvas: {e}")
+
     def handle_login(self):
         """Processa tentativa de login."""
         username = self.user_input.text().strip()
@@ -182,6 +224,15 @@ class LoginWindow(QWidget):
 
         # Validação simples (aqui você integraria com seu sistema real)
         if self.validate_credentials(username, password):
+            # Salvar senha se checkbox marcado
+            if self.remember_password_check.isChecked() and self.user_auth_manager:
+                try:
+                    self.user_auth_manager.salvar_senha(username, password)
+                except Exception as e:
+                    import logging
+                    logger = logging.getLogger("gui.LoginWindow")
+                    logger.warning(f"Erro ao salvar credenciais: {e}")
+
             token = self.generate_jwt_token(username)
             self.login_success.emit(token)
         else:
@@ -269,6 +320,26 @@ class LoginWindow(QWidget):
 
         token = f"{header_b64}.{payload_b64}.{signature}"
         return token
+
+    def forget_password(self) -> bool:
+        """
+        Deleta credenciais salvas.
+
+        Returns:
+            True se deletado com sucesso
+        """
+        if not self.user_auth_manager:
+            return False
+
+        try:
+            resultado = self.user_auth_manager.deletar_senha()
+            if resultado:
+                self.remember_password_check.setChecked(False)
+                self.user_input.clear()
+                self.pass_input.clear()
+            return resultado
+        except Exception:
+            return False
 
     @staticmethod
     def verify_jwt_token(token: str) -> Optional[dict]:

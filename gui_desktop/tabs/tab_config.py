@@ -22,6 +22,30 @@ class TabConfiguracao(QWidget):
         super().__init__(parent)
         self.init_ui()
 
+    def on_forget_user_password(self):
+        """Deleta senha de login salva."""
+        reply = QMessageBox.question(
+            self,
+            "Confirmar",
+            "Tem certeza que deseja deletar a senha de login salva?\n\nVocê será forçado a fazer login novamente.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            try:
+                from backend.user_auth import UserAuthManager
+                user_auth = UserAuthManager()
+
+                if user_auth.deletar_senha():
+                    QMessageBox.information(self, "Sucesso", "Senha de login removida com segurança")
+                    self.update_user_auth_status()
+                else:
+                    QMessageBox.warning(self, "Erro", "Falha ao deletar senha")
+            except ImportError:
+                QMessageBox.critical(self, "Erro", "Módulo user_auth não disponível")
+            except Exception as e:
+                QMessageBox.critical(self, "Erro", f"Erro: {str(e)}")
+
     def on_save_root_password(self):
         """Salva senha root criptografada."""
         senha = self.root_password_input.text().strip()
@@ -100,6 +124,25 @@ class TabConfiguracao(QWidget):
                 QMessageBox.critical(self, "Erro", "Módulo root_auth não disponível")
             except Exception as e:
                 QMessageBox.critical(self, "Erro", f"Erro: {str(e)}")
+
+    def update_user_auth_status(self):
+        """Atualiza o status da autenticação de usuário."""
+        try:
+            from backend.user_auth import UserAuthManager
+            user_auth = UserAuthManager()
+
+            if user_auth.tem_senha_salva():
+                self.user_status_label.setText("● Status: Senha de login salva")
+                self.user_status_label.setStyleSheet("color: #2ecc71;")
+            else:
+                self.user_status_label.setText("● Status: Nenhuma senha salva")
+                self.user_status_label.setStyleSheet("color: #95a5a6;")
+        except ImportError:
+            self.user_status_label.setText("● Status: Módulo não disponível")
+            self.user_status_label.setStyleSheet("color: #e74c3c;")
+        except Exception as e:
+            self.user_status_label.setText(f"● Status: Erro ({str(e)[:30]})")
+            self.user_status_label.setStyleSheet("color: #e74c3c;")
 
     def update_root_status(self):
         """Atualiza o status da autenticação root."""
@@ -221,6 +264,23 @@ class TabConfiguracao(QWidget):
         
         layout.addWidget(behavior_group)
 
+        # Grupo: Autenticação de Usuário
+        user_auth_group = QGroupBox("Autenticação de Usuário")
+        user_auth_layout = QHBoxLayout(user_auth_group)
+        user_auth_layout.setSpacing(10)
+
+        self.user_status_label = QLabel("● Status: Senha de login salva")
+        self.user_status_label.setStyleSheet("color: #2ecc71;")
+        user_auth_layout.addWidget(self.user_status_label)
+
+        btn_forget_password = QPushButton("🔑 Esquecer Senha de Login")
+        btn_forget_password.setToolTip("Remove a senha de login salva e força re-autenticação")
+        btn_forget_password.clicked.connect(self.on_forget_user_password)
+        user_auth_layout.addWidget(btn_forget_password)
+
+        user_auth_layout.addStretch()
+        layout.addWidget(user_auth_group)
+
         # Grupo: Autenticação Root
         auth_group = QGroupBox("Autenticação Root")
         auth_layout = QGridLayout(auth_group)
@@ -313,7 +373,8 @@ class TabConfiguracao(QWidget):
         # Stretch
         layout.addStretch()
 
-        # Atualizar status de autenticação root
+        # Atualizar status de autenticação
+        self.update_user_auth_status()
         self.update_root_status()
     
     def on_theme_changed(self):

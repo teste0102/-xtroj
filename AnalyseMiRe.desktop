@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=AnalyseMiRe
+Comment=Network Analysis & WiFi Security Tool
+Exec=/home/user/Área\ de\ trabalho/projeto_final/run_analysemire.sh
+Path=/home/user/Área de trabalho/projeto_final
+Icon=network-manager
+Terminal=false
+Categories=Network;Utility;
+Keywords=network;analysis;wifi;security;pcap;
+X-GNOME-Autostart-enabled=false
