@@ -291,7 +291,7 @@ class PacketDetailsDialog(QDialog):
             try:
                 # Tenta converter de hex string
                 bytes_data = bytes.fromhex(data.replace(' ', ''))
-            except:
+            except (ValueError, UnicodeDecodeError) as e:
                 # Se falhar, usa como é
                 bytes_data = data.encode()
         else:
