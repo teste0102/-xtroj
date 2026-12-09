@@ -159,10 +159,12 @@ class TabConfiguracao(QWidget):
         h_logs_buttons = QHBoxLayout()
         
         btn_export_logs = QPushButton("📥 Exportar Logs")
+        btn_export_logs.setToolTip("Exporta logs para arquivo de texto")
         btn_export_logs.clicked.connect(self.on_export_logs)
         h_logs_buttons.addWidget(btn_export_logs)
-        
+
         btn_refresh_logs = QPushButton("🔄 Atualizar")
+        btn_refresh_logs.setToolTip("Recarrega logs do backend")
         btn_refresh_logs.clicked.connect(self.on_refresh_logs)
         h_logs_buttons.addWidget(btn_refresh_logs)
         

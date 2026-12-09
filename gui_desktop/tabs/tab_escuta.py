@@ -1,10 +1,9 @@
 from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QComboBox, QGroupBox, QGridLayout
+    QPushButton, QComboBox, QGroupBox, QGridLayout, QMessageBox, QApplication
 )
-from PyQt6.QtCore import Qt, QTimer, pyqtSignal
+from PyQt6.QtCore import Qt, QTimer, pyqtSignal, QSize
 from PyQt6.QtGui import QFont, QColor
-from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QFrame
 
 
@@ -113,13 +112,14 @@ class TabEscuta(QWidget):
             "eth0", "wlan0", "wlan1", "docker0", "lo",
             "virbr0", "tun0", "tap0"
         ])
+        self.interface_combo.setToolTip("Selecione a interface de rede para capturar pacotes")
         config_layout.addWidget(self.interface_combo, 0, 1)
         
         # Filtro BPF
         config_layout.addWidget(QLabel("Filtro BPF:"), 1, 0)
         self.bpf_filter = QLineEdit()
         self.bpf_filter.setPlaceholderText("Ex: tcp port 80 or udp port 53")
-        self.bpf_filter.setText("")
+        self.bpf_filter.setToolTip("Berkeley Packet Filter (BPF) para filtrar pacotes capturados")
         config_layout.addWidget(self.bpf_filter, 1, 1)
         
         layout.addWidget(config_group)
@@ -131,43 +131,15 @@ class TabEscuta(QWidget):
         
         # Botão Iniciar (verde)
         self.btn_start = QPushButton("▶ INICIAR CAPTURA")
-        self.btn_start.setStyleSheet("""
-            QPushButton {
-                background-color: #2ecc71;
-                color: white;
-                font-weight: bold;
-                padding: 10px;
-                border-radius: 5px;
-                border: none;
-            }
-            QPushButton:hover {
-                background-color: #27ae60;
-            }
-            QPushButton:pressed {
-                background-color: #229954;
-            }
-        """)
+        self.btn_start.setObjectName("btn_start")
+        self.btn_start.setToolTip("Inicia captura de pacotes em tempo real")
         self.btn_start.clicked.connect(self.on_start_capture)
         control_layout.addWidget(self.btn_start)
-        
+
         # Botão Parar (vermelho)
         self.btn_stop = QPushButton("⏹ PARAR CAPTURA")
-        self.btn_stop.setStyleSheet("""
-            QPushButton {
-                background-color: #e74c3c;
-                color: white;
-                font-weight: bold;
-                padding: 10px;
-                border-radius: 5px;
-                border: none;
-            }
-            QPushButton:hover {
-                background-color: #c0392b;
-            }
-            QPushButton:pressed {
-                background-color: #a93226;
-            }
-        """)
+        self.btn_stop.setObjectName("btn_stop")
+        self.btn_stop.setToolTip("Para captura de pacotes")
         self.btn_stop.clicked.connect(self.on_stop_capture)
         self.btn_stop.setEnabled(False)
         control_layout.addWidget(self.btn_stop)
@@ -210,9 +182,14 @@ class TabEscuta(QWidget):
         status_layout.addWidget(self.total_packets, 3, 1)
         
         layout.addWidget(status_group)
-        
+
         # Stretch para preencher espaço vazio
         layout.addStretch()
+
+        # Configurar tab order (acessibilidade)
+        self.setTabOrder(self.interface_combo, self.bpf_filter)
+        self.setTabOrder(self.bpf_filter, self.btn_start)
+        self.setTabOrder(self.btn_start, self.btn_stop)
     
     def on_start_capture(self):
         """Inicia a captura."""
