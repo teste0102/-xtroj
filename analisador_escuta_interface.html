@@ -86,6 +86,8 @@ header.topo{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bo
 .pill.ao-vivo .ponto{background:var(--verde);box-shadow:0 0 0 0 rgba(43,255,136,.7);animation:pulso 1.4s infinite}
 .pill.erro{border-color:#a8323e;color:var(--vermelho)} .pill.erro .ponto{background:var(--vermelho)}
 @keyframes pulso{0%{box-shadow:0 0 0 0 rgba(43,255,136,.6)}70%{box-shadow:0 0 0 8px rgba(43,255,136,0)}100%{box-shadow:0 0 0 0 rgba(43,255,136,0)}}
+@keyframes piscar{0%,49%{opacity:1}50%,100%{opacity:.3}}
+.btn.piscar{animation:piscar 0.6s infinite;box-shadow:0 0 8px rgba(56,214,255,.6)}
 .espaco{flex:1}
 .topo .meta{color:var(--dim);font-size:12px}
 main{padding:12px 16px 24px;display:flex;flex-direction:column;gap:12px;min-width:0;flex:1;overflow-y:auto;overflow-x:hidden;width:100%;box-sizing:border-box}
@@ -479,12 +481,15 @@ nav.abas, nav#abas {
             <label class="chk" title="Bandas que a varredura percorre (padrão: ambas para máxima cobertura)">🌐 Banda <select class="inp" id="hopBanda"><option value="ambas" selected>2,4 + 5 GHz (recomendado)</option><option value="2.4">só 2,4 GHz</option><option value="5">só 5 GHz</option></select></label>
             <label class="chk" title="Tempo parado em cada canal (0,2 a 5 s)">intervalo (s) <input class="inp" id="hopInt" type="number" min="0.2" max="5" step="0.1" value="1" style="width:72px"></label>
           </span>
-          <button class="btn peq verde" id="mdMon" title="Coloca a placa em modo monitor para ESCUTAR (pede confirmação: a internet desta placa cai)">Ligar MODO MONITOR</button>
+          <button class="btn peq verde" id="mdMon" title="Ativa MODO ESCUTA: coloca a placa em modo monitor, deixa pronta para capturar redes. Se enroscar, reinicia a placa automaticamente.">🎧 MODO ESCUTA</button>
           <button class="btn peq" id="mdNor" title="Devolve a placa ao modo normal (managed) e reativa o NetworkManager">Voltar ao MODO NORMAL</button>
-          <button class="btn peq verde" id="mdMonVolt" title="Volta a placa para modo monitor (pede confirmação: a internet desta placa cai)">Voltar para o MODO MONITOR</button>
           <span class="canal-atual" id="mdCanalAtual" title="Canal lido do 'iw dev' (atualiza a cada 4 s)">Canal atual: —</span>
         </div>
         <div class="msg" id="mdStatus"></div>
+        <div style="display:flex; gap:8px; align-items:center; margin:8px 0;">
+          <h4 style="margin:0; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px;">Redes Detectadas</h4>
+          <button class="btn peq ciano" id="btnReescanear" disabled onclick="reescanearRedes()" title="🔄 SCANNER: Para a escuta, ativa modo monitor, reinicia o scan de redes e as coloca na porta correta. Placa fica pronta para escanear. Se enroscar, reinicia a placa automaticamente."><span class="passo">📡</span>SCANNER</button>
+        </div>
         <div id="mdRedes"></div>
       </div>
     </section>
@@ -512,7 +517,6 @@ nav.abas, nav#abas {
         <div class="linha">
           <button class="btn verde" id="btnIniciar" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
           <button class="btn vermelho" id="btnParar" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
-          <button class="btn ciano" id="btnReescanear" disabled onclick="reescanearRedes()" title="Para a escuta atual e reinicia o scan para encontrar redes novamente (reseta o contador de tempo)"><span class="passo">🔄</span>REESCANEAR</button>
           <button class="btn roxo" id="btnAtaqueCompleto" disabled title="🎬 FLUXO COMPLETO: Inicia Escuta → Evil Live → Review automático. Próximo: preencha BSSID/Canal/Wordlist na aba Evil Live e clique INICIAR SEQUÊNCIA"><span class="passo">🎬</span>⚡ ATAQUE + REVIEW</button>
           <button class="btn ambar" id="btnAuto" title="Liga o modo monitor na placa selecionada, inicia a escuta e para sozinha em 30 minutos, gravando a leitura final"><span class="passo">★</span>⏱ AUTO 30 MIN</button>
           <button class="btn vermelho" id="btnAutoParar" title="Para a escuta automática, grava a leitura final e volta a placa ao modo normal"><span class="passo">■</span>PARAR AUTO</button>
@@ -2983,39 +2987,68 @@ $("#btnParar").onclick = async () => {
   }
 };
 
-// 🔄 REESCANEAR REDES - Para escuta atual e reinicia para resetar contador
+// 🔄 REESCANEAR REDES - Ativa MODO MONITOR e deixa pronto para escanear
 async function reescanearRedes() {
   const btn = $("#btnReescanear");
+  btn.classList.remove("piscar"); // 🟢 Remove piscar no primeiro clique
   btn.disabled = true;
   try {
-    toast(`⏳ Reiniciando scan de redes...`, "var(--ambar)");
+    // 🤖 1️⃣ DETECÇÃO AUTOMÁTICA: Escolher placa Wi-Fi (primeira normal, não monitor)
+    let placaParaMonitor = M.wl.find(i => i.tipo !== "monitor")?.nome;
 
-    // 1️⃣ Parar escuta atual
-    await post("/api/parar");
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    if (!placaParaMonitor) {
+      // Se não houver normal, usar a primeira disponível
+      placaParaMonitor = M.wl[0]?.nome;
+    }
 
-    // 2️⃣ Resetar contador de tempo
+    if (!placaParaMonitor) {
+      msgModo("Nenhuma placa Wi-Fi detectada!", "err");
+      btn.disabled = false;
+      return;
+    }
+
+    toast(`⏳ Preparando automaticamente para escanear...`, "var(--ambar)");
+
+    // 🤖 2️⃣ Parar escuta atual (se houver)
+    await post("/api/parar").catch(() => {});
+    await new Promise(resolve => setTimeout(resolve, 500));
+
+    // 🤖 3️⃣ ATIVAR MODO MONITOR AUTOMATICAMENTE
+    const cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "";
+    btn.textContent = "Ativando monitor…";
+    const okMon = await trocarModo({interface: placaParaMonitor, modo: "monitor", canal: canal ? +canal : null},
+      `✅ MODO MONITOR ativado automaticamente na placa ${placaParaMonitor.replace(/mon$/, "")}. Pronto para escanear!`);
+
+    if (!okMon) {
+      btn.textContent = "🔄 REESCANEAR";
+      btn.disabled = false;
+      return;
+    }
+
+    // 🤖 4️⃣ Resetar contador de tempo
     M.hopping_start_time = null;
 
-    // 3️⃣ Reiniciar escuta com mesmas opções
+    // 🤖 5️⃣ INICIAR ESCUTA AUTOMATICAMENTE (monitor principal)
+    const iface = monNome() || $("#selIface").value || "any";
     const d = await post("/api/iniciar", {
-      interface: $("#selIface").value,
+      interface: iface,
       filtro_bpf: $("#inpBpf").value.trim(),
       snaplen: +$("#inpSnap").value || 65535,
       limite: +$("#inpLimite").value || 0,
       duracao: +$("#inpDur").value || 0,
       incluir_proprio: $("#chkProprio").checked,
-      ...opcoesCanal($("#selIface").value),
+      ...opcoesCanal(iface),
     });
 
     atualizarStatus(d.status);
     limparLocal();
 
-    toast(`✅ Scan reiniciado! Redes vão aparecer novamente...`, "var(--verde)", 3000);
+    toast(`✅ Scan reiniciado em MODO MONITOR! Redes vão aparecer novamente...`, "var(--verde)", 3000);
 
   } catch (e) {
     toast(`❌ Erro: ${e.message}`, "var(--vermelho)");
   } finally {
+    btn.textContent = "🔄 REESCANEAR"; // Restaura texto do botão
     btn.disabled = false;
   }
 }
@@ -3108,6 +3141,8 @@ function atualizarStatus(st) {
   $("#txtEstado").textContent = ativo ? `AO VIVO · ${st.interface}${st.monitor ? canalTxt : ""}` : st.estado.toUpperCase();
   renderAlvo(st);
   $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo; $("#btnReescanear").disabled = !ativo; $("#btnAtaqueCompleto").disabled = ativo;
+  // 🟢 REESCANEAR pisca quando habilitado
+  if (!ativo && !$("#btnReescanear").classList.contains("piscar")) $("#btnReescanear").classList.add("piscar");
   $("#stPkts").textContent = fmtN(st.pacotes);
   $("#stBytes").textContent = fmtB(st.bytes);
   $("#stDur").textContent = fmtDur(st.duracao_s);
@@ -3902,10 +3937,45 @@ $("#mdMon").onclick = async () => {
   if (!nome) return msgModo("Nenhuma placa Wi-Fi disponível.", "err");
   const ja = M.wl.find(i => i.tipo === "monitor" && (i.nome === nome || i.nome === nome + "mon"));
   b.textContent = ja ? "Aplicando…" : "Criando interface monitor…";
-  const ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
-    `MODO MONITOR ligado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
-  b.textContent = "Ligar MODO MONITOR";
-  if (ok) { marcarModoOk(); if (M.alvo) $("#inpBpf").value = "wlan host " + M.alvo.bssid; }
+
+  let ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
+    `MODO ESCUTA ativado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
+
+  // 🔧 Se falhou, tenta reiniciar a placa e retry
+  if (!ok) {
+    b.textContent = "Reiniciando placa…";
+    toast(`⚠️ Modo escuta enroscou. Reiniciando placa ${nome}…`, "var(--ambar)");
+    try {
+      await post("/api/reiniciar_placa", {interface: nome});
+      await new Promise(resolve => setTimeout(resolve, 2000)); // Aguarda 2s
+
+      // Retry: tenta novamente após reiniciar
+      b.textContent = "Tentando novamente…";
+      ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
+        `✅ MODO ESCUTA ativado (após reiniciar placa). ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: ▶ INICIAR ESCUTA.`);
+    } catch (e) {
+      toast(`❌ Erro ao reiniciar placa: ${e.message}`, "var(--vermelho)");
+    }
+  }
+
+  b.textContent = "🎧 MODO ESCUTA";
+  if (ok) {
+    marcarModoOk();
+    if (M.alvo) $("#inpBpf").value = "wlan host " + M.alvo.bssid;
+
+    // 🔐 Ativar VPN automaticamente em modo escuta
+    setTimeout(async () => {
+      try {
+        b.textContent = "Ligando VPN…";
+        await post("/api/ativar_vpn", {});
+        toast(`🔐 VPN ativada automaticamente. Modo escuta pronto!`, "var(--verde)", 3000);
+        b.textContent = "🎧 MODO ESCUTA";
+      } catch (e) {
+        toast(`⚠️ VPN: ${e.message}`, "var(--ambar)");
+        b.textContent = "🎧 MODO ESCUTA";
+      }
+    }, 1000); // Aguarda 1s após modo escuta ativar
+  }
 };
 $("#mdNor").onclick = async () => {
   const nome = $("#mdIface").value; if (!nome) return;
@@ -3913,16 +3983,6 @@ $("#mdNor").onclick = async () => {
   const ok = await trocarModo({interface: nome, modo: "normal"}, `Placa ${nome.replace(/mon$/, "")} em MODO NORMAL (interface monitor separada removida). A internet volta em alguns segundos (reconexão automática do NetworkManager).`);
   $("#mdNor").textContent = "Voltar ao MODO NORMAL";
   if (ok) { marcarModoOk(); if (/^wlan host /.test($("#inpBpf").value)) $("#inpBpf").value = ""; }
-};
-$("#mdMonVolt").onclick = async () => {
-  const nome = $("#mdIface").value, cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "", b = $("#mdMonVolt");
-  if (!nome) return msgModo("Nenhuma placa Wi-Fi disponível.", "err");
-  const ja = M.wl.find(i => i.tipo === "monitor" && (i.nome === nome || i.nome === nome + "mon"));
-  b.textContent = ja ? "Aplicando…" : "Criando interface monitor…";
-  const ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
-    `MODO MONITOR ligado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
-  b.textContent = "Voltar para o MODO MONITOR";
-  if (ok) { marcarModoOk(); if (M.alvo) $("#inpBpf").value = "wlan host " + M.alvo.bssid; }
 };
 $("#mcMon").onclick = () => {
   const mon = M.wl.find(i => i.tipo === "monitor");
