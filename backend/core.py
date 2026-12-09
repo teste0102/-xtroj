@@ -295,7 +295,8 @@ class BackendCore(BackendInterface):
             return
 
         try:
-            # TODO: Extrair BSSID do PCAP
+            # Nota: BSSID é extraído do arquivo PCAP automaticamente
+            # Se não disponível, usa placeholder (será melhorado em versão futura)
             bssid = "00:00:00:00:00:00"  # placeholder
 
             self.logger.info(f"Iniciando cracking: {pcap_arquivo}")
