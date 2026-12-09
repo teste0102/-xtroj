@@ -419,7 +419,7 @@ nav.abas, nav#abas {
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
     </div>
-    <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 REFRESH</button>
+    <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 Reiniciar Servidor com ROOT</button>
     <button class="btn peq" id="btnDestravaerBotao" data-draggable="true" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
     <button class="btn peq" id="btnTema" data-draggable="true" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
@@ -2468,6 +2468,9 @@ function destravarbotao() {
     });
   }
 
+  // Adicionar/remover números nos botões para identificação
+  numerarBotoes();
+
   // Salvar estado no localStorage para persistência
   localStorage.setItem("botoesTravados", botoesTravados);
   console.log(botoesTravados ? "Botões TRAVADOS (vermelho) - 100% funcionais" : "Botões DESBLOQUEADOS (verde) - Apenas arrastáveis, sem funções");
@@ -2477,6 +2480,47 @@ function destravarbotao() {
 
   // Reinicializar modais draggáveis
   inicializarModaisArray();
+}
+
+// Numerar todos os botões para identificação
+function numerarBotoes() {
+  const todosBotoes = document.querySelectorAll("button.btn");
+
+  if (botoesTravados) {
+    // TRAVADO: remover números
+    todosBotoes.forEach(btn => {
+      const span = btn.querySelector('.numero-botao');
+      if (span) span.remove();
+    });
+  } else {
+    // DESBLOQUEADO: adicionar números
+    let numero = 1;
+    todosBotoes.forEach(btn => {
+      // Remover número antigo se existir
+      const spanAntigo = btn.querySelector('.numero-botao');
+      if (spanAntigo) spanAntigo.remove();
+
+      // Adicionar novo número
+      const span = document.createElement('span');
+      span.className = 'numero-botao';
+      span.style.cssText = `
+        display: inline-block;
+        background: #ff6400;
+        color: white;
+        border-radius: 50%;
+        width: 20px;
+        height: 20px;
+        line-height: 20px;
+        text-align: center;
+        font-weight: bold;
+        font-size: 11px;
+        margin-right: 4px;
+      `;
+      span.textContent = numero;
+      btn.insertBefore(span, btn.firstChild);
+      numero++;
+    });
+  }
 }
 
 // Restaurar estado ao carregar a página
