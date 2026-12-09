@@ -491,6 +491,16 @@ nav.abas, nav#abas {
     </div>
   </div>
 
+  <!-- Modal customizado para resetar layout -->
+  <div id="resetarModal" style="display: none; position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: var(--panel); border: 2px solid #f44336; border-radius: 8px; padding: 20px; z-index: 9999; box-shadow: 0 8px 24px rgba(0,0,0,0.3); max-width: 300px;">
+    <h3 style="margin-top: 0; color: #f44336;">🔄 Resetar Layout</h3>
+    <p style="margin: 10px 0; color: var(--texto);">Tem certeza? Todas as posições serão perdidas e a página será recarregada.</p>
+    <div style="display: flex; gap: 8px; justify-content: flex-end;">
+      <button onclick="document.getElementById('resetarModal').style.display='none'" style="padding: 8px 16px; background: #666; color: white; border: none; border-radius: 4px; cursor: pointer;">Cancelar</button>
+      <button onclick="window.confirmarResetarLayout()" style="padding: 8px 16px; background: #f44336; color: white; border: none; border-radius: 4px; cursor: pointer;">🔄 Resetar</button>
+    </div>
+  </div>
+
   <main>
     <!-- ======================= 1 MODO DE CAPTURA -->
     <section class="painel" id="modo">
@@ -9025,11 +9035,14 @@ window.carregarLayoutUI = function() {
 };
 
 window.resetarLayoutUI = function() {
-  if (!confirm('🔄 Resetar layout para padrão? Todas as posições serão perdidas.')) return;
+  document.getElementById('resetarModal').style.display = 'block';
+};
 
+window.confirmarResetarLayout = function() {
   if (typeof LayoutManager !== 'undefined') {
     const manager = window.dashboardLayoutManager || new LayoutManager();
     manager.reset();
+    document.getElementById('resetarModal').style.display = 'none';
     location.reload(); // Recarregar para limpar tudo
   }
 };
