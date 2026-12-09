@@ -2735,9 +2735,13 @@ function salvarPosicoesElementos() {
     }
   });
 
+  console.log(`💾 [SALVAR] Total encontrado: ${contador} elementos`);
   if (contador > 0) {
+    console.log(`📝 [SALVAR] Salvando no localStorage:`, posicoes);
     localStorage.setItem("posicoesBotoes", JSON.stringify(posicoes));
-    console.log(`💾 Posições salvas: ${contador} elementos`);
+    console.log(`✅ [SALVAR] Posições salvas com sucesso!`);
+  } else {
+    console.warn(`⚠️ [SALVAR] Nenhum elemento com posição foi encontrado para salvar`);
   }
 }
 
@@ -2745,19 +2749,25 @@ function salvarPosicoesElementos() {
 function restaurarPosicoesElementos() {
   const posicoesSalvas = localStorage.getItem("posicoesBotoes");
 
+  console.log("🔍 [RESTAURAR] Verificando localStorage...");
+
   if (!posicoesSalvas) {
-    console.log("Nenhuma posição salva encontrada");
+    console.log("⚠️ [RESTAURAR] Nenhuma posição salva encontrada");
     return;
   }
 
   try {
     const posicoes = JSON.parse(posicoesSalvas);
+    console.log(`📋 [RESTAURAR] Encontradas ${Object.keys(posicoes).length} posições salvas:`, posicoes);
+
     let restaurados = 0;
+    let naoEncontrados = [];
 
     // Restaurar posições
     Object.keys(posicoes).forEach(id => {
       const el = document.getElementById(id);
       if (el) {
+        console.log(`✅ [RESTAURAR] Restaurando "${id}" → (${posicoes[id].x}, ${posicoes[id].y})`);
         el.style.left = posicoes[id].x;
         el.style.top = posicoes[id].y;
         el.style.position = "fixed";
@@ -2771,12 +2781,18 @@ function restaurarPosicoesElementos() {
           }
         }
         restaurados++;
+      } else {
+        console.warn(`❌ [RESTAURAR] NÃO ENCONTRADO: "${id}"`);
+        naoEncontrados.push(id);
       }
     });
 
-    console.log(`✅ Posições restauradas: ${restaurados} elementos`);
+    console.log(`✅ [RESTAURAR] ${restaurados} elementos restaurados, ${naoEncontrados.length} não encontrados`);
+    if (naoEncontrados.length > 0) {
+      console.warn("❌ Elementos não encontrados:", naoEncontrados);
+    }
   } catch (e) {
-    console.error("Erro ao restaurar posições:", e);
+    console.error("❌ [RESTAURAR] Erro ao restaurar posições:", e);
   }
 }
 

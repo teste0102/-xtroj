@@ -121,10 +121,12 @@ class DragManager {
     const x = parseFloat(this.draggingElement.style.left || '0') || 0;
     const y = parseFloat(this.draggingElement.style.top || '0') || 0;
 
+    console.log(`🎯 [DRAGMANAGER] Salvando drag: ID="${id}", Posição=(${x.toFixed(0)}, ${y.toFixed(0)})`);
+
     this.positions.set(id, { x, y });
     this.savePositions();
 
-    console.log(`💾 Posição salva: ${id} → (${x.toFixed(0)}, ${y.toFixed(0)})`);
+    console.log(`💾 [DRAGMANAGER] Posição salva no Map e localStorage`);
 
     this.draggingElement = null;
   }
