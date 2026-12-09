@@ -181,7 +181,4 @@
     opacity: 1;
   }
 }
-
-.dragging {
-  animation: dragPulse 0.5s ease infinite;
 }
