@@ -109,11 +109,12 @@ else
   LOGIN_URL="http://127.0.0.1:8090/"
 fi
 
-# 10. ABRIR NAVEGADOR (SEM CACHE - MODO PRIVADO - JÁ LOGADO)
-echo "$(date '+%F %T') 🌐 Abrindo navegador em modo privado..." >> "$LOG"
+# 10. ABRIR NAVEGADOR (SEM CACHE - JÁ LOGADO)
+echo "$(date '+%F %T') 🌐 Abrindo navegador com login automático..." >> "$LOG"
 export DISPLAY=:0
-firefox --new-private-window "$LOGIN_URL" >/dev/null 2>&1 &
-sleep 1
+# Usar xdg-open que respeita URLs corretamente
+xdg-open "$LOGIN_URL" >/dev/null 2>&1 &
+sleep 2
 echo "$(date '+%F %T') ✅ Navegador aberto (já logado)!" >> "$LOG"
 
 echo "$(date '+%F %T') ✅ ESCUTA INICIADA COM SUCESSO!" >> "$LOG"
