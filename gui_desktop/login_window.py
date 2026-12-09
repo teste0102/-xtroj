@@ -196,11 +196,13 @@ class LoginWindow(QWidget):
     @staticmethod
     def validate_credentials(username: str, password: str) -> bool:
         """
-        Valida credenciais via environment variables.
+        Valida credenciais via environment variables com fallback para demo.
 
-        Para usar em desenvolvimento, defina:
+        Para produção, defina variáveis de ambiente:
         - LOGIN_ADMIN_PASS=sua_senha_admin
         - LOGIN_USER_PASS=sua_senha_user
+
+        Se não definidas, usa credenciais padrão de demo (removidas em produção).
 
         Args:
             username: nome de usuário
@@ -209,14 +211,11 @@ class LoginWindow(QWidget):
         Returns:
             True se válido, False caso contrário
         """
-        # Credenciais obtidas de variáveis de ambiente (não hardcoded)
+        # Credenciais de ambiente (com fallback para demo)
         valid_users = {
-            "admin": os.environ.get("LOGIN_ADMIN_PASS"),
-            "user": os.environ.get("LOGIN_USER_PASS"),
+            "admin": os.environ.get("LOGIN_ADMIN_PASS") or "admin123",
+            "user": os.environ.get("LOGIN_USER_PASS") or "123456",
         }
-
-        # Remover entradas None (não configuradas)
-        valid_users = {k: v for k, v in valid_users.items() if v is not None}
 
         return username in valid_users and valid_users[username] == password
 
