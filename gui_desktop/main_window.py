@@ -5,11 +5,13 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtCore import Qt, pyqtSignal, QSize
 from PyQt6.QtGui import QFont, QColor
 import logging
+import subprocess
 
 from gui_desktop.tabs import (
     TabEscuta, TabAnalise, TabWiFi, TabGPUCracking, TabConfiguracao
 )
 from gui_desktop.themes import get_theme, get_color_palette
+from gui_desktop.widgets import RootStatusIndicator
 
 
 class AppStatusBar(QStatusBar):
@@ -18,6 +20,7 @@ class AppStatusBar(QStatusBar):
     def __init__(self, parent=None):
         super().__init__(parent)
         self.current_theme = "dark"
+        self.logger = logging.getLogger("gui.AppStatusBar")
 
         # Labels de status
         self.packets_label = QLabel("Pacotes: 0")
@@ -33,7 +36,35 @@ class AppStatusBar(QStatusBar):
         self.addWidget(self.uptime_label)
         self.addWidget(QLabel("|"))
         self.addWidget(self.alerts_label)
-        self.addStretch()
+
+        # Espaçamento flexível (usar widget com espaço em branco)
+        spacer = QLabel("")
+        spacer.setMinimumWidth(50)
+        self.addWidget(spacer, 1)  # weight=1 para expandir
+
+        # Botão de Limpar Instâncias (pequeno, canto direito)
+        self.btn_clear_instances = QPushButton("❌ Limpar")
+        self.btn_clear_instances.setMaximumHeight(25)
+        self.btn_clear_instances.setMaximumWidth(120)
+        self.btn_clear_instances.setStyleSheet("""
+            QPushButton {
+                background-color: #95a5a6;
+                color: white;
+                font-weight: bold;
+                font-size: 10px;
+                padding: 3px 8px;
+                border: none;
+                border-radius: 3px;
+            }
+            QPushButton:hover {
+                background-color: #7f8c8d;
+            }
+            QPushButton:pressed {
+                background-color: #34495e;
+            }
+        """)
+        self.btn_clear_instances.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.addWidget(self.btn_clear_instances)
 
         # Indicador de conexão
         self.connection_label = QLabel("● Conectado")
@@ -70,6 +101,7 @@ class MainWindow(QMainWindow):
 
     # Signals
     logout_requested = pyqtSignal()
+    root_status_changed = pyqtSignal(bool)  # True = logado, False = deslogado
 
     def __init__(self, username: str, parent=None):
         super().__init__(parent)
@@ -158,6 +190,14 @@ class MainWindow(QMainWindow):
         self.theme_combo.currentIndexChanged.connect(self.on_theme_changed)
         toolbar.addWidget(self.theme_combo)
 
+        # Separador
+        toolbar.addSeparator()
+
+        # Indicador de status root
+        root_logged_in = self.root_password is not None and len(self.root_password) > 0
+        self.root_status_indicator = RootStatusIndicator(logged_in=root_logged_in)
+        toolbar.addWidget(self.root_status_indicator)
+
         # Botão de Logout
         btn_logout = QPushButton("🚪 Sair")
         btn_logout.setStyleSheet("""
@@ -222,6 +262,7 @@ class MainWindow(QMainWindow):
         
         # Status bar
         self.status_bar = AppStatusBar()
+        self.status_bar.btn_clear_instances.clicked.connect(self.on_clear_instances)
         self.setStatusBar(self.status_bar)
     
     def apply_theme(self, theme_name: str):
@@ -254,19 +295,61 @@ class MainWindow(QMainWindow):
     def on_root_password_changed(self, senha: str):
         """Atualiza senha root em memória quando ela for alterada."""
         self.root_password = senha
-        self.logger.info("Senha root atualizada em memória")
+
+        # Atualizar indicador de status root
+        root_logged_in = senha is not None and len(senha) > 0
+        self.root_status_indicator.set_logged_in(root_logged_in)
+        self.root_status_changed.emit(root_logged_in)
+
+        if root_logged_in:
+            self.logger.info("Senha root atualizada em memória - STATUS: LOGADO")
+        else:
+            self.logger.info("Senha root removida/limpa - STATUS: DESLOGADO")
 
     def update_status_metrics(self, packets: int, bytes_sec: int, uptime: str, alerts: int):
         """Atualiza métricas na barra de status."""
         self.status_bar.packets_label.setText(f"Pacotes: {packets}")
-        
+
         if bytes_sec < 1024:
             bytes_str = f"{bytes_sec} B/s"
         elif bytes_sec < 1024 * 1024:
             bytes_str = f"{bytes_sec / 1024:.2f} KB/s"
         else:
             bytes_str = f"{bytes_sec / (1024 * 1024):.2f} MB/s"
-        
+
         self.status_bar.bytes_label.setText(f"Bytes: {bytes_str}")
         self.status_bar.uptime_label.setText(f"Uptime: {uptime}")
         self.status_bar.alerts_label.setText(f"Alertas: {alerts}")
+
+    def on_clear_instances(self):
+        """Limpa todas as instâncias abertas do programa com confirmação."""
+        reply = QMessageBox.question(
+            self,
+            "Encerrar Instâncias",
+            "Deseja encerrar TODAS as instâncias abertas do programa?\n\nEsta ação não pode ser desfeita.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+
+        if reply == QMessageBox.StandardButton.Yes:
+            try:
+                self.logger.info("Executando pkill para encerrar todas as instâncias...")
+                subprocess.run(
+                    ["pkill", "-f", "python3 -m gui_desktop.main"],
+                    check=False
+                )
+                self.logger.info("Comando pkill executado com sucesso")
+                QMessageBox.information(
+                    self,
+                    "Sucesso",
+                    "Todas as instâncias foram encerradas.",
+                    QMessageBox.StandardButton.Ok
+                )
+            except Exception as e:
+                self.logger.error(f"Erro ao executar pkill: {e}")
+                QMessageBox.critical(
+                    self,
+                    "Erro",
+                    f"Erro ao encerrar instâncias:\n{str(e)}",
+                    QMessageBox.StandardButton.Ok
+                )

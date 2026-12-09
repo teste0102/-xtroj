@@ -118,6 +118,8 @@ class TabConfiguracao(QWidget):
                 if root_auth.deletar_senha():
                     QMessageBox.information(self, "Sucesso", "Senha deletada com segurança")
                     self.update_root_status()
+                    # Emitir signal para atualizar indicador de status
+                    self.root_password_changed.emit("")
                 else:
                     QMessageBox.warning(self, "Erro", "Falha ao deletar senha")
             except ImportError:

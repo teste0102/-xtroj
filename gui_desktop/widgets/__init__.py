@@ -7,9 +7,11 @@ from gui_desktop.widgets.custom_widgets import (
     MetricCard,
     CollapsiblePanel,
 )
+from gui_desktop.widgets.root_status_indicator import RootStatusIndicator
 
 __all__ = [
     "StatusIndicator",
     "MetricCard",
     "CollapsiblePanel",
+    "RootStatusIndicator",
 ]
