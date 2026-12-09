@@ -3239,8 +3239,7 @@ function atualizarStatus(st) {
   $("#txtEstado").textContent = ativo ? `AO VIVO · ${st.interface}${st.monitor ? canalTxt : ""}` : st.estado.toUpperCase();
   renderAlvo(st);
   $("#btnIniciar").disabled = ativo; $("#btnParar").disabled = !ativo; $("#btnReescanear").disabled = !ativo; $("#btnAtaqueCompleto").disabled = ativo;
-  // 🟢 REESCANEAR pisca quando habilitado
-  if (!ativo && !$("#btnReescanear").classList.contains("piscar")) $("#btnReescanear").classList.add("piscar");
+  // 🟢 REESCANEAR - piscar removido para não distrair
   $("#stPkts").textContent = fmtN(st.pacotes);
   $("#stBytes").textContent = fmtB(st.bytes);
   $("#stDur").textContent = fmtDur(st.duracao_s);
