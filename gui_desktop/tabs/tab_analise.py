@@ -2,7 +2,7 @@ from PyQt6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit,
     QPushButton, QTableWidget, QTableWidgetItem, QTextEdit,
     QGroupBox, QGridLayout, QComboBox, QHeaderView, QSplitter,
-    QCheckBox, QApplication
+    QCheckBox, QApplication, QMessageBox
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QColor
@@ -198,10 +198,19 @@ Info: {info}
         clipboard.setText(self.details_text.toPlainText())
     
     def on_delete(self):
-        """Deleta pacote selecionado."""
+        """Deleta pacote selecionado com confirmação."""
         current_row = self.packets_table.currentRow()
         if current_row >= 0:
-            self.packets_table.removeRow(current_row)
+            # Confirmação antes de deletar (ação perigosa)
+            reply = QMessageBox.question(
+                self,
+                "Confirmar Deleção",
+                "Tem certeza que deseja remover este pacote?\n\nEsta ação não pode ser desfeita.",
+                QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                QMessageBox.StandardButton.No
+            )
+            if reply == QMessageBox.StandardButton.Yes:
+                self.packets_table.removeRow(current_row)
     
     def add_packet(self, num: int, protocol: str, src_ip: str, dst_ip: str, info: str):
         """Adiciona um pacote à tabela."""
