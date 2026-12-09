@@ -3235,7 +3235,7 @@ async function recarregar() {
   S.stats = await api("/api/estatisticas"); renderStats();
   reconectar();
 
-  // 🚀 AUTO-INICIALIZAÇÃO: Modo Monitor + Escuta + SSE (Root)
+  // 🚀 AUTO-INICIALIZAÇÃO: Modo Monitor + Scan de Redes (SEM captura automática)
   setTimeout(async () => {
     try {
       let modo = await api("/api/wifi_modo");
@@ -3276,35 +3276,9 @@ async function recarregar() {
           }
         }
 
-        // 🎧 Tenta iniciar escuta em modo monitor (se conseguiu) ou modo normal
-        try {
-          let iface_capture = "wlan0";
-          if (isMonitor) {
-            // Se conseguiu ativar modo monitor, usa interface monitor
-            iface_capture = modo.interfaces?.find(i => i.tipo === "monitor")?.nome || "wlan0mon";
-          } else {
-            // Se não conseguiu, usa "any" para capturar de todas as interfaces
-            iface_capture = "any";
-          }
-
-          // ✅ FIX #14: Incluir hop na auto-inicialização se em modo monitor
-          const opcoes_auto = {
-            interface: iface_capture,
-            filtro_bpf: "",
-            snaplen: 65535,
-            limite: 0,
-            duracao: 0,
-            incluir_proprio: false
-          };
-          if (isMonitor) {
-            opcoes_auto.hop = true;
-            opcoes_auto.hop_banda = "ambas";
-            opcoes_auto.hop_intervalo = 1.0;
-          }
-          await post("/api/iniciar", opcoes_auto);
-        } catch (e) {
-          console.warn("⚠️ Não foi possível iniciar escuta:", e.message);
-        }
+        // 🔍 REMOVIDO: Auto-iniciar captura. Deixa modo monitor + scan de redes visíveis
+        // A captura SÓ começa quando usuário clicar em FORCE BOOT, EV1 ou outro ataque
+        console.info("✅ Modo monitor ativado. Aguardando comando de ataque (FORCE BOOT, EV1, etc)...");
       }
 
       // 🌐 Conectar SSE + Polling RÁPIDO para redes aparecerem INSTANTANEAMENTE
