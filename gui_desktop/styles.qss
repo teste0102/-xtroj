@@ -1,0 +1,44 @@
+/* Estilos compartilhados entre temas */
+
+/* Scroll bar customizado */
+QScrollBar:vertical {
+    width: 12px;
+}
+
+QScrollBar::handle:vertical {
+    min-height: 20px;
+    border-radius: 6px;
+}
+
+QScrollBar:horizontal {
+    height: 12px;
+}
+
+QScrollBar::handle:horizontal {
+    min-width: 20px;
+    border-radius: 6px;
+}
+
+/* Transitions e efeitos (limitados no PyQt6) */
+QPushButton {
+    transition: none;
+}
+
+/* Tooltip customizado */
+QToolTip {
+    border: 1px solid #2bff88;
+    border-radius: 4px;
+    padding: 4px;
+    background-color: rgba(10, 14, 20, 0.9);
+    color: #e0e0e0;
+}
+
+/* Dialog */
+QDialog {
+    background-color: rgba(10, 14, 20, 0.95);
+}
+
+/* FileDialog */
+QFileDialog {
+    background-color: #06080c;
+}
