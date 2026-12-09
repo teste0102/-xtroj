@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Desligar Escuta
+Comment=Encerra o servidor do Modo Escuta
+Exec=/usr/local/bin/escuta-desligar
+Icon=process-stop
+Terminal=false
+Categories=Network;

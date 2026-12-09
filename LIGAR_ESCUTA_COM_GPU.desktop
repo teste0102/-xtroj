@@ -1,0 +1,14 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=⚡ LIGAR ESCUTA (COM GPU + ROOT)
+Comment=Inicia servidor com privilégios root e GPU RTX 3060 ativada
+Exec=bash "/home/user/Área de trabalho/projeto_final/ligar_escuta_root.sh"
+Icon=preferences-system
+Terminal=false
+Categories=Development;
+Actions=Start
+
+[Desktop Action Start]
+Name=Iniciar
+Exec=bash "/home/user/Área de trabalho/projeto_final/ligar_escuta_root.sh"
