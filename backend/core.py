@@ -91,9 +91,20 @@ class BackendCore(BackendInterface):
         )
 
         # Setup autenticação
+        # IMPORTANTE: Configure ANALISADOR_USUARIO e ANALISADOR_SENHA
+        # Nunca use credenciais padrão em produção
+        auth_usuario = os.environ.get("ANALISADOR_USUARIO")
+        auth_senha = os.environ.get("ANALISADOR_SENHA")
+
+        if not auth_usuario or not auth_senha:
+            self.logger.warning(
+                "AVISO: ANALISADOR_USUARIO ou ANALISADOR_SENHA não configurados. "
+                "Configure estas variáveis de ambiente antes de usar em produção."
+            )
+
         self.auth = Autenticacao(
-            usuario=os.environ.get("ANALISADOR_USUARIO", "admin"),
-            senha=os.environ.get("ANALISADOR_SENHA", "123456")
+            usuario=auth_usuario or "admin",
+            senha=auth_senha or None
         )
 
         # Setup GPU cracking
