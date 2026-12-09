@@ -56,16 +56,11 @@ class WindowSystem {
     windowDiv.style.top = '100px';
     windowDiv.style.left = '100px';
 
-    // Barra de título
+    // Barra de título (apenas título, sem botões)
     const titleBar = document.createElement('div');
     titleBar.className = 'window-title-bar';
     titleBar.innerHTML = `
       <span class="window-title">${titleText}</span>
-      <div class="window-buttons">
-        <button class="window-btn" data-action="minimize" type="button">−</button>
-        <button class="window-btn" data-action="maximize" type="button">□</button>
-        <button class="window-btn" data-action="close" type="button">✕</button>
-      </div>
     `;
 
     // Conteúdo
@@ -86,18 +81,7 @@ class WindowSystem {
       zIndex: this.maxZIndex++
     });
 
-    // Event listeners dos botões
-    const buttons = titleBar.querySelectorAll('[data-action]');
-    buttons.forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        const action = btn.getAttribute('data-action');
-        if (action === 'minimize') system.minimize(windowId);
-        else if (action === 'maximize') system.maximize(windowId);
-        else if (action === 'close') system.close(windowId);
-      });
-    });
+    // Event listeners dos botões removidos (barra apenas informativa)
 
     // Clique na janela = trazer para frente
     windowDiv.addEventListener('mousedown', () => system.bringToFront(windowId));
@@ -105,7 +89,7 @@ class WindowSystem {
     // Marcar barra de título como arrastável
     titleBar.setAttribute('data-draggable', 'true');
 
-    console.log(`🪟 Janela "${windowId}" criada com ${buttons.length} botões`);
+    console.log(`🪟 Janela "${windowId}" criada (barra apenas informativa)`);
   }
 
   minimize(windowId) {
