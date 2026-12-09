@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Movimento X e Y</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 20px;
+            background-color: #1a1a1a;
+            color: #fff;
+            font-family: Arial, sans-serif;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #2bff88;
+            margin-bottom: 30px;
+        }
+
+        .info {
+            background-color: #2a2a2a;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 3px solid #2bff88;
+            border-radius: 4px;
+        }
+
+        .instructions {
+            background-color: #333;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-left: 3px solid #ff9800;
+        }
+
+        .test-area {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background-color: #222;
+            border: 2px dashed #444;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .draggable-item {
+            position: fixed;
+            padding: 10px 15px;
+            border-radius: 4px;
+            cursor: grab;
+            user-select: none;
+            font-weight: bold;
+            transition: opacity 0.2s;
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .draggable-item.btn1 {
+            background-color: #2bff88;
+            color: #000;
+            left: 100px;
+            top: 50px;
+        }
+
+        .draggable-item.btn2 {
+            background-color: #ff4d5e;
+            color: #fff;
+            left: 300px;
+            top: 150px;
+        }
+
+        .draggable-item.btn3 {
+            background-color: #00bfff;
+            color: #000;
+            left: 500px;
+            top: 250px;
+        }
+
+        .controls {
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            margin-right: 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .btn-lock {
+            background-color: #ff4d5e;
+            color: #fff;
+        }
+
+        .btn-lock.unlocked {
+            background-color: #2bff88;
+            color: #000;
+        }
+
+        .btn-lock:hover {
+            opacity: 0.8;
+        }
+
+        .btn-reset {
+            background-color: #00bfff;
+            color: #000;
+        }
+
+        .btn-reset:hover {
+            opacity: 0.8;
+        }
+
+        .coordinates {
+            background-color: #2a2a2a;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #aaa;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Teste de Movimento em X e Y</h1>
+
+        <div class="info">
+            <strong>Status:</strong> <span id="status">TRAVADO (vermelho) - sem movimento permitido</span>
+        </div>
+
+        <div class="instructions">
+            <strong>Como testar:</strong>
+            <ol>
+                <li>Clique em "DESTRAVAR" (verde) para permitir movimento</li>
+                <li>Arraste os botões nas direções X (esquerda/direita) E Y (cima/baixo)</li>
+                <li>Clique em "TRAVAR" (vermelho) para salvar as posições</li>
+                <li>Recarregue a página (F5) para verificar se as posições foram salvas</li>
+            </ol>
+        </div>
+
+        <div class="test-area">
+            <div class="draggable-item btn1" id="btn1">Botão Verde</div>
+            <div class="draggable-item btn2" id="btn2">Botão Vermelho</div>
+            <div class="draggable-item btn3" id="btn3">Botão Azul</div>
+        </div>
+
+        <div class="controls">
+            <button class="btn btn-lock" id="lockBtn" onclick="toggleLock()">🔓 DESTRAVAR</button>
+            <button class="btn btn-reset" onclick="resetPositions()">🔄 RESETAR</button>
+        </div>
+
+        <div class="coordinates">
+Posições dos elementos:
+Botão Verde (btn1): X = <span id="pos1x">100</span>px, Y = <span id="pos1y">50</span>px
+Botão Vermelho (btn2): X = <span id="pos2x">300</span>px, Y = <span id="pos2y">150</span>px
+Botão Azul (btn3): X = <span id="pos3x">500</span>px, Y = <span id="pos3y">250</span>px
+
+<span class="status" id="lockedStatus">Status: TRAVADO (sem movimento)</span>
+<span class="status" id="savedStatus"></span>
+        </div>
+    </div>
+
+    <script>
+        let isLocked = true;
+        let draggedElement = null;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+
+        const initialPositions = {
+            btn1: { x: 100, y: 50 },
+            btn2: { x: 300, y: 150 },
+            btn3: { x: 500, y: 250 }
+        };
+
+        // Restaurar posições salvas ao carregar
+        function restorePositions() {
+            const saved = localStorage.getItem("posicoesBotoes");
+            if (saved) {
+                try {
+                    const positions = JSON.parse(saved);
+                    Object.keys(positions).forEach(id => {
+                        const el = document.getElementById(id);
+                        if (el) {
+                            el.style.left = positions[id].x;
+                            el.style.top = positions[id].y;
+                            updatePositionDisplay(id, positions[id].x, positions[id].y);
+                        }
+                    });
+                    document.getElementById("savedStatus").textContent = "✓ Posições restauradas do localStorage!";
+                    document.getElementById("savedStatus").style.color = "#2bff88";
+                } catch (e) {
+                    console.error("Erro ao restaurar posições:", e);
+                }
+            }
+        }
+
+        function toggleLock() {
+            isLocked = !isLocked;
+            const btn = document.getElementById("lockBtn");
+            const statusEl = document.getElementById("status");
+            const lockedStatusEl = document.getElementById("lockedStatus");
+
+            if (isLocked) {
+                btn.textContent = "🔓 DESTRAVAR";
+                btn.classList.remove("unlocked");
+                statusEl.textContent = "TRAVADO (vermelho) - sem movimento permitido";
+                lockedStatusEl.textContent = "Status: TRAVADO (sem movimento)";
+
+                // Salvar posições quando travar
+                savePositions();
+            } else {
+                btn.textContent = "🔒 TRAVAR";
+                btn.classList.add("unlocked");
+                statusEl.textContent = "DESBLOQUEADO (verde) - arraste os elementos em X e Y";
+                lockedStatusEl.textContent = "Status: DESBLOQUEADO - você pode mover!";
+            }
+
+            localStorage.setItem("isLocked", isLocked);
+        }
+
+        function savePositions() {
+            const positions = {};
+            ['btn1', 'btn2', 'btn3'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    positions[id] = {
+                        x: el.style.left,
+                        y: el.style.top
+                    };
+                }
+            });
+            localStorage.setItem("posicoesBotoes", JSON.stringify(positions));
+            document.getElementById("savedStatus").textContent = "✓ Posições salvas no localStorage!";
+            document.getElementById("savedStatus").style.color = "#2bff88";
+        }
+
+        function resetPositions() {
+            ['btn1', 'btn2', 'btn3'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.style.left = initialPositions[id].x + "px";
+                    el.style.top = initialPositions[id].y + "px";
+                    updatePositionDisplay(id, initialPositions[id].x + "px", initialPositions[id].y + "px");
+                }
+            });
+            localStorage.removeItem("posicoesBotoes");
+            document.getElementById("savedStatus").textContent = "✓ Posições resetadas!";
+            document.getElementById("savedStatus").style.color = "#ffaa00";
+        }
+
+        function updatePositionDisplay(id, x, y) {
+            const xVal = typeof x === "string" ? x.replace("px", "") : x;
+            const yVal = typeof y === "string" ? y.replace("px", "") : y;
+
+            document.getElementById("pos" + id.charAt(id.length - 1) + "x").textContent = xVal;
+            document.getElementById("pos" + id.charAt(id.length - 1) + "y").textContent = yVal;
+        }
+
+        // Sistema de drag and drop
+        document.addEventListener("mousedown", function(e) {
+            if (isLocked) return;
+
+            const el = e.target.closest(".draggable-item");
+            if (!el) return;
+
+            draggedElement = el;
+            const rect = el.getBoundingClientRect();
+            dragOffsetX = e.clientX - rect.left;
+            dragOffsetY = e.clientY - rect.top;
+
+            el.style.opacity = "0.7";
+            e.preventDefault();
+        });
+
+        document.addEventListener("mousemove", function(e) {
+            if (!draggedElement) return;
+
+            const newX = e.clientX - dragOffsetX;
+            const newY = e.clientY - dragOffsetY;
+
+            draggedElement.style.left = newX + "px";
+            draggedElement.style.top = newY + "px";
+
+            updatePositionDisplay(draggedElement.id, newX + "px", newY + "px");
+        });
+
+        document.addEventListener("mouseup", function(e) {
+            if (draggedElement) {
+                draggedElement.style.opacity = "1";
+                draggedElement = null;
+            }
+        });
+
+        // Restaurar estado ao carregar
+        window.addEventListener("DOMContentLoaded", function() {
+            restorePositions();
+
+            const savedLocked = localStorage.getItem("isLocked");
+            if (savedLocked === "false") {
+                toggleLock();
+            }
+        });
+    </script>
+</body>
+</html>

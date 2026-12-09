@@ -1,0 +1,216 @@
+version: '3.8'
+
+# Docker Compose - Camadas 10, 11 (Segregação + Containers)
+# Uso:
+#   docker-compose up -d
+#   docker-compose logs -f
+#   docker-compose down
+
+services:
+  # Proxy reverso com TLS (Camada 9)
+  nginx-tls:
+    image: nginx:latest
+    container_name: brute-force-nginx
+    ports:
+      - "8090:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - /etc/analisador_escuta/certs:/etc/nginx/certs:ro
+    networks:
+      - dmz
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "https://localhost/api/status", "--insecure"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+    depends_on:
+      - brute-force-job-1
+      - brute-force-job-2
+      - brute-force-job-3
+
+  # Job 1 - Isolado na VLAN 10.0.1.0/24
+  brute-force-job-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brute-force-job-1
+    environment:
+      - JOB_ID=job_${RANDOM}_001
+      - BRUTE_FORCE_KEY=${BRUTE_FORCE_KEY_1:-}
+      - AUDIT_LOG=/logs/job1-audit.jsonl
+      - API_PORT=8090
+      - DEBUG_NO_MTLS=1
+    volumes:
+      - job1-data:/data
+      - job1-results:/results
+      - job1-logs:/logs
+      - /dev/urandom:/dev/urandom:ro
+    networks:
+      vlan_1:
+        ipv4_address: 10.0.1.100
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    # Segurança
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    user: "1000:1000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Job 2 - Isolado na VLAN 10.0.2.0/24
+  brute-force-job-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brute-force-job-2
+    environment:
+      - JOB_ID=job_${RANDOM}_002
+      - BRUTE_FORCE_KEY=${BRUTE_FORCE_KEY_2:-}
+      - AUDIT_LOG=/logs/job2-audit.jsonl
+      - API_PORT=8090
+      - DEBUG_NO_MTLS=1
+    volumes:
+      - job2-data:/data
+      - job2-results:/results
+      - job2-logs:/logs
+      - /dev/urandom:/dev/urandom:ro
+    networks:
+      vlan_2:
+        ipv4_address: 10.0.2.100
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    user: "1000:1000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+  # Job 3 - Isolado na VLAN 10.0.3.0/24
+  brute-force-job-3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: brute-force-job-3
+    environment:
+      - JOB_ID=job_${RANDOM}_003
+      - BRUTE_FORCE_KEY=${BRUTE_FORCE_KEY_3:-}
+      - AUDIT_LOG=/logs/job3-audit.jsonl
+      - API_PORT=8090
+      - DEBUG_NO_MTLS=1
+    volumes:
+      - job3-data:/data
+      - job3-results:/results
+      - job3-logs:/logs
+      - /dev/urandom:/dev/urandom:ro
+    networks:
+      vlan_3:
+        ipv4_address: 10.0.3.100
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 4G
+        reservations:
+          cpus: '1'
+          memory: 2G
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /run
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
+    user: "1000:1000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8090/api/health"]
+      interval: 30s
+      timeout: 3s
+      retries: 3
+
+# Volumes nomeados (persistência)
+volumes:
+  job1-data:
+  job1-results:
+  job1-logs:
+  job2-data:
+  job2-results:
+  job2-logs:
+  job3-data:
+  job3-results:
+  job3-logs:
+
+# Redes segregadas (Camada 10)
+networks:
+  dmz:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.0.0/25
+
+  vlan_1:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.1.0/24
+    driver_opts:
+      com.docker.network.bridge.name: vlan.1
+
+  vlan_2:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.2.0/24
+    driver_opts:
+      com.docker.network.bridge.name: vlan.2
+
+  vlan_3:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.0.3.0/24
+    driver_opts:
+      com.docker.network.bridge.name: vlan.3

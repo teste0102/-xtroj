@@ -131,7 +131,8 @@ class DragManager {
 
   loadPositions() {
     try {
-      const saved = localStorage.getItem('dashboard-positions');
+      // ✅ Usar mesma chave que HTML: posicoesBotoes
+      const saved = localStorage.getItem('posicoesBotoes');
       if (saved) {
         const data = JSON.parse(saved);
         this.positions = new Map(Object.entries(data));
@@ -144,8 +145,9 @@ class DragManager {
 
   savePositions() {
     try {
+      // ✅ Salvar na mesma chave: posicoesBotoes
       const data = Object.fromEntries(this.positions);
-      localStorage.setItem('dashboard-positions', JSON.stringify(data));
+      localStorage.setItem('posicoesBotoes', JSON.stringify(data));
     } catch (e) {
       console.warn('⚠️ Erro ao salvar posições:', e);
     }

@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# 🛑 Desliga o servidor do Analisador de Escuta e limpa cache completamente
+
+echo "🛑 Desligando Analisador de Escuta..."
+
+# 1. PARAR SERVIDOR (gracefully with SIGTERM first)
+echo "⏹️ Parando servidor..."
+sudo pkill -TERM -f "analisador_escuta_server.py" 2>/dev/null || true
+pkill -TERM -f "analisador_escuta_server.py" 2>/dev/null || true
+sleep 1
+
+# Se ainda estiver rodando, matar forcefully
+if pgrep -f "analisador_escuta_server.py" >/dev/null 2>&1; then
+    echo "🔪 Matando servidor forcefully (sudo)..."
+    sudo pkill -9 -f "analisador_escuta_server.py" 2>/dev/null || true
+    pkill -9 -f "analisador_escuta_server.py" 2>/dev/null || true
+fi
+
+if [ $? -eq 0 ] || ! pgrep -f "analisador_escuta_server.py" >/dev/null 2>&1; then
+    echo "✅ Servidor desligado com sucesso"
+else
+    echo "ℹ️ Servidor já estava desligado"
+fi
+
+# 2. MATAR PROCESSOS ORPHANS
+echo "🔪 Matando processos restantes..."
+pkill -9 -f "hashcat" 2>/dev/null || true
+pkill -9 -f "tcpdump" 2>/dev/null || true
+pkill -9 -f "john" 2>/dev/null || true
+pkill -9 -f "airmon-ng" 2>/dev/null || true
+sleep 0.5
+
+# 3. DESATIVAR MODO MONITOR
+echo "🔌 Desativando modo monitor se ativo..."
+if command -v airmon-ng >/dev/null 2>&1; then
+    for iface in $(airmon-ng 2>/dev/null | grep -oE "wlan[0-9]mon|wlo[0-9]mon|wlp[0-9]mon" | sort -u); do
+        echo "   • $iface"
+        sudo airmon-ng stop "$iface" 2>/dev/null >/dev/null || true
+    done
+fi
+
+# 4. LIMPAR CACHE COMPLETO
+echo "🧹 Limpando cache..."
+rm -rf /tmp/wordlist_cache 2>/dev/null || true
+rm -rf /tmp/bf_* 2>/dev/null || true
+rm -rf /tmp/hashcat_* 2>/dev/null || true
+rm -rf /tmp/escuta_* 2>/dev/null || true
+rm -rf ~/.cache/analisador_escuta 2>/dev/null || true
+rm -f /tmp/*.log 2>/dev/null || true
+
+echo "✅ Cache limpo"
+
+# 5. RESTAURAR PERMISSÕES /tmp
+echo "🔐 Restaurando permissões /tmp..."
+sudo chmod 1777 /tmp 2>/dev/null || true
+
+echo "✅ Escuta desligada completamente!"

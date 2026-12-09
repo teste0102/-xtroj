@@ -1,0 +1,766 @@
+2026-11-30 17:18:27 atalho acionado
+2026-11-30 17:18:29.166 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 17:18:38.411 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 17:18:40 atalho acionado
+2026-11-30 17:18:40.588 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 17:18:40.825 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 17:18:41.750 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 17:18:44.609 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 17:34:09 atalho acionado
+2026-11-30 17:34:10.040 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 17:34:10.166 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 17:34:11.173 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 17:34:14.142 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 18:05:51 atalho acionado
+2026-11-30 18:05:51.487 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 18:05:51.520 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 18:05:52.616 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 18:05:56.455 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 18:23:34.494 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 18:23:55.508 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i wlan0mon -n -U --immediate-mode -s 65535 -w - -- wlan host 94:2c:b3:7d:31:24
+2026-11-30 18:23:55.540 | INFO    | CAPTURA  | Linktype 127 (802.11 + Radiotap (modo monitor)), snaplen 65535
+2026-11-30 18:23:55.541 | INFO    | TCPDUMP  | tcpdump: listening on wlan0mon, link-type IEEE802_11_RADIO (802.11 plus radiotap header), snapshot length 65535 bytes
+2026-11-30 18:23:55.541 | INFO    | CAPTURA  | Captura ATIVA em 'wlan0mon' | BPF efetivo: 'wlan host 94:2c:b3:7d:31:24' | pasta: /home/user/Área de trabalho/ESCUTA_2026-11-30_18-23-55_wlan0mon
+2026-11-30 18:33:11.080 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-11-30 18:33:11.081 | INFO    | TCPDUMP  | tcpdump: 0 packets captured
+2026-11-30 18:33:11.082 | INFO    | TCPDUMP  | tcpdump: 0 packets received by filter
+2026-11-30 18:33:11.082 | INFO    | TCPDUMP  | tcpdump: 0 packets dropped by kernel
+2026-11-30 18:33:11.349 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-11-30_18-23-55_wlan0mon (SHA-256 pcap: 0bba1389ff8c6bcdbb51316a8c8cd9c363fd42f477dd637d171286b146d113c2)
+2026-11-30 18:33:11.350 | INFO    | CAPTURA  | Captura finalizada: 0 pacotes, 0 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-11-30_18-23-55_wlan0mon
+2026-11-30 19:22:21 atalho acionado
+2026-11-30 19:22:22.822 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 19:22:30.216 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 19:42:45.015 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i any -n -U --immediate-mode -s 65535 -w - -- not tcp port 8090
+2026-11-30 19:42:45.038 | INFO    | TCPDUMP  | tcpdump: WARNING: any: That device doesn't support promiscuous mode
+2026-11-30 19:42:45.038 | INFO    | TCPDUMP  | tcpdump: (Promiscuous mode not supported on the "any" device)
+2026-11-30 19:42:45.039 | INFO    | CAPTURA  | Linktype 276 (Linux cooked v2 (SLL2)), snaplen 65535
+2026-11-30 19:42:45.039 | INFO    | TCPDUMP  | tcpdump: listening on any, link-type LINUX_SLL2 (Linux cooked v2), snapshot length 65535 bytes
+2026-11-30 19:42:45.039 | INFO    | CAPTURA  | Captura ATIVA em 'any' | BPF efetivo: 'not tcp port 8090' | pasta: /home/user/Área de trabalho/ESCUTA_2026-11-30_19-42-45_any
+2026-11-30 19:45:23.047 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-11-30 19:45:23.047 | INFO    | TCPDUMP  | tcpdump: 1146 packets captured
+2026-11-30 19:45:23.047 | INFO    | TCPDUMP  | tcpdump: 1146 packets received by filter
+2026-11-30 19:45:23.047 | INFO    | TCPDUMP  | tcpdump: 0 packets dropped by kernel
+2026-11-30 19:45:23.321 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-42-45_any (SHA-256 pcap: 13469cf2eeade0ad75aebadcfba227898f794f01e321c5637428997f201d6b0e)
+2026-11-30 19:45:23.322 | INFO    | CAPTURA  | Captura finalizada: 1146 pacotes, 173366 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-42-45_any
+2026-11-30 19:45:49.853 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i wlan0 -n -U --immediate-mode -s 65535 -w - -- not tcp port 8090
+2026-11-30 19:45:49.887 | INFO    | CAPTURA  | Linktype 1 (Ethernet II (EN10MB)), snaplen 65535
+2026-11-30 19:45:49.887 | INFO    | TCPDUMP  | tcpdump: listening on wlan0, link-type EN10MB (Ethernet), snapshot length 65535 bytes
+2026-11-30 19:45:49.887 | INFO    | CAPTURA  | Captura ATIVA em 'wlan0' | BPF efetivo: 'not tcp port 8090' | pasta: /home/user/Área de trabalho/ESCUTA_2026-11-30_19-45-49_wlan0
+2026-11-30 19:49:17.977 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-11-30 19:49:17.978 | INFO    | TCPDUMP  | tcpdump: 952 packets captured
+2026-11-30 19:49:17.978 | INFO    | TCPDUMP  | tcpdump: 952 packets received by filter
+2026-11-30 19:49:17.978 | INFO    | TCPDUMP  | tcpdump: 0 packets dropped by kernel
+2026-11-30 19:49:18.251 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-45-49_wlan0 (SHA-256 pcap: 35b2c4292b97d67441971483df7e230a91695ea203ec1b4c0577117c5c2a984b)
+2026-11-30 19:49:18.251 | INFO    | CAPTURA  | Captura finalizada: 952 pacotes, 80577 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-45-49_wlan0
+2026-11-30 19:53:30.632 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i wlan0mon -n -U --immediate-mode -s 65535 -w -
+2026-11-30 19:53:30.670 | INFO    | CAPTURA  | Linktype 127 (802.11 + Radiotap (modo monitor)), snaplen 65535
+2026-11-30 19:53:30.671 | INFO    | TCPDUMP  | tcpdump: listening on wlan0mon, link-type IEEE802_11_RADIO (802.11 plus radiotap header), snapshot length 65535 bytes
+2026-11-30 19:53:30.671 | INFO    | CAPTURA  | Captura ATIVA em 'wlan0mon' | BPF efetivo: '(nenhum)' | pasta: /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon
+2026-11-30 19:54:12.162 | INFO    | CANAL    | Varredura de canais ligada em wlan0mon: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14] a cada 0.4 s
+2026-11-30 19:55:04.718 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 19:57:48.360 | INFO    | ALVO     | Alvo MAC definido: 6e:b7:e2:0a:22:2c
+2026-11-30 19:58:08.608 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:02:32.086 | INFO    | ALVO     | Alvo MAC definido: 20:6b:e7:94:70:e9
+2026-11-30 20:02:35.403 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:02:36.199 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:02:36.417 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:02:46.476 | INFO    | ALVO     | Alvo MAC definido: ca:e2:74:bb:3a:9d
+2026-11-30 20:03:58.102 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:05:59.510 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:06:15.909 | INFO    | ALVO     | Alvo MAC definido: f8:79:28:a0:e6:46
+2026-11-30 20:07:06.535 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:08:14.767 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-11-30 20:08:14.768 | INFO    | CANAL    | Varredura de canais parada (2059 trocas)
+2026-11-30 20:08:14.768 | INFO    | TCPDUMP  | tcpdump: 308254 packets captured
+2026-11-30 20:08:14.769 | INFO    | TCPDUMP  | tcpdump: 313552 packets received by filter
+2026-11-30 20:08:14.769 | INFO    | TCPDUMP  | tcpdump: 5298 packets dropped by kernel
+2026-11-30 20:08:15.346 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon (SHA-256 pcap: 2dda7e513f21451763644e32255f6133fe04c518a74244e9b077731c28f33cb1)
+2026-11-30 20:08:15.346 | INFO    | CAPTURA  | Captura finalizada: 123363 pacotes, 70094322 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon
+2026-11-30 20:08:22.454 | INFO    | LEITURA  | Leitura final baixada (TXT, 22250 bytes)
+2026-11-30 20:20:20.218 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 20:37:22.025 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 20:40:30.826 | INFO    | EXPORT   | Exportação JSON: 50000 pacotes → /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon/exportacao_20261130_204029.json
+2026-11-30 20:41:56.333 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 20:42:39.012 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 21:54:01.209 | INFO    | ALVO     | Alvo MAC definido: 94:2c:b3:7d:31:24
+2026-11-30 21:59:45.375 | INFO    | ARQUIVO  | Arquivo /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon/captura.pcap analisado: 1210 pacotes
+2026-11-30 21:59:45.376 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon (SHA-256 pcap: 2dda7e513f21451763644e32255f6133fe04c518a74244e9b077731c28f33cb1)
+2026-11-30 22:01:54.715 | INFO    | EXPORT   | Exportação TXT: 714 pacotes → /home/user/Área de trabalho/ESCUTA_2026-11-30_19-53-30_wlan0mon/exportacao_20261130_220154.txt
+2026-11-30 23:11:09.618 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 23:11:09.763 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 23:11:21.729 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 23:11:22.695 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:11:25.977 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:11:40.015 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 23:11:40.027 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 23:11:42.168 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 23:11:43.138 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:17:54.556 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:25:53.904 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 23:25:54.395 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 23:25:56.046 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 23:25:57.030 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:26:11.102 | WARNING | AUTH     | Falha de login para 'admin' de 127.0.0.1
+2026-11-30 23:26:12.133 | WARNING | AUTH     | Falha de login para 'admin' de 127.0.0.1
+2026-11-30 23:26:16.414 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:30:03 atalho acionado
+2026-11-30 23:30:04.995 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-11-30 23:30:07.575 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:31:45.459 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-11-30 23:39:50.017 | INFO    | SISTEMA  | Encerrando servidor...
+2026-11-30 23:39:50.054 | INFO    | SISTEMA  | Servidor finalizado.
+2026-11-30 23:39:52.166 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 00:01:19.040 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 00:02:43.212 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-01 00:02:43.447 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-01 00:02:44.362 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 00:02:45.332 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 00:03:26.226 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 00:06:21.979 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 00:17:57.630 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-01 00:17:57.674 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-01 12:52:34 atalho acionado
+2026-12-01 12:52:36.185 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 12:52:41.932 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+DEBUG: Arquivo criado: True, tamanho: 112 bytes
+DEBUG: Executando: ['hostapd', '-B', '-c', '/tmp/tmpg9e688ju.conf']
+DEBUG: config_file = /tmp/tmpg9e688ju.conf
+2026-12-01 15:11:50.356 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+DEBUG: Arquivo criado: True, tamanho: 115 bytes
+DEBUG: Executando: ['hostapd', '-B', '-c', '/tmp/tmpdxeaeq11.conf']
+DEBUG: config_file = /tmp/tmpdxeaeq11.conf
+2026-12-01 15:13:05.997 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+DEBUG: Arquivo criado: True, tamanho: 115 bytes
+DEBUG: Executando: ['hostapd', '-B', '-c', '/tmp/tmpbv4lzloh.conf']
+DEBUG: config_file = /tmp/tmpbv4lzloh.conf
+2026-12-01 16:07:00 atalho acionado
+2026-12-01 16:07:01.330 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 16:07:04.089 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 16:08:07.672 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-01 16:09:58.898 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-01 16:11:20.115 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 16:15:21.467 | INFO    | ATAQUE   | Modo MONITOR ativado: wlan0mon
+2026-12-01 16:15:30.837 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-01 16:15:44.650 | INFO    | ATAQUE   | Modo MONITOR ativado: wlan0mon
+2026-12-01 16:15:50.256 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-01 16:17:02.523 | INFO    | ATAQUE   | Modo MONITOR ativado: wlan0mon
+2026-12-01 16:17:44.132 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-01 16:18:02.581 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 16:18:32.330 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 19:08:33 atalho acionado
+2026-12-01 19:08:35.181 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 19:08:41.512 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 19:33:15.381 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 19:33:19.836 | INFO    | ATAQUE   | Evil Twin DEMO: SSID=TestWiFi, BSSID=AA:BB:CC:DD:EE:FF, Interface=wlan0 (simulado)
+2026-12-01 19:39:09.757 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 21:38:32.194 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-01 21:44:32 atalho acionado
+2026-12-01 21:44:33.804 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-01 21:44:37.146 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 23:43:41.158 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 23:44:40.386 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 23:45:22.199 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 23:46:36.446 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-01 23:48:17.006 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 00:03:24.896 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 00:05:36.111 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 11:20:55 atalho acionado
+2026-12-02 11:20:56.460 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 11:21:14.636 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 18:01:30 atalho acionado
+2026-12-02 18:01:31.290 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 18:01:34.052 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 18:04:32 atalho acionado
+2026-12-02 18:04:32.991 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 18:04:33.195 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 18:04:34.126 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 18:04:37.704 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 18:12:43 atalho acionado
+2026-12-02 18:12:43.472 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 18:12:43.764 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 18:12:44 atalho acionado
+2026-12-02 18:12:44.603 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 18:12:45.585 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+Traceback (most recent call last):
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4663, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4630, in main
+    srv = ThreadingHTTPServer((args.host, args.porta), Handler)
+  File "/usr/lib/python3.14/socketserver.py", line 457, in __init__
+    self.server_bind()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 148, in server_bind
+    socketserver.TCPServer.server_bind(self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 478, in server_bind
+    self.socket.bind(self.server_address)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 98] Address already in use
+2026-12-02 18:12:50.555 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 18:19:11.405 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 18:19:17.257 | INFO    | ANÁLISE  | Upload .pcapng: g.pcapng → /tmp/pcapng_1796246357257_g.pcapng
+2026-12-02 18:19:18.692 | INFO    | ANÁLISE  | Análise .pcapng: 8 sites, 35 portas, 20 fluxos
+2026-12-02 19:57:41 atalho acionado
+2026-12-02 19:57:43.081 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 19:57:50.150 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 19:58:45.509 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 20:02:00 atalho acionado
+2026-12-02 20:02:00.779 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 20:02:01.167 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 20:02:01.914 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 20:02:05.741 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 20:19:31 atalho acionado
+2026-12-02 20:19:32.471 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 20:20:07.440 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 20:51:19 atalho acionado
+2026-12-02 20:51:19.973 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 20:51:20.442 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 20:51:21.113 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 20:51:25.246 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 20:58:35.623 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 21:00:55.640 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 21:25:52 atalho acionado
+2026-12-02 21:25:53.337 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 21:25:56.436 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 21:41:45.344 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 21:41:45.629 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 21:41:57 atalho acionado
+2026-12-02 21:41:59.112 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 21:42:05.387 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 21:53:18.203 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 21:53:18.582 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 21:53:29 atalho acionado
+2026-12-02 21:53:30.777 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 21:53:41.258 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 21:59:07 atalho acionado
+2026-12-02 21:59:07.667 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 21:59:07.678 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 21:59:08.806 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 21:59:12.743 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 22:00:53.777 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 22:00:53.808 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 22:01:00 atalho acionado
+2026-12-02 22:01:02.105 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 22:01:16.602 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 22:10:41.640 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 22:10:41.691 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 22:10:46 atalho acionado
+2026-12-02 22:10:47.805 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 22:10:52.205 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 22:12:14 atalho acionado
+2026-12-02 22:12:14.109 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-02 22:12:14.577 | INFO    | SISTEMA  | Servidor finalizado.
+2026-12-02 22:12:15.258 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 22:12:19.565 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 22:15:25 atalho acionado
+2026-12-02 22:15:26.741 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-02 22:15:33.210 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-02 22:16:18.083 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-03 10:34:21 atalho acionado
+2026-12-03 10:34:23.077 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-03 10:35:03.507 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 14:01:04.725 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 14:34:05.555 | INFO    | SISTEMA  | Encerrando servidor...
+2026-12-03 14:41:16 atalho acionado
+2026-12-03 14:41:17.386 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-03 14:41:22.629 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 14:59:15.978 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 15:00:09.674 | INFO    | ATAQUE   | Evil Twin REAL: SSID=Diben, BSSID=94:2C:B3:7D:31:24, Interface=wlan0
+2026-12-03 15:00:15.690 | INFO    | ATAQUE   | Modo MONITOR desativado: wlan0mon
+2026-12-03 15:01:49.337 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-03 15:02:00.394 | INFO    | ATAQUE   | Modo MONITOR ativado: wlan0mon
+2026-12-03 15:02:13.450 | INFO    | ATAQUE   | Evil Twin REAL: SSID=Diben, BSSID=94:2C:B3:7D:31:24, Interface=wlan0
+2026-12-03 15:02:19.334 | INFO    | ATAQUE   | Modo MONITOR desativado: wlan0mon
+2026-12-03 15:23:08 atalho acionado
+2026-12-03 15:23:09.277 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-03 15:23:12.993 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 15:23:56.627 | INFO    | ATAQUE   | Evil Twin parado
+2026-12-03 15:24:04.062 | INFO    | ATAQUE   | Evil Twin REAL: SSID=Diben, BSSID=94:2C:B3:7D:31:24, Interface=wlan0
+2026-12-03 15:24:11.730 | INFO    | ATAQUE   | Modo MONITOR desativado: wlan0mon
+2026-12-03 15:24:16.534 | INFO    | ATAQUE   | Modo MONITOR ativado: wlan0mon
+2026-12-03 15:24:29.542 | INFO    | ATAQUE   | Evil Twin REAL: SSID=Diben, BSSID=94:2C:B3:7D:31:24, Interface=wlan0
+2026-12-03 15:24:35.210 | INFO    | ATAQUE   | Modo MONITOR desativado: wlan0mon
+2026-12-03 16:13:36 atalho acionado
+2026-12-03 16:13:37.783 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+
+[92m  ┌──────────────────────────────────────────────────────────────────┐
+  │            ANALISADOR DE PACOTES — MODO ESCUTA  v1.1             │
+  │       somente escuta passiva · nenhum pacote é transmitido       │
+  └──────────────────────────────────────────────────────────────────┘[0m
+   Interface web : [96mhttp://127.0.0.1:8090[0m
+   Usuário       : [93madmin[0m
+   Senha         : [93m123456[0m
+   Sessões em    : /home/user/Área de trabalho/ESCUTA_*/
+   Privilégios   : root ✔
+   Ctrl+C para encerrar
+
+2026-12-03 16:13:41.304 | INFO    | AUTH     | Login bem-sucedido de 127.0.0.1
+2026-12-03 16:14:27.188 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i wlan0mon -n -U --immediate-mode -s 65535 -w -
+2026-12-03 16:14:27.207 | INFO    | CAPTURA  | Linktype 127 (802.11 + Radiotap (modo monitor)), snaplen 65535
+2026-12-03 16:14:27.208 | INFO    | TCPDUMP  | tcpdump: listening on wlan0mon, link-type IEEE802_11_RADIO (802.11 plus radiotap header), snapshot length 65535 bytes
+2026-12-03 16:14:27.208 | INFO    | CANAL    | Varredura de canais ligada em wlan0mon: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165] a cada 0.4 s
+2026-12-03 16:14:27.209 | INFO    | CAPTURA  | Captura ATIVA em 'wlan0mon' | BPF efetivo: '(nenhum)' | pasta: /home/user/Área de trabalho/ESCUTA_2026-12-03_16-14-27_wlan0mon
+2026-12-03 16:15:04.836 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-12-03 16:15:05.063 | INFO    | CANAL    | Varredura de canais parada (35 trocas)
+2026-12-03 16:15:05.064 | INFO    | TCPDUMP  | tcpdump: 2255 packets captured
+2026-12-03 16:15:05.064 | INFO    | TCPDUMP  | tcpdump: 2255 packets received by filter
+2026-12-03 16:15:05.064 | INFO    | TCPDUMP  | tcpdump: 0 packets dropped by kernel
+2026-12-03 16:15:05.351 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-12-03_16-14-27_wlan0mon (SHA-256 pcap: 4e04fce1c911236e0fd06dcfc8b034456e0bde378cdb1f3384300a34fc25f1a1)
+2026-12-03 16:15:05.351 | INFO    | CAPTURA  | Captura finalizada: 2255 pacotes, 566105 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-12-03_16-14-27_wlan0mon
+2026-12-03 16:15:15.145 | INFO    | CAPTURA  | Iniciando captura: /usr/bin/tcpdump -i wlan0mon -n -U --immediate-mode -s 65535 -w -
+2026-12-03 16:15:15.167 | INFO    | CAPTURA  | Linktype 127 (802.11 + Radiotap (modo monitor)), snaplen 65535
+2026-12-03 16:15:15.168 | INFO    | TCPDUMP  | tcpdump: listening on wlan0mon, link-type IEEE802_11_RADIO (802.11 plus radiotap header), snapshot length 65535 bytes
+2026-12-03 16:15:15.168 | INFO    | CANAL    | Varredura de canais ligada em wlan0mon: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 36, 40, 44, 48, 52, 56, 60, 64, 100, 104, 108, 112, 116, 120, 124, 128, 132, 136, 140, 144, 149, 153, 157, 161, 165] a cada 0.4 s
+2026-12-03 16:15:15.168 | INFO    | CAPTURA  | Captura ATIVA em 'wlan0mon' | BPF efetivo: '(nenhum)' | pasta: /home/user/Área de trabalho/ESCUTA_2026-12-03_16-15-15_wlan0mon
+2026-12-03 16:16:33.182 | INFO    | CAPTURA  | Parando captura (solicitado pelo usuário)...
+2026-12-03 16:16:33.182 | INFO    | CANAL    | Varredura de canais parada (68 trocas)
+2026-12-03 16:16:33.182 | INFO    | TCPDUMP  | tcpdump: 4131 packets captured
+2026-12-03 16:16:33.183 | INFO    | TCPDUMP  | tcpdump: 4131 packets received by filter
+2026-12-03 16:16:33.183 | INFO    | TCPDUMP  | tcpdump: 0 packets dropped by kernel
+2026-12-03 16:16:33.465 | INFO    | LEITURA  | LEITURA FINAL gravada em /home/user/Área de trabalho/ESCUTA_2026-12-03_16-15-15_wlan0mon (SHA-256 pcap: 41ccd97a89edc8314316b181b987bf16337012a09847d3b3db926506dbf58f57)
+2026-12-03 16:16:33.466 | INFO    | CAPTURA  | Captura finalizada: 4131 pacotes, 955767 bytes, arquivos em /home/user/Área de trabalho/ESCUTA_2026-12-03_16-15-15_wlan0mon
+2026-12-03 16:29:58 atalho acionado
+2026-12-03 16:29:59.690 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+Traceback (most recent call last):
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4755, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4722, in main
+    srv = ThreadingHTTPServer((args.host, args.porta), Handler)
+  File "/usr/lib/python3.14/socketserver.py", line 457, in __init__
+    self.server_bind()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 148, in server_bind
+    socketserver.TCPServer.server_bind(self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 478, in server_bind
+    self.socket.bind(self.server_address)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 98] Address already in use
+2026-12-03 16:33:38 atalho acionado
+2026-12-03 16:33:40.194 | INFO    | SISTEMA  | Analisador de Pacotes — Modo Escuta v1.1 | Python 3.14.10 | pasta base /home/user/Área de trabalho
+Traceback (most recent call last):
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4755, in <module>
+    main()
+    ~~~~^^
+  File "/home/user/Área de trabalho/projeto_final/analisador_escuta_server.py", line 4722, in main
+    srv = ThreadingHTTPServer((args.host, args.porta), Handler)
+  File "/usr/lib/python3.14/socketserver.py", line 457, in __init__
+    self.server_bind()
+    ~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/http/server.py", line 148, in server_bind
+    socketserver.TCPServer.server_bind(self)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/usr/lib/python3.14/socketserver.py", line 478, in server_bind
+    self.socket.bind(self.server_address)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 98] Address already in use

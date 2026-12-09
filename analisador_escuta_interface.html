@@ -2240,12 +2240,24 @@ function desabilitarFuncoesDosBotoes() {
     btn.addEventListener("click", preventClick, true);
     btn.addEventListener("mousedown", preventClick, true);
     btn.addEventListener("mouseup", preventClick, true);
+    btn.addEventListener("dblclick", preventClick, true);
 
-    // 5. Marcar como desabilitado
+    // Bloquear keyboard events
+    btn.addEventListener("keydown", preventClick, true);
+    btn.addEventListener("keyup", preventClick, true);
+    btn.addEventListener("keypress", preventClick, true);
+    btn.addEventListener("enter", preventClick, true);
+
+    // Bloquear eventos de formulário
+    btn.addEventListener("submit", preventClick, true);
+    btn.addEventListener("change", preventClick, true);
+
+    // Marcar como desabilitado
+    btn.disabled = true;
     btn.setAttribute("data-funcoes-disabled", "true");
   });
 
-  console.log("✅ Funções dos botões DESABILITADAS - 100% BLOQUEADOS");
+  console.log("✅ Funções dos botões DESABILITADAS - 100% BLOQUEADOS (todos eventos, keyboard incluído)");
 }
 
 /**
@@ -2425,47 +2437,60 @@ function destravarbotao() {
     // TRAVADO - Cor VERMELHO com texto claro legível
     btnDestravaer.classList.remove("verde");
     btnDestravaer.classList.add("vermelho");
-    btnDestravaer.style.color = "#ff4d5e"; // Vermelho claro
+    btnDestravaer.style.color = "#ff4d5e";
     btnDestravaer.style.textShadow = "none";
 
     // Reabilitar funções dos botões (voltar ao normal)
     reabilitarFuncoesDosBotoes();
 
-    // Salvar posições dos elementos (BUG FIX: estava faltando)
-    salvarPosicoesElementos();
-    console.log("✅ Posições salvas após reabilitar funções dos botões");
+    // ✅ RESET CORRETO: DELETAR posições salvas (não salvar!)
+    localStorage.removeItem("posicoesBotoes");
+    localStorage.removeItem("dashboard-positions");
+    console.log("🔄 RESET: Posições deletadas - voltando ao original");
 
-    // Desabilitar drag em TODOS os elementos
+    // Remover estilos de position fixed de todos os elementos
     todosBotoes.forEach(btn => {
       btn.style.cursor = "pointer";
       btn.style.opacity = "1";
+      btn.style.position = "";
+      btn.style.left = "";
+      btn.style.top = "";
     });
 
     todosInputs.forEach(inp => {
       inp.style.cursor = "text";
       inp.style.opacity = "1";
+      inp.style.position = "";
+      inp.style.left = "";
+      inp.style.top = "";
     });
 
     todosControles.forEach(ctrl => {
       ctrl.style.cursor = "default";
       ctrl.style.opacity = "1";
+      ctrl.style.position = "";
+      ctrl.style.left = "";
+      ctrl.style.top = "";
     });
 
     todasLabels.forEach(lbl => {
       lbl.style.cursor = "default";
       lbl.style.opacity = "1";
+      lbl.style.position = "";
+      lbl.style.left = "";
+      lbl.style.top = "";
     });
   } else {
     // DESBLOQUEADO - Cor VERDE com texto claro legível
     btnDestravaer.classList.remove("vermelho");
     btnDestravaer.classList.add("verde");
-    btnDestravaer.style.color = "#2bff88"; // Verde claro
+    btnDestravaer.style.color = "#2bff88";
     btnDestravaer.style.textShadow = "none";
 
     // Desabilitar funções dos botões (apenas arrastáveis)
     desabilitarFuncoesDosBotoes();
 
-    // Habilitar drag em TODOS os elementos
+    // ✅ Habilitar drag em TODOS os elementos
     todosBotoes.forEach(btn => {
       btn.style.cursor = "grab";
     });
@@ -2481,6 +2506,12 @@ function destravarbotao() {
     todasLabels.forEach(lbl => {
       lbl.style.cursor = "grab";
     });
+
+    // ✅ FASE 5: Reinicializar DragManager para tornar textos/labels arrastáveis
+    if (typeof DragManager !== 'undefined') {
+      DragManager.init();
+      console.log("♻️ DragManager reinicializado - textos/labels agora são arrastáveis");
+    }
   }
 
   // Adicionar/remover números nos botões para identificação
@@ -2613,71 +2644,99 @@ function restaurarEstadoBotoes() {
   inicializarModaisArray();
 }
 
+// Gerar ID estável para elemento (sem Math.random)
+function gerarIDEstavel(el, tipo) {
+  if (el.id) return el.id;
+
+  // Se não tem ID, gerar baseado em posição no DOM
+  let count = 0;
+  let parent = el.parentElement;
+  if (!parent) return `${tipo}-unknown`;
+
+  for (let sibling of parent.children) {
+    if (sibling === el) return `${tipo}-${count}`;
+    if (sibling.className && sibling.className.includes(el.className.split(' ')[0])) {
+      count++;
+    }
+  }
+  return `${tipo}-${count}`;
+}
+
 // Função para salvar posições de todos os elementos arrastáveis
 function salvarPosicoesElementos() {
   const posicoes = {};
+  let contador = 0;
 
   // Salvar posições de todos os botões
-  document.querySelectorAll(".btn").forEach(btn => {
+  document.querySelectorAll(".btn").forEach((btn, idx) => {
     if (btn.style.left || btn.style.top) {
-      posicoes[btn.id || `btn-${Math.random()}`] = {
+      const id = btn.id || `btn-${idx}`;
+      posicoes[id] = {
         x: btn.style.left,
         y: btn.style.top,
         tagName: btn.tagName
       };
+      contador++;
     }
   });
 
   // Salvar posições de inputs, selects, textareas
-  document.querySelectorAll("input, select, textarea").forEach(el => {
+  document.querySelectorAll("input, select, textarea").forEach((el, idx) => {
     if (el.style.left || el.style.top) {
-      posicoes[el.id || `input-${Math.random()}`] = {
+      const id = el.id || `${el.tagName.toLowerCase()}-${idx}`;
+      posicoes[id] = {
         x: el.style.left,
         y: el.style.top,
         tagName: el.tagName
       };
+      contador++;
     }
   });
 
   // Salvar posições de controles
-  document.querySelectorAll(".controle").forEach(ctrl => {
+  document.querySelectorAll(".controle").forEach((ctrl, idx) => {
     if (ctrl.style.left || ctrl.style.top) {
-      posicoes[ctrl.id || `ctrl-${Math.random()}`] = {
+      const id = ctrl.id || `controle-${idx}`;
+      posicoes[id] = {
         x: ctrl.style.left,
         y: ctrl.style.top,
         tagName: ctrl.tagName
       };
+      contador++;
     }
   });
 
   // Salvar posições de labels
-  document.querySelectorAll("label").forEach(lbl => {
+  document.querySelectorAll("label").forEach((lbl, idx) => {
     if (lbl.style.left || lbl.style.top) {
-      posicoes[lbl.id || `label-${Math.random()}`] = {
+      const id = lbl.id || `label-${idx}`;
+      posicoes[id] = {
         x: lbl.style.left,
         y: lbl.style.top,
         tagName: lbl.tagName
       };
+      contador++;
     }
   });
 
   // Salvar posições de modais draggáveis
-  document.querySelectorAll(".draggable-window").forEach(modal => {
-    // Salvar modais que foram arrastados (posição fixa é diferente da default)
+  document.querySelectorAll(".draggable-window").forEach((modal, idx) => {
     if (modal.style.position === 'fixed' && (modal.style.left || modal.style.top)) {
-      posicoes[modal.id || `modal-${Math.random()}`] = {
+      const id = modal.id || `modal-${idx}`;
+      posicoes[id] = {
         x: modal.style.left,
         y: modal.style.top,
         transform: modal.style.transform,
         tagName: "DIV",
         isModal: true
       };
+      contador++;
     }
   });
 
-  if (Object.keys(posicoes).length > 0) {
+  if (contador > 0) {
     localStorage.setItem("posicoesBotoes", JSON.stringify(posicoes));
-    console.log("Posições salvas:", Object.keys(posicoes).length, "elementos");
+    console.log(`💾 Posições salvas: ${contador} elementos`);
   }
 }
 

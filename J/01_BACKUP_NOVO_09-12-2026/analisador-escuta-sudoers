@@ -1,0 +1,6 @@
+# Analisador de Escuta - Permitir comandos WiFi sem senha
+# Copie este arquivo com: sudo cp /home/user/Área\ de\ trabalho/projeto_final/analisador-escuta-sudoers /etc/sudoers.d/analisador-escuta
+# Depois: sudo chmod 440 /etc/sudoers.d/analisador-escuta
+
+Defaults env_keep += "SUDO_USER"
+%sudo ALL=(ALL) NOPASSWD: /usr/sbin/iw, /usr/sbin/airmon-ng, /usr/sbin/aireplay-ng, /usr/bin/tcpdump, /bin/ip, /usr/bin/rfkill, /usr/bin/nmcli
