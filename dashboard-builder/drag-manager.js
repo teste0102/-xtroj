@@ -40,27 +40,91 @@ class DragManager {
   }
 
   handleMouseDown(e) {
-    // TODO: Detectar elemento draggable e começar drag
+    // Detectar se é elemento draggable
+    let el = e.target;
+    while (el && !el.hasAttribute('data-draggable')) {
+      el = el.parentElement;
+    }
+
+    if (!el) return; // Não é draggable
+
+    this.draggingElement = el;
+    const rect = el.getBoundingClientRect();
+
+    // Calcular offset entre clique e posição do elemento
+    this.offsetX = e.clientX - rect.left;
+    this.offsetY = e.clientY - rect.top;
+
+    // Adicionar classe visual
+    el.classList.add('dragging');
+    el.style.position = 'fixed';
+
+    console.log(`🎯 Começando drag: ${el.id || el.textContent.substring(0, 20)}`);
   }
 
   handleMouseMove(e) {
-    // TODO: Acompanhar movimento do mouse
+    if (!this.draggingElement) return;
+
+    // Calcular nova posição
+    const x = e.clientX - this.offsetX;
+    const y = e.clientY - this.offsetY;
+
+    // Aplicar posição
+    this.draggingElement.style.left = x + 'px';
+    this.draggingElement.style.top = y + 'px';
   }
 
   handleMouseUp(e) {
-    // TODO: Finalizar drag e salvar posição
+    if (!this.draggingElement) return;
+
+    // Remover classe visual
+    this.draggingElement.classList.remove('dragging');
+
+    // Salvar posição
+    const id = this.draggingElement.id || this.draggingElement.textContent.substring(0, 20);
+    const x = parseFloat(this.draggingElement.style.left);
+    const y = parseFloat(this.draggingElement.style.top);
+
+    this.positions.set(id, { x, y });
+    this.savePositions();
+
+    console.log(`💾 Posição salva: ${id} → (${x.toFixed(0)}, ${y.toFixed(0)})`);
+
+    this.draggingElement = null;
   }
 
   loadPositions() {
-    // TODO: Carregar posições do localStorage
+    try {
+      const saved = localStorage.getItem('dashboard-positions');
+      if (saved) {
+        const data = JSON.parse(saved);
+        this.positions = new Map(Object.entries(data));
+        console.log(`📂 Posições carregadas: ${this.positions.size} elementos`);
+      }
+    } catch (e) {
+      console.warn('⚠️ Erro ao carregar posições:', e);
+    }
   }
 
   savePositions() {
-    // TODO: Salvar posições no localStorage
+    try {
+      const data = Object.fromEntries(this.positions);
+      localStorage.setItem('dashboard-positions', JSON.stringify(data));
+    } catch (e) {
+      console.warn('⚠️ Erro ao salvar posições:', e);
+    }
   }
 
   restorePositions() {
-    // TODO: Restaurar posições dos elementos na tela
+    this.positions.forEach((pos, id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.style.position = 'fixed';
+        el.style.left = pos.x + 'px';
+        el.style.top = pos.y + 'px';
+        console.log(`✅ Restaurado: ${id}`);
+      }
+    });
   }
 }
 
