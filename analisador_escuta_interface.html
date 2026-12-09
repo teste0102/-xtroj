@@ -419,9 +419,9 @@ nav.abas, nav#abas {
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
     </div>
-    <button id="btnRefreshRoot" class="btn peq" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 REFRESH</button>
-    <button class="btn peq" id="btnDestravaerBotao" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
-    <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
+    <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 REFRESH</button>
+    <button class="btn peq" id="btnDestravaerBotao" data-draggable="true" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
+    <button class="btn peq" id="btnTema" data-draggable="true" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
     <div class="guia" id="guia" title="Guia de passos: mostra o próximo passo conforme o estado da escuta">
       <div class="pills" id="guiaPills"></div>
@@ -524,8 +524,8 @@ nav.abas, nav#abas {
         </div>
         <!-- ===== CONTROLE DE ESCUTA ===== -->
         <div class="linha">
-          <button class="btn verde" id="btnIniciar" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
-          <button class="btn vermelho" id="btnParar" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
+          <button class="btn verde" id="btnIniciar" data-draggable="true" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
+          <button class="btn vermelho" id="btnParar" data-draggable="true" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
           <button class="btn roxo" id="btnAtaqueCompleto" disabled title="🎬 FLUXO COMPLETO: Inicia Escuta → Evil Live → Review automático. Próximo: preencha BSSID/Canal/Wordlist na aba Evil Live e clique INICIAR SEQUÊNCIA"><span class="passo">🎬</span>⚡ ATAQUE + REVIEW</button>
           <button class="btn ambar" id="btnAuto" title="Liga o modo monitor na placa selecionada, inicia a escuta e para sozinha em 30 minutos, gravando a leitura final"><span class="passo">★</span>⏱ AUTO 30 MIN</button>
           <button class="btn vermelho" id="btnAutoParar" title="Para a escuta automática, grava a leitura final e volta a placa ao modo normal"><span class="passo">■</span>PARAR AUTO</button>
