@@ -95,12 +95,26 @@ else
   echo "$(date '+%F %T') ⚠️  Aviso: Não foi possível obter token para MODO MONITOR" >> "$LOG"
 fi
 
-# 9. ABRIR NAVEGADOR (SEM CACHE - MODO PRIVADO)
+# 9. FAZER LOGIN AUTOMÁTICO ANTES DE ABRIR NAVEGADOR
+echo "$(date '+%F %T') 🔐 Fazendo login automático..." >> "$LOG"
+LOGIN_TOKEN=$(curl -s -X POST "http://127.0.0.1:8090/api/login" \
+  -H "Content-Type: application/json" \
+  -d '{"usuario":"admin","senha":"123456"}' 2>/dev/null | grep -o '"token":"[^"]*"' | cut -d'"' -f4)
+
+if [ -n "$LOGIN_TOKEN" ]; then
+  echo "$(date '+%F %T') ✅ Token obtido para login automático" >> "$LOG"
+  LOGIN_URL="http://127.0.0.1:8090/?token=$LOGIN_TOKEN"
+else
+  echo "$(date '+%F %T') ⚠️  Aviso: Não foi possível obter token, abrindo sem login" >> "$LOG"
+  LOGIN_URL="http://127.0.0.1:8090/"
+fi
+
+# 10. ABRIR NAVEGADOR (SEM CACHE - MODO PRIVADO - JÁ LOGADO)
 echo "$(date '+%F %T') 🌐 Abrindo navegador em modo privado..." >> "$LOG"
 export DISPLAY=:0
-firefox --new-private-window "http://127.0.0.1:8090/" >/dev/null 2>&1 &
+firefox --new-private-window "$LOGIN_URL" >/dev/null 2>&1 &
 sleep 1
-echo "$(date '+%F %T') ✅ Navegador aberto!" >> "$LOG"
+echo "$(date '+%F %T') ✅ Navegador aberto (já logado)!" >> "$LOG"
 
 echo "$(date '+%F %T') ✅ ESCUTA INICIADA COM SUCESSO!" >> "$LOG"
 echo "================================================" >> "$LOG"
