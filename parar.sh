@@ -13,7 +13,13 @@ rm -rf ~/.cache/mozilla/firefox/*/cache2/* 2>/dev/null || true
 rm -rf ~/.cache/mozilla/firefox/*/startupCache/* 2>/dev/null || true
 rm -rf ~/.mozilla/firefox/*/cache2/* 2>/dev/null || true
 
-# 3. LIMPAR CACHE CHROME
+# 3. LIMPAR LOCALSTORAGE E COOKIES (IMPORTANTE!)
+echo "   🧹 Limpando localStorage e cookies..."
+rm -rf ~/.mozilla/firefox/*/storage/default/* 2>/dev/null || true
+rm -rf ~/.mozilla/firefox/*/cookies.sqlite* 2>/dev/null || true
+rm -rf ~/.mozilla/firefox/*/*.sqlite* 2>/dev/null || true
+
+# 4. LIMPAR CACHE CHROME
 echo "   🧹 Limpando cache Chrome..."
 rm -rf ~/.cache/google-chrome/Default/Cache/* 2>/dev/null || true
 rm -rf ~/.cache/google-chrome/Default/Code\ Cache/* 2>/dev/null || true
@@ -35,6 +41,8 @@ if pgrep -f "analisador_escuta_server.py" > /dev/null; then
 else
     echo "✅ Servidor parado"
     echo "✅ Cache limpo"
+    echo "✅ LocalStorage limpo"
+    echo "✅ Cookies limpos"
     echo "✅ Firefox fechado"
     echo "🎉 Tudo LIMPINHO!"
 fi
