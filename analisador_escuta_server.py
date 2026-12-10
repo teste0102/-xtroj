@@ -7072,84 +7072,24 @@ class Handler(BaseHTTPRequestHandler):
 
     # 🛡️ ENDPOINTS VPN/SEGURANÇA
     def _post_ativar_vpn(self, d, tok):
-        """Ativa PROTEÇÃO COMPLETA: MAC spoofing + Firewall + Tor + IPv6 disabled + Limpeza logs"""
+        """Ativa VPN: Apenas iniciar Tor RAPIDAMENTE (sem testes bloqueantes)"""
         try:
-            status = {}
-
-            # 1. Executar script de segurança avançada
-            script_path = os.path.join(os.path.dirname(__file__), "seguranca_avancada.sh")
-
-            if os.path.exists(script_path):
-                try:
-                    # Executar com bash e sudo
-                    resultado = subprocess.run(
-                        ["bash", script_path, "wlan0"],
-                        capture_output=True,
-                        text=True,
-                        timeout=30
-                    )
-                    status["seguranca_script"] = "✅ Executado" if resultado.returncode == 0 else "⚠️ Parcial"
-                except Exception as e:
-                    status["seguranca_script"] = f"⚠️ Erro: {str(e)[:50]}"
-            else:
-                status["seguranca_script"] = "⚠️ Script não encontrado"
-
-            # 2. Iniciar Tor (tenta systemctl primeiro, depois comando direto)
+            # 1. Iniciar Tor (NÃO BLOQUEIA!)
             try:
                 subprocess.run(["sudo", "systemctl", "start", "tor"],
-                             timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except:
-                # Se systemctl falhar, iniciar Tor diretamente
                 subprocess.Popen(["sudo", "tor", "--quiet"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            time.sleep(3)
 
-            # Verificar se Tor realmente está rodando
-            try:
-                tor_response = subprocess.check_output(
-                    ["curl", "-s", "--max-time", "10", "https://check.torproject.org/api/ip"],
-                    text=True, timeout=15, stderr=subprocess.DEVNULL
-                )
-                tor_data = json.loads(tor_response)
-                is_tor = tor_data.get("IsTor", False)
-                status["tor"] = "✅ ATIVO (Tor conectado)" if is_tor else "⚠️ Tor iniciado (conectando...)"
-            except:
-                status["tor"] = "⚠️ Tor iniciado (verificação pendente)"
-
-            # 3. Verificar MAC alterado
-            try:
-                mac_output = subprocess.check_output(["ip", "link", "show", "wlan0"],
-                                                    text=True, stderr=subprocess.DEVNULL)
-                mac = [l.split()[-1] for l in mac_output.split('\n') if 'link/ether' in l]
-                status["mac"] = f"✅ {mac[0]}" if mac else "⚠️ Não encontrado"
-            except:
-                status["mac"] = "⚠️ Erro ao verificar"
-
-            # 4. Obter IP mascarado (Tor)
-            try:
-                resp = subprocess.check_output(["curl", "-s", "--max-time", "10", "https://ipinfo.io/json"],
-                                             text=True, stderr=subprocess.DEVNULL)
-                info = json.loads(resp)
-                ip = info.get("ip", "desconhecido")
-                pais = info.get("country", "?")
-                status["ip_tor"] = f"✅ {ip} ({pais})"
-            except:
-                ip = "verificando..."
-                pais = "?"
-                status["ip_tor"] = "⚠️ Verificando..."
-
-            # 5. Verificar Firewall
-            try:
-                fw_output = subprocess.check_output(["sudo", "iptables", "-L", "-n"],
-                                                   text=True, stderr=subprocess.DEVNULL)
-                has_drop = "DROP" in fw_output or "REJECT" in fw_output
-                status["firewall"] = "✅ Ativo (DROP policy)" if has_drop else "⚠️ Padrão"
-            except:
-                status["firewall"] = "⚠️ Sem permissão"
-
-            # 6. Verificar IPv6
-            try:
-                ipv6_output = subprocess.check_output(["ip", "-6", "addr", "show"],
+            # Responder IMEDIATAMENTE (Tor inicia em background)
+            self._json({
+                "sucesso": True,
+                "msg": "✅ VPN ligada - Tor iniciando...",
+                "status": "tor_ativado"
+            })
+        except Exception as e:
+            self._erro(f"Erro ao ativar VPN: {e}", 500)
                                                      text=True, stderr=subprocess.DEVNULL)
                 ipv6_count = ipv6_output.count("inet6")
                 status["ipv6"] = "✅ Desabilitado" if ipv6_count <= 1 else f"⚠️ {ipv6_count} endereços"
