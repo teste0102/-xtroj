@@ -7805,6 +7805,7 @@ function scrollParaEvilTwin() {
     const btnLiga = document.getElementById("btnVPNLiga");
     const btnPausa = document.getElementById("btnVPNPausa");
     const btnDesliga = document.getElementById("btnVPNDesliga");
+    const btnRotacionar = document.getElementById("btnRotacionarTor");
 
     if (vpnEstado === "ligada") {
       indicador.style.background = "#2bff88";
@@ -7812,12 +7813,14 @@ function scrollParaEvilTwin() {
       btnLiga.style.display = "none";
       btnPausa.style.display = "block";
       btnDesliga.style.display = "block";
+      btnRotacionar.style.display = "block";
     } else if (vpnEstado === "pausada") {
       indicador.style.background = "#ffb020";
       indicador.style.boxShadow = "0 0 12px rgba(255,176,32,.6)";
       btnLiga.style.display = "block";
       btnPausa.style.display = "none";
       btnDesliga.style.display = "block";
+      btnRotacionar.style.display = "block";
       btnLiga.textContent = "▶ RESUME";
     } else {
       indicador.style.background = "#a8323e";
@@ -7825,6 +7828,7 @@ function scrollParaEvilTwin() {
       btnLiga.style.display = "block";
       btnPausa.style.display = "none";
       btnDesliga.style.display = "none";
+      btnRotacionar.style.display = "none";
       btnLiga.textContent = "⏻ LIGA";
     }
   };
