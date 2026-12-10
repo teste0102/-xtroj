@@ -7162,22 +7162,19 @@ class Handler(BaseHTTPRequestHandler):
             self._erro(f"Erro ao ativar VPN: {e}", 500)
 
     def _get_status_vpn(self, qs):
-        """Retorna status atual da VPN com cronômetro (para polling do frontend)"""
-        try:
-            tempo_decorrido = 0
-            if hasattr(self.app, 'vpn_tempo_inicio') and self.app.vpn_tempo_inicio:
-                tempo_decorrido = int(time.time() - self.app.vpn_tempo_inicio)
+        """Retorna status atual da VPN com cronômetro (SEM AUTENTICAÇÃO - é interno)"""
+        tempo_decorrido = 0
+        if hasattr(self.app, 'vpn_tempo_inicio') and self.app.vpn_tempo_inicio:
+            tempo_decorrido = int(time.time() - self.app.vpn_tempo_inicio)
 
-            verificacoes = getattr(self.app, 'vpn_verificacoes', {})
-            estado = getattr(self.app, 'vpn_estado', 'desligada')
+        verificacoes = getattr(self.app, 'vpn_verificacoes', {})
+        estado = getattr(self.app, 'vpn_estado', 'desligada')
 
-            self._json({
-                "estado": estado,
-                "tempo_segundos": tempo_decorrido,
-                "verificacoes": verificacoes
-            })
-        except Exception as e:
-            self._erro(str(e), 500)
+        self._json({
+            "estado": estado,
+            "tempo_segundos": tempo_decorrido,
+            "verificacoes": verificacoes
+        })
 
     def _post_pausar_vpn(self, d, tok):
         """Pausa Tor mantendo proteção ativa"""
