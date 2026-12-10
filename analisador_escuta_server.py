@@ -7154,7 +7154,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(f"Erro ao ativar VPN: {e}", 500)
 
-    def _get_status_vpn(self, d, tok):
+    def _get_status_vpn(self, qs):
         """Retorna status atual da VPN com cronômetro (para polling do frontend)"""
         try:
             tempo_decorrido = 0
