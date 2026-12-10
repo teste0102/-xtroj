@@ -65,6 +65,8 @@ button,input,select{font:inherit;color:inherit}
 .btn.roxo{border-color:#9775fa;color:#9775fa;background:rgba(151,117,250,.07)}
 .btn.roxo:hover:not(:disabled){background:rgba(151,117,250,.16)}
 .btn.ciano{border-color:#1f7d99;color:var(--ciano);background:rgba(56,214,255,.06)}
+.btn-limpar-logs{border-color:#cc4400;color:#ff6633;background:rgba(255,102,51,.08)!important}
+.btn-limpar-logs:hover:not(:disabled){background:rgba(255,102,51,.16)!important}
 .btn.peq{padding:4px 9px;font-size:12px;white-space:nowrap;flex-shrink:0}
 .topo .btn.peq{height:24px;padding:2px 8px;font-size:11px}
 .btn.cheio{width:100%;justify-content:center;padding:10px}
@@ -486,6 +488,7 @@ nav.abas, nav#abas {
       <button class="btn peq" id="btnDeletarToken" title="Deleta o token atual">🗑️ Deletar</button>
       <button class="btn peq" id="btnGerarToken" title="Gera novo token no servidor">✨ Gerar</button>
       <button class="btn peq" id="btnColarToken" title="Copia e envia o novo token" style="display: none;">📋 Colar</button>
+      <button class="btn peq btn-limpar-logs" id="btnLimparLogs" title="Deleta todos os logs do servidor">🗑️ LIMPAR LOGS</button>
     </div>
   </div>
 
@@ -9147,6 +9150,30 @@ function scrollParaEvilTwin() {
     console.error('❌ btnColarToken não encontrado no DOM!');
   }
 
+  // Botão: Limpar Logs
+  const btnLimparLogs = document.getElementById('btnLimparLogs');
+  if (btnLimparLogs) {
+    btnLimparLogs.onclick = async function() {
+      // Pedir confirmação antes de deletar
+      if (!confirm('⚠️ DELETAR TODOS OS LOGS? Esta ação não pode ser desfeita!')) {
+        return;
+      }
+      try {
+        const r = await post('/api/deletar_logs', {});
+        if (r.sucesso || r.ok) {
+          toast('✅ Todos os logs foram deletados!', 'var(--verde)');
+        } else {
+          toast('❌ Erro ao deletar logs: ' + (r.erro || r.message || 'Erro desconhecido'), 'var(--vermelho)');
+        }
+      } catch (err) {
+        toast('❌ Erro ao deletar logs: ' + err.message, 'var(--vermelho)');
+      }
+    };
+    console.log('✅ btnLimparLogs configurado com sucesso');
+  } else {
+    console.error('❌ btnLimparLogs não encontrado no DOM!');
+  }
+
   // Inicializar contador na primeira carga
   setTimeout(atualizarContadorToken, 500);
 
@@ -9162,6 +9189,7 @@ function scrollParaEvilTwin() {
     const btnGen = document.getElementById('btnGerarToken');
     const btnEnv = document.getElementById('btnEnviarToken');
     const btnCol = document.getElementById('btnColarToken');
+    const btnLimpar = document.getElementById('btnLimparLogs');
 
     let todosEncontrados = true;
 
@@ -9206,7 +9234,26 @@ function scrollParaEvilTwin() {
       console.log('✅ btnGerarToken re-registrado (tentativa ' + tentativas + ')');
     }
 
-    if (!btnDel || !btnGen || !btnEnv || !btnCol) {
+    if (btnLimpar && !btnLimpar.onclick) {
+      btnLimpar.onclick = async function() {
+        if (!confirm('⚠️ DELETAR TODOS OS LOGS? Esta ação não pode ser desfeita!')) {
+          return;
+        }
+        try {
+          const r = await post('/api/deletar_logs', {});
+          if (r.sucesso || r.ok) {
+            toast('✅ Todos os logs foram deletados!', 'var(--verde)');
+          } else {
+            toast('❌ Erro ao deletar logs: ' + (r.erro || r.message || 'Erro desconhecido'), 'var(--vermelho)');
+          }
+        } catch (err) {
+          toast('❌ Erro ao deletar logs: ' + err.message, 'var(--vermelho)');
+        }
+      };
+      console.log('✅ btnLimparLogs re-registrado (tentativa ' + tentativas + ')');
+    }
+
+    if (!btnDel || !btnGen || !btnEnv || !btnCol || !btnLimpar) {
       todosEncontrados = false;
       if (tentativas < maxTentativas) {
         console.warn('⚠️ Nem todos os botões foram encontrados. Tentando novamente em 500ms... (tentativa ' + tentativas + '/' + maxTentativas + ')');
