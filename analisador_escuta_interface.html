@@ -21,9 +21,9 @@ html[data-theme="light"]{
   --p-tcp:#0066ff; --p-udp:#0099ff; --p-dns:#009966; --p-http:#1a9d47; --p-tls:#663399; --p-icmp:#cc1177; --p-arp:#cc6600; --p-ssh:#cc6600; --p-ftp:#ff6600; --p-out:#666666;
 }
 *{box-sizing:border-box}
-html{width:100%;height:100vh;overflow:hidden;scroll-behavior:smooth}
-body{margin:0;height:100vh;width:100%;overflow:hidden}
-body{background:var(--bg);color:var(--txt);font:13px/1.45 var(--mono);-webkit-font-smoothing:antialiased;overflow:hidden;user-select:text;-webkit-user-select:text}
+html{width:100%;scroll-behavior:smooth}
+body{margin:0;width:100%;overflow-x:hidden}
+body{background:var(--bg);color:var(--txt);font:13px/1.45 var(--mono);-webkit-font-smoothing:antialiased;user-select:text;-webkit-user-select:text}
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:999;
   background:repeating-linear-gradient(0deg,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
 a{color:var(--ciano)}
@@ -73,7 +73,7 @@ button,input,select{font:inherit;color:inherit}
 .chip.on{color:var(--bg);background:var(--verde);border-color:var(--verde)}
 
 /* ---------------- layout ---------------- */
-#app{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;box-sizing:border-box}
+#app{display:flex;flex-direction:column;width:100%;box-sizing:border-box;min-height:100vh}
 header.topo{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);
   background:linear-gradient(180deg,var(--panel),var(--bg2));position:static;flex-wrap:wrap;width:100%;box-sizing:border-box;overflow:visible;min-height:auto}
 .marca{display:flex;align-items:center;gap:10px;min-width:0}
@@ -94,7 +94,7 @@ header.topo{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bot
 .btn.piscar{animation:piscar 0.6s infinite;box-shadow:0 0 8px rgba(56,214,255,.6)}
 .espaco{display:none}
 .topo .meta{color:var(--dim);font-size:12px;white-space:nowrap;flex-shrink:0;padding:3px 8px;border-radius:6px;background:var(--bg2);border:1px solid var(--line2);display:flex !important;align-items:center;gap:5px}
-main{padding:8px 12px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;overflow-y:auto;overflow-x:hidden;width:100%;box-sizing:border-box}
+main{padding:8px 12px 16px;display:flex;flex-direction:column;gap:6px;min-width:0;flex:1;overflow-x:hidden;width:100%;box-sizing:border-box}
 .painel{background:var(--panel);border:1px solid var(--line);border-radius:8px;min-width:0;width:100%;box-sizing:border-box}
 .painel>h3,.tit{margin:0;padding:6px 10px;font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--dim);
   border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
@@ -423,8 +423,8 @@ nav.abas, nav#abas {
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
     </div>
-    <button class="btn peq" id="btnDestravaerBotao" data-draggable="true" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
-    <button class="btn peq" id="btnTema" data-draggable="true" title="Alternar tema claro/escuro">☀️ Tema</button>
+    <button class="btn peq" id="btnDestravaerBotao" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
+    <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
     <div class="guia" id="guia" title="Guia de passos: mostra o próximo passo conforme o estado da escuta">
       <div class="pills" id="guiaPills"></div>
@@ -467,10 +467,10 @@ nav.abas, nav#abas {
     </div>
   </div>
 
-  <!-- 🎯 PAINEL DE REVIEW AUTOMÁTICO - DESTAQUE -->
-  <div style="display: flex; justify-content: center; align-items: center; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 8px; width: 100%; box-sizing: border-box; overflow-x: hidden; flex-wrap: wrap;">
-    <button class="btn ciano" id="btnReviewAutoA" onclick="window.iniciarReviewAuto('A')" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW (A)</button>
-    <button class="btn ciano" id="btnReviewAutoB" onclick="window.iniciarReviewAuto('B')" title="🎯 REVIEW AUTOMÁTICO (B): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW (B)</button>
+  <!-- 🎯 PAINEL DE REVIEW AUTOMÁTICO - DESTAQUE (2 linhas, sem sobras) -->
+  <div style="display: flex; flex-direction: column; align-items: stretch; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 6px; width: 100%; box-sizing: border-box;">
+    <button class="btn ciano" id="btnReviewAutoA" onclick="window.iniciarReviewAuto('A')" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta" style="width: 100%;"><span class="passo">🎯</span>REVIEW (A)</button>
+    <button class="btn ciano" id="btnReviewAutoB" onclick="window.iniciarReviewAuto('B')" title="🎯 REVIEW AUTOMÁTICO (B): Ativa Monitor + Inicia Escuta" style="width: 100%;"><span class="passo">🎯</span>REVIEW (B)</button>
   </div>
 
   <!-- 📐 PAINEL DE CONTROLE DE LAYOUTS -->
@@ -522,15 +522,15 @@ nav.abas, nav#abas {
             <label class="chk" title="Bandas que a varredura percorre (padrão: ambas para máxima cobertura)">🌐 Banda <select class="inp" id="hopBanda"><option value="ambas" selected>2,4 + 5 GHz (recomendado)</option><option value="2.4">só 2,4 GHz</option><option value="5">só 5 GHz</option></select></label>
             <label class="chk" title="Tempo parado em cada canal (0,2 a 5 s)">intervalo (s) <input class="inp" id="hopInt" type="number" min="0.2" max="5" step="0.1" value="1" style="width:72px"></label>
           </span>
+          <button id="btnRefreshRoot" class="btn peq" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 Reiniciar Servidor com ROOT</button>
           <button class="btn peq verde" id="mdMon" title="Ativa MODO ESCUTA: coloca a placa em modo monitor, deixa pronta para capturar redes. Se enroscar, reinicia a placa automaticamente.">🎧 MODO ESCUTA</button>
           <button class="btn peq" id="mdNor" title="Devolve a placa ao modo normal (managed) e reativa o NetworkManager">Voltar ao MODO NORMAL</button>
-          <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 Reiniciar Servidor com ROOT</button>
           <span class="canal-atual" id="mdCanalAtual" title="Canal lido do 'iw dev' (atualiza a cada 4 s)">Canal atual: —</span>
         </div>
         <div class="msg" id="mdStatus"></div>
         <div style="display:flex; gap:8px; align-items:center; margin:8px 0;">
           <h4 style="margin:0; color:var(--dim); font-size:12px; text-transform:uppercase; letter-spacing:1px;">Redes Detectadas</h4>
-          <button class="btn peq ciano" id="btnReescanear" data-draggable="true" disabled onclick="reescanearRedes()" title="🔄 SCANNER: Para a escuta, ativa modo monitor, reinicia o scan de redes e as coloca na porta correta. Placa fica pronta para escanear. Se enroscar, reinicia a placa automaticamente."><span class="passo">📡</span>SCANNER</button>
+          <button class="btn peq ciano" id="btnReescanear" disabled onclick="reescanearRedes()" title="🔄 SCANNER: Para a escuta, ativa modo monitor, reinicia o scan de redes e as coloca na porta correta. Placa fica pronta para escanear. Se enroscar, reinicia a placa automaticamente."><span class="passo">📡</span>SCANNER</button>
         </div>
         <div id="mdRedes"></div>
       </div>
@@ -562,8 +562,8 @@ nav.abas, nav#abas {
           É DIFERENTE de btnExecutarTudo (aba Ataques, linha 908) que executa: Evil Twin → Injetar → Desassoc
         -->
         <div class="linha">
-          <button class="btn verde" id="btnIniciar" data-draggable="true" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
-          <button class="btn vermelho" id="btnParar" data-draggable="true" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
+          <button class="btn verde" id="btnIniciar" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
+          <button class="btn vermelho" id="btnParar" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
           <button class="btn roxo" id="btnAtaqueCompleto" disabled title="🎬 FLUXO COMPLETO: Inicia Escuta → Evil Live → Review automático. Próximo: preencha BSSID/Canal/Wordlist na aba Evil Live e clique INICIAR SEQUÊNCIA"><span class="passo">🎬</span>⚡ ATAQUE + REVIEW</button>
           <button class="btn ambar" id="btnAuto" title="Liga o modo monitor na placa selecionada, inicia a escuta e para sozinha em 30 minutos, gravando a leitura final"><span class="passo">★</span>⏱ AUTO 30 MIN</button>
           <button class="btn vermelho" id="btnAutoParar" title="Para a escuta automática, grava a leitura final e volta a placa ao modo normal"><span class="passo">■</span>PARAR AUTO</button>
@@ -2812,10 +2812,11 @@ function ehDraggavel(el) {
   if (bloqueados.includes(el.id)) return false;
 
   // Deve ter o atributo data-draggable ou pertencer a classes permitidas
-  if (el.hasAttribute("data-draggable")) return true;
+  // ❌ DESABILITADO: Nenhum botão pode ser movido agora
+  // if (el.hasAttribute("data-draggable")) return true;
 
-  // Permitir botões (.btn)
-  if (el.classList.contains("btn")) return true;
+  // ❌ DESABILITADO: Botões (.btn) não podem ser arrastados
+  // if (el.classList.contains("btn")) return true;
 
   // Permitir inputs, selects, textareas
   if (["INPUT", "SELECT", "TEXTAREA"].includes(el.tagName)) return true;

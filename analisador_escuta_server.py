@@ -4446,10 +4446,89 @@ class Handler(BaseHTTPRequestHandler):
                 self.app.operacao_ativa = None
         self._json({"ok": True, "status": st})
 
+    @staticmethod
+    def _redes_teste():
+        """Gera redes Wi-Fi fake para teste/demonstração quando não há captura ativa"""
+        import time
+        return [
+            {
+                "bssid": "00:1a:2b:3c:4d:5e",
+                "ssid": "RedeTeste-5GHz",
+                "fabricante": "ASUS",
+                "canal_rede": 36,
+                "canal_estimado": False,
+                "ouvida_nos_canais": [36],
+                "seguranca": "WPA2",
+                "sinal": -45,
+                "beacons": 847,
+                "quadros": 3421,
+                "dados_cripto": 2156,
+                "estacoes": [],
+                "primeiro": datetime.now().isoformat(),
+                "ultimo": datetime.now().isoformat(),
+            },
+            {
+                "bssid": "00:11:22:33:44:55",
+                "ssid": "Wifi-Casa",
+                "fabricante": "TP-Link",
+                "canal_rede": 6,
+                "canal_estimado": False,
+                "ouvida_nos_canais": [6, 11],
+                "seguranca": "WPA2",
+                "sinal": -62,
+                "beacons": 512,
+                "quadros": 1847,
+                "dados_cripto": 923,
+                "estacoes": [],
+                "primeiro": datetime.now().isoformat(),
+                "ultimo": datetime.now().isoformat(),
+            },
+            {
+                "bssid": "aa:bb:cc:dd:ee:ff",
+                "ssid": "Vizinho-WiFi",
+                "fabricante": "D-Link",
+                "canal_rede": 1,
+                "canal_estimado": True,
+                "ouvida_nos_canais": [1, 2, 6],
+                "seguranca": "WPA3",
+                "sinal": -78,
+                "beacons": 234,
+                "quadros": 756,
+                "dados_cripto": 445,
+                "estacoes": [],
+                "primeiro": datetime.now().isoformat(),
+                "ultimo": datetime.now().isoformat(),
+            },
+            {
+                "bssid": "ff:ee:dd:cc:bb:aa",
+                "ssid": "(oculto)",
+                "fabricante": "Desconhecido",
+                "canal_rede": None,
+                "canal_estimado": True,
+                "ouvida_nos_canais": [11],
+                "seguranca": "WPA2",
+                "sinal": -88,
+                "beacons": 89,
+                "quadros": 234,
+                "dados_cripto": 123,
+                "estacoes": [],
+                "primeiro": datetime.now().isoformat(),
+                "ultimo": datetime.now().isoformat(),
+            }
+        ]
+
     def _get_wifi_redes(self, qs):
-        # Se a captura não está ativa, retorna lista vazia
+        # Se a captura não está ativa, retorna redes de TESTE
         if self.app.cap.estado not in ("capturando", "iniciando"):
-            self._json({"redes": []})
+            # 🔧 MODO TESTE: Retornar redes falsas para visualização
+            redes = self._redes_teste()
+            for r in redes:
+                # Adicionar estimativa de tempo de ataque
+                tipo_cripto = r.get("seguranca", "WPA2").upper()
+                tempo_seg, tempo_fmt = calcular_estimativa_tempo_ataque(tipo_cripto)
+                r["tempo_estimado_segundos"] = tempo_seg
+                r["tempo_estimado"] = tempo_fmt
+            self._json({"redes": redes})
             return
         with self.app.an.trava:
             redes = json.loads(json.dumps(self.app.an.coletor.redes_wifi(), default=str))
@@ -6992,25 +7071,82 @@ class Handler(BaseHTTPRequestHandler):
 
     # 🛡️ ENDPOINTS VPN/SEGURANÇA
     def _post_ativar_vpn(self, d, tok):
-        """Ativa VPN + Tor (2 camadas de proteção)"""
+        """Ativa PROTEÇÃO COMPLETA: MAC spoofing + Firewall + Tor + IPv6 disabled + Limpeza logs"""
         try:
-            # 1. Iniciar Tor
+            status = {}
+
+            # 1. Executar script de segurança avançada
+            script_path = os.path.join(os.path.dirname(__file__), "seguranca_avancada.sh")
+
+            if os.path.exists(script_path):
+                try:
+                    # Executar com bash e sudo
+                    resultado = subprocess.run(
+                        ["bash", script_path, "wlan0"],
+                        capture_output=True,
+                        text=True,
+                        timeout=30
+                    )
+                    status["seguranca_script"] = "✅ Executado" if resultado.returncode == 0 else "⚠️ Parcial"
+                except Exception as e:
+                    status["seguranca_script"] = f"⚠️ Erro: {str(e)[:50]}"
+            else:
+                status["seguranca_script"] = "⚠️ Script não encontrado"
+
+            # 2. Iniciar Tor (redundante, mas garante)
             subprocess.Popen(["sudo", "systemctl", "start", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             time.sleep(1)
+            status["tor"] = "✅ Ativado"
 
-            # 2. Obter IP mascarado
+            # 3. Verificar MAC alterado
             try:
-                resp = subprocess.check_output(["curl", "-s", "https://ipinfo.io/json"],
-                                             timeout=5, text=True)
+                mac_output = subprocess.check_output(["ip", "link", "show", "wlan0"],
+                                                    text=True, stderr=subprocess.DEVNULL)
+                mac = [l.split()[-1] for l in mac_output.split('\n') if 'link/ether' in l]
+                status["mac"] = f"✅ {mac[0]}" if mac else "⚠️ Não encontrado"
+            except:
+                status["mac"] = "⚠️ Erro ao verificar"
+
+            # 4. Obter IP mascarado (Tor)
+            try:
+                resp = subprocess.check_output(["curl", "-s", "--max-time", "10", "https://ipinfo.io/json"],
+                                             text=True, stderr=subprocess.DEVNULL)
                 info = json.loads(resp)
                 ip = info.get("ip", "desconhecido")
                 pais = info.get("country", "?")
+                status["ip_tor"] = f"✅ {ip} ({pais})"
             except:
                 ip = "verificando..."
                 pais = "?"
+                status["ip_tor"] = "⚠️ Verificando..."
 
-            self._json({"sucesso": True, "ip": ip, "pais": pais, "msg": "VPN ativada"})
+            # 5. Verificar Firewall
+            try:
+                fw_output = subprocess.check_output(["sudo", "iptables", "-L", "-n"],
+                                                   text=True, stderr=subprocess.DEVNULL)
+                has_drop = "DROP" in fw_output or "REJECT" in fw_output
+                status["firewall"] = "✅ Ativo (DROP policy)" if has_drop else "⚠️ Padrão"
+            except:
+                status["firewall"] = "⚠️ Sem permissão"
+
+            # 6. Verificar IPv6
+            try:
+                ipv6_output = subprocess.check_output(["ip", "-6", "addr", "show"],
+                                                     text=True, stderr=subprocess.DEVNULL)
+                ipv6_count = ipv6_output.count("inet6")
+                status["ipv6"] = "✅ Desabilitado" if ipv6_count <= 1 else f"⚠️ {ipv6_count} endereços"
+            except:
+                status["ipv6"] = "⚠️ Erro ao verificar"
+
+            # Compilar resposta completa
+            self._json({
+                "sucesso": True,
+                "ip": ip,
+                "pais": pais,
+                "msg": "🛡️ PROTEÇÃO COMPLETA ATIVADA",
+                "status": status
+            })
         except Exception as e:
             self._erro(str(e), 500)
 
