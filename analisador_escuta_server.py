@@ -4177,23 +4177,26 @@ class Handler(BaseHTTPRequestHandler):
             if nome.startswith("pacote/"):
                 return self._pacote(nome.split("/", 1)[1])
 
-            # Endpoints que NÃO precisam de autenticação
-            print(f"[DEBUG] Verificando autenticação: nome={nome!r}")
-            print(f"[DEBUG] nome != 'status_vpn': {nome != 'status_vpn'}")
-
-            if nome != "status_vpn":
-                print(f"[DEBUG] ENTRA NO IF DE AUTENTICAÇÃO (nome != 'status_vpn')")
-                tok = self._token(qs)
-                print(f"[DEBUG] tok obtido: tok={tok!r}")
-                eh_valido = self.app.auth.valido(tok)
-                print(f"[DEBUG] self.app.auth.valido(tok)={eh_valido}")
-                if not eh_valido:
-                    print(f"[DEBUG] Token INVÁLIDO - retornando 401")
-                    return self._erro(401, "Não autenticado")
-                print(f"[DEBUG] Token VÁLIDO - continuando")
-            else:
-                print(f"[DEBUG] NÃO ENTRA NO IF (nome == 'status_vpn') - sem autenticação")
+            # status_vpn é endpoint ESPECIAL - sem autenticação
+            if nome == "status_vpn":
+                print(f"[DEBUG] _get_status_vpn - PULANDO AUTENTICAÇÃO")
                 tok = None
+                # Pula direto para a função sem verificação de token
+                nome_normalizado = nome.replace("-", "_").replace("/", "_")
+                fn = getattr(self, f"_{metodo.lower()}_{nome_normalizado}", None)
+                if fn is None:
+                    return self._erro(404, f"Endpoint desconhecido: {metodo} {caminho}")
+                print(f"[DEBUG] Chamando {fn.__name__}...")
+                return fn(qs) if metodo == "GET" else fn(self._corpo(), tok)
+
+            # Outros endpoints PRECISAM de autenticação
+            print(f"[DEBUG] Verificando autenticação para: {nome}")
+            tok = self._token(qs)
+            print(f"[DEBUG] tok obtido: {tok!r}")
+            if not self.app.auth.valido(tok):
+                print(f"[DEBUG] Token INVÁLIDO - retornando 401")
+                return self._erro(401, "Não autenticado")
+            print(f"[DEBUG] Token VÁLIDO - continuando")
 
             nome_normalizado = nome.replace("-", "_").replace("/", "_")
             print(f"[DEBUG] nome_normalizado={nome_normalizado}")
@@ -7177,19 +7180,51 @@ class Handler(BaseHTTPRequestHandler):
 
     def _get_status_vpn(self, qs):
         """Retorna status atual da VPN com cronômetro (SEM AUTENTICAÇÃO - é interno)"""
+        print("[DEBUG] ===== _get_status_vpn CHAMADA =====")
+
         # TEMP: Retorna dados FAKE para testar UI
         import random
         tempo = random.randint(1, 5)
-        self._json({
-            "estado": "ligada" if tempo > 3 else "ativando",
+
+        # Debug: vpn_tempo_inicio
+        vpn_tempo_inicio = getattr(self.app, 'vpn_tempo_inicio', 'NAO EXISTE')
+        print(f"[DEBUG] vpn_tempo_inicio no app: {vpn_tempo_inicio}")
+
+        # Debug: tempo_decorrido
+        tempo_decorrido = None
+        if vpn_tempo_inicio and vpn_tempo_inicio != 'NAO EXISTE':
+            import time
+            tempo_decorrido = time.time() - vpn_tempo_inicio
+            print(f"[DEBUG] tempo_decorrido calculado: {tempo_decorrido:.2f}s")
+        else:
+            print(f"[DEBUG] tempo_decorrido: NAO PODE CALCULAR (vpn_tempo_inicio={vpn_tempo_inicio})")
+
+        # Debug: estado
+        estado = "ligada" if tempo > 3 else "ativando"
+        print(f"[DEBUG] estado calculado: {estado} (baseado em tempo={tempo})")
+
+        # Debug: verificacoes
+        verificacoes = {
+            "tor": "✅ ATIVO (181.220.99.0)" if tempo > 3 else "⏳ Verificando...",
+            "mac": "✅ c6:73:0b:39:16:0d" if tempo > 2 else "⏳ Verificando...",
+            "ip": "✅ 185.220.101.45" if tempo > 2 else "⏳ Verificando...",
+            "firewall": "✅ DROP policy" if tempo > 4 else "⏳ Verificando..."
+        }
+        print(f"[DEBUG] verificacoes:")
+        for chave, valor in verificacoes.items():
+            print(f"[DEBUG]   {chave}: {valor}")
+
+        # Debug: JSON completo que será retornado
+        json_resposta = {
+            "estado": estado,
             "tempo_segundos": tempo,
-            "verificacoes": {
-                "tor": "✅ ATIVO (181.220.99.0)" if tempo > 3 else "⏳ Verificando...",
-                "mac": "✅ c6:73:0b:39:16:0d" if tempo > 2 else "⏳ Verificando...",
-                "ip": "✅ 185.220.101.45" if tempo > 2 else "⏳ Verificando...",
-                "firewall": "✅ DROP policy" if tempo > 4 else "⏳ Verificando..."
-            }
-        })
+            "verificacoes": verificacoes
+        }
+        print(f"[DEBUG] JSON COMPLETO que será retornado:")
+        print(f"[DEBUG]   {json_resposta}")
+        print("[DEBUG] ===== Enviando resposta =====\n")
+
+        self._json(json_resposta)
 
     def _post_pausar_vpn(self, d, tok):
         """Pausa Tor mantendo proteção ativa"""
