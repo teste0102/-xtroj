@@ -22,6 +22,7 @@
 """
 
 import argparse
+import atexit
 import base64
 import collections
 import csv
@@ -8054,7 +8055,22 @@ def banner(args, url):
 """, flush=True)
 
 
+def _cleanup_crash():
+    """🛡️ PROTEÇÃO CONTRA CRASH: Se programa crashar, Tor é desligado automaticamente"""
+    try:
+        subprocess.run(["sudo", "systemctl", "stop", "tor"],
+                     timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except:
+        try:
+            subprocess.run(["sudo", "pkill", "-9", "tor"],
+                         timeout=2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except:
+            pass
+
 def main():
+    # Registrar proteção: se programa crashar, Tor é desligado automaticamente
+    atexit.register(_cleanup_crash)
+
     ap = argparse.ArgumentParser(description=f"{NOME_APP} v{VERSAO}",
                                  formatter_class=argparse.RawDescriptionHelpFormatter,
                                  epilog="Exemplos:\n"
