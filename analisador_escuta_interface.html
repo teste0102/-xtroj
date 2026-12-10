@@ -433,6 +433,7 @@ nav.abas, nav#abas {
   </div>
   <div style="text-align:center; margin-top:20px; padding-top:20px; border-top:2px solid var(--verde)">
     <div id="vpnStatusMsg" style="color:var(--verde); font-size:16px; font-weight:bold">Aguarde as verificações...</div>
+    <button id="vpnStatusOkBtn" style="margin-top:15px; padding:10px 30px; font-size:14px; background:var(--verde); color:#000; border:none; border-radius:6px; cursor:pointer; font-weight:bold; display:none">✅ OK - CONFIRMAR</button>
   </div>
 </div>
 
@@ -7919,7 +7920,7 @@ function scrollParaEvilTwin() {
               clearInterval(checkInterval);
               document.getElementById("vpnStatusMsg").innerHTML = "✅ PROTEÇÃO COMPLETA ATIVADA!<br><small style='font-size:12px; margin-top:10px;color:var(--dim)'>Você está 100% protegido e anônimo</small>";
               document.getElementById("vpnStatusMsg").style.color = "var(--verde)";
-              setTimeout(() => { panel.style.display = "none"; }, 3000);
+              document.getElementById("vpnStatusOkBtn").style.display = "block";
             }
           } catch (e) {}
         }, 500);
@@ -7989,6 +7990,13 @@ function scrollParaEvilTwin() {
       btn.disabled = false;
       btn.textContent = "🔄 ROTAC";
     }
+  });
+
+  // ✅ BOTÃO OK DO PAINEL VPN - Fechar painel quando usuário confirmar
+  document.getElementById("vpnStatusOkBtn").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("vpnStatusPanel").style.display = "none";
+    if (window.toast) toast("🛡️ VPN ATIVA E PROTEGIDO!", "var(--verde)");
   });
 
   // 🔴/🟢 TOGGLE LIGAR/DESLIGAR - Clica para desligar, religa automaticamente em 3s
