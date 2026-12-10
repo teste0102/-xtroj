@@ -7885,9 +7885,10 @@ function scrollParaEvilTwin() {
         panel.style.display = "block";
 
         let checkInterval;
+        const token = S.token || sessionStorage.getItem("token") || "";
         checkInterval = setInterval(async () => {
           try {
-            const response = await fetch("/api/status_vpn?token=" + (S.token || ""));
+            const response = await fetch("/api/status_vpn?token=" + token);
             if (!response.ok) return;
             const data = await response.json();
             const tempo = data.tempo_segundos || 0;
