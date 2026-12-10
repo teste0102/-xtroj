@@ -4072,6 +4072,100 @@ class ParallelWordlistCracker:
         return ativos
 
 
+# =============================================================================
+#  SESSION LOGGER - Logging completo de cada sessão
+# =============================================================================
+
+
+class SessionLogger:
+    """Gerencia logs de sessão com timestamp em arquivo separado."""
+
+    EMOJIS = {
+        "inicio": "✅",
+        "url": "🌐",
+        "hash": "🔧",
+        "usuario": "👤",
+        "get": "👇",
+        "post": "📤",
+        "vpn_on": "🟢",
+        "vpn_off": "🔴",
+        "tor": "🧅",
+        "firewall": "🔥",
+        "mac": "🖥️",
+        "ip": "🌍",
+        "verificacao": "✓",
+        "erro": "⚠️",
+        "encerrado": "🔴",
+    }
+
+    def __init__(self, pasta_logs):
+        """Inicializa logger de sessão."""
+        self.pasta_logs = Path(pasta_logs)
+        self.pasta_logs.mkdir(parents=True, exist_ok=True)
+
+        # Cria arquivo de log com timestamp
+        agora = datetime.now()
+        timestamp = agora.strftime("%Y-%m-%d_%H-%M-%S")
+        self.arquivo_sessao = self.pasta_logs / f"sessao_{timestamp}.log"
+
+        # Cria arquivo de log para this session
+        self.arquivo_sessao.touch()
+
+        # Thread lock para evitar race conditions
+        self.lock = threading.Lock()
+
+    def _timestamp(self):
+        """Retorna timestamp formatado."""
+        return datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
+
+    def registrar(self, emoji_key, mensagem):
+        """Registra evento no log com emoji e timestamp."""
+        emoji = self.EMOJIS.get(emoji_key, "•")
+        timestamp = self._timestamp()
+        linha = f"[{timestamp}] {emoji} {mensagem}\n"
+
+        with self.lock:
+            try:
+                with open(self.arquivo_sessao, "a", encoding="utf-8") as f:
+                    f.write(linha)
+            except Exception as e:
+                print(f"[ERRO] Falha ao escrever log: {e}", file=sys.stderr)
+
+    def listar_logs(self):
+        """Lista todos os arquivos de log."""
+        try:
+            arquivos = []
+            if self.pasta_logs.exists():
+                for arq in sorted(self.pasta_logs.glob("sessao_*.log"), reverse=True):
+                    stat = arq.stat()
+                    arquivos.append({
+                        "nome": arq.name,
+                        "tamanho": stat.st_size,
+                        "data": datetime.fromtimestamp(stat.st_mtime).isoformat(),
+                        "caminho": str(arq)
+                    })
+            return arquivos
+        except Exception as e:
+            print(f"[ERRO] Falha ao listar logs: {e}", file=sys.stderr)
+            return []
+
+    def deletar_todos_logs(self):
+        """Deleta todos os arquivos de log da sessão."""
+        deletados = 0
+        try:
+            if self.pasta_logs.exists():
+                for arq in self.pasta_logs.glob("sessao_*.log"):
+                    try:
+                        arq.unlink()
+                        deletados += 1
+                    except Exception as e:
+                        print(f"[ERRO] Falha ao deletar {arq}: {e}", file=sys.stderr)
+            return deletados
+        except Exception as e:
+            print(f"[ERRO] Falha ao deletar logs: {e}", file=sys.stderr)
+            return 0
+
+
 class App:
     def __init__(self, args, log, memlog):
         self.args = args
@@ -4086,6 +4180,8 @@ class App:
         # Proteção Mútua: controla qual operação está rodando (None, "brute_force", "evil_twin", "capturando")
         self.operacao_ativa = None
         self.lock_operacao = threading.Lock()
+        # 📝 Session Logger - logs de cada sessão
+        self.session_logger = SessionLogger(args.pasta_base / "logs")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -4241,11 +4337,16 @@ class Handler(BaseHTTPRequestHandler):
     def _login(self):
         d = self._corpo()
         ip = self.client_address[0]
-        tok = self.app.auth.login(d.get("usuario"), d.get("senha"), ip)
+        usuario = d.get("usuario", "desconhecido")
+        tok = self.app.auth.login(usuario, d.get("senha"), ip)
         if not tok:
-            self.app.log.warning(f"Falha de login para '{str(d.get('usuario'))[:40]}' de {ip}", extra=L("AUTH"))
+            msg_log = f"Tentativa de login falhou: usuário={usuario} ip={ip}"
+            self.app.log.warning(f"Falha de login para '{str(usuario)[:40]}' de {ip}", extra=L("AUTH"))
+            self.app.session_logger.registrar("erro", msg_log)
             return self._erro(401, "Usuário ou senha inválidos")
+        msg_log = f"Login bem-sucedido: usuário={usuario} ip={ip}"
         self.app.log.info(f"Login bem-sucedido de {ip}", extra=L("AUTH"))
+        self.app.session_logger.registrar("usuario", msg_log)
         self._json({"ok": True, "token": tok, "usuario": self.app.auth.usuario, "versao": VERSAO})
 
     # ----------------------------------------------------- helpers de filtro
@@ -4274,6 +4375,10 @@ class Handler(BaseHTTPRequestHandler):
             estado_widget = "evil_twin"
         elif st.get("estado") == "erro":
             estado_widget = "erro"
+
+        # Log da requisição de status
+        self.app.session_logger.registrar("get", f"Status: estado={estado_widget} operacao={operacao}")
+
         st.update({"versao": VERSAO, "root": os.geteuid() == 0 if hasattr(os, "geteuid") else None,
                    "tcpdump": GerenciadorCaptura.tcpdump_bin(), "pasta_base": str(self.app.cap.base),
                    "modo_escuta": True, "hostname": socket.gethostname(), "operacao_ativa": operacao,
@@ -4281,7 +4386,9 @@ class Handler(BaseHTTPRequestHandler):
         self._json(st)
 
     def _get_interfaces(self, qs):
-        self._json({"interfaces": self.app.cap.interfaces()})
+        interfaces = self.app.cap.interfaces()
+        self.app.session_logger.registrar("get", f"Listando {len(interfaces)} interface(s)")
+        self._json({"interfaces": interfaces})
 
     def _get_atividade(self, qs):
         res = {}
@@ -4431,6 +4538,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # ----------------------------------------------------- POST
     def _post_logout(self, d, tok):
+        self.app.session_logger.registrar("logout", f"Logout do usuário")
         self.app.auth.logout(tok)
         self._json({"ok": True})
 
@@ -4455,12 +4563,17 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True, "msg": "Sequência resetada"})
 
     def _post_iniciar(self, d, tok):
-        st = self.app.cap.iniciar(d.get("interface") or "any", d.get("filtro_bpf", ""), d.get("snaplen", 65535),
+        interface = d.get("interface") or "any"
+        filtro_bpf = d.get("filtro_bpf", "")
+        msg_log = f"Iniciando captura: interface={interface} filtro={filtro_bpf}"
+        self.app.session_logger.registrar("post", msg_log)
+        st = self.app.cap.iniciar(interface, filtro_bpf, d.get("snaplen", 65535),
                                   d.get("limite", 0), d.get("duracao", 0), bool(d.get("incluir_proprio", False)),
                                   d.get("canal"), bool(d.get("hop")), str(d.get("hop_banda") or "ambas"), d.get("hop_intervalo", 0.4))
         # 🛡️ PROTEÇÃO MÚTUA: Marcar que captura está ativa
         with self.app.lock_operacao:
             self.app.operacao_ativa = "capturando"
+        self.app.session_logger.registrar("vpn_on", "Captura iniciada com sucesso")
         self._json({"ok": True, "status": st})
 
     def _post_parar(self, d, tok):
@@ -4469,7 +4582,22 @@ class Handler(BaseHTTPRequestHandler):
         with self.app.lock_operacao:
             if self.app.operacao_ativa == "capturando":
                 self.app.operacao_ativa = None
+        self.app.session_logger.registrar("encerrado", "Captura parada pelo usuário")
         self._json({"ok": True, "status": st})
+
+    # ----------------------------------------------------- LOG MANAGEMENT
+    def _get_listar_logs(self, qs):
+        """Lista todos os arquivos de log da sessão."""
+        self.app.session_logger.registrar("get", "API: Listando arquivos de log")
+        logs = self.app.session_logger.listar_logs()
+        self._json({"ok": True, "total": len(logs), "logs": logs})
+
+    def _post_deletar_logs(self, d, tok):
+        """Deleta todos os arquivos de log da sessão."""
+        self.app.session_logger.registrar("post", "API: Iniciando deleção de logs")
+        deletados = self.app.session_logger.deletar_todos_logs()
+        self.app.session_logger.registrar("post", f"Deletados {deletados} arquivo(s) de log")
+        self._json({"ok": True, "deletados": deletados, "mensagem": f"{deletados} arquivo(s) de log deletados"})
 
     @staticmethod
     def _redes_teste():
@@ -4640,6 +4768,8 @@ class Handler(BaseHTTPRequestHandler):
     def _post_alvo_mac(self, d, tok):
         cap = self.app.cap
         lista = self.app.an.definir_alvo(d.get("macs") or [])
+        macs_str = ', '.join(lista) if lista else "nenhum"
+        self.app.session_logger.registrar("mac", f"Alvo MAC definido: {macs_str}")
         aviso = ""
         if cap._ativa():
             k = cap.info.get("alvo_filtro_kernel", "")
@@ -4652,14 +4782,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_wifi_modo(self, d, tok):
         nome, modo, canal = str(d.get("interface") or ""), d.get("modo"), d.get("canal")
+        self.app.session_logger.registrar("post", f"Alterando modo WiFi: {nome} para {modo}")
         wl = {i["nome"]: i for i in _iw_interfaces()}
         if not shutil.which("iw"):
+            self.app.session_logger.registrar("erro", "Comando 'iw' não encontrado")
             raise ValueError("Comando 'iw' não encontrado. Instale: sudo apt install iw")
         if nome not in wl:
+            self.app.session_logger.registrar("erro", f"Interface WiFi inválida: {nome}")
             raise ValueError(f"Interface Wi-Fi inválida: {nome!r}. Disponíveis: {', '.join(wl) or 'nenhuma'}")
         if modo not in ("monitor", "normal"):
+            self.app.session_logger.registrar("erro", f"Modo inválido: {modo}")
             raise ValueError("modo deve ser 'monitor' ou 'normal'")
         if self.app.cap.estado in ("capturando", "iniciando"):
+            self.app.session_logger.registrar("erro", "Captura ativa - não pode alterar modo")
             raise RuntimeError("Pare a captura antes de trocar o modo da placa")
         if canal in (None, ""):
             canal = None
@@ -4755,6 +4890,7 @@ class Handler(BaseHTTPRequestHandler):
     def _post_quebrar_wpa(self, d, tok):
         bssid = str(d.get("bssid", "")).strip().upper()
         if not _REGEX_BSSID.fullmatch(bssid):
+            self.app.session_logger.registrar("erro", f"BSSID inválido: {bssid}")
             return self._erro(400, "BSSID inválido")
         base = self.app.cap.base.resolve()
         sessao = Path(str(d.get("sessao") or "")).name
@@ -4764,14 +4900,19 @@ class Handler(BaseHTTPRequestHandler):
             capturas = sorted(base.glob("*/captura.pcap"), key=lambda p: p.stat().st_mtime, reverse=True)
             captura = capturas[0].resolve() if capturas else None
         if captura is None or not captura.is_file() or base not in captura.parents:
+            self.app.session_logger.registrar("erro", "Captura não encontrada para quebra WPA")
             return self._erro(400, "Captura não encontrada (grave uma sessão de escuta antes)")
         wordlist = Path(str(d.get("wordlist") or WORDLIST_PADRAO)).expanduser()
         if not wordlist.is_file():
+            self.app.session_logger.registrar("erro", f"Wordlist não encontrada: {wordlist}")
             return self._erro(400, f"Wordlist não encontrada: {wordlist}")
         with _QUEBRA_TRAVA:
             if _QUEBRA["ativo"]:
+                self.app.session_logger.registrar("erro", "Quebra WPA já em andamento")
                 return self._erro(409, "Já existe uma quebra em andamento")
             _QUEBRA.update(ativo=True, estado="convertendo", log="", senha=None, pronto=False, erro=None, bssid=bssid, arquivo=None)
+        msg_log = f"Iniciando quebra WPA para {bssid} usando {captura.parent.name}"
+        self.app.session_logger.registrar("post", msg_log)
         threading.Thread(target=_quebra_worker, args=(bssid, captura, str(wordlist)),
                          daemon=True, name="quebra-wpa").start()
         self._json({"ok": True, "mensagem": f"Quebra iniciada para {bssid} usando a sessão {captura.parent.name}"})
@@ -7181,6 +7322,7 @@ class Handler(BaseHTTPRequestHandler):
     def _get_status_vpn(self, qs):
         """Retorna status atual da VPN com cronômetro (SEM AUTENTICAÇÃO - é interno)"""
         print("[DEBUG] ===== _get_status_vpn CHAMADA =====")
+        self.app.session_logger.registrar("get", "API: status_vpn verificação")
 
         # TEMP: Retorna dados FAKE para testar UI
         import random
@@ -7224,20 +7366,28 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[DEBUG]   {json_resposta}")
         print("[DEBUG] ===== Enviando resposta =====\n")
 
+        # Registrar logs de verificação
+        for chave, valor in verificacoes.items():
+            self.app.session_logger.registrar("verificacao", f"{chave}: {valor}")
+
         self._json(json_resposta)
 
     def _post_pausar_vpn(self, d, tok):
         """Pausa Tor mantendo proteção ativa"""
         try:
+            self.app.session_logger.registrar("vpn_off", "Pausando Tor/VPN")
             subprocess.Popen(["sudo", "systemctl", "stop", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.app.session_logger.registrar("tor", "Tor pausado com sucesso")
             self._json({"sucesso": True, "msg": "VPN pausada"})
         except Exception as e:
+            self.app.session_logger.registrar("erro", f"Erro ao pausar VPN: {e}")
             self._erro(str(e), 500)
 
     def _post_resumir_vpn(self, d, tok):
         """Retoma Tor após pausa"""
         try:
+            self.app.session_logger.registrar("vpn_on", "Retomando Tor/VPN")
             subprocess.Popen(["sudo", "systemctl", "start", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             time.sleep(1)
@@ -7250,8 +7400,10 @@ class Handler(BaseHTTPRequestHandler):
             except:
                 ip = "verificando..."
 
+            self.app.session_logger.registrar("tor", f"Tor retomado - IP: {ip}")
             self._json({"sucesso": True, "ip": ip, "msg": "VPN retomada"})
         except Exception as e:
+            self.app.session_logger.registrar("erro", f"Erro ao retomar VPN: {e}")
             self._erro(str(e), 500)
 
     # ============================================================ WORDLIST MASTER
@@ -8210,6 +8362,22 @@ def main():
     srv.daemon_threads = True
     url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '') else args.host}:{args.porta}"
     banner(args, url)
+
+    # 📝 Registrar inicialização no log de sessão
+    app.session_logger.registrar("inicio", f"SERVIDOR INICIADO v{VERSAO}")
+    app.session_logger.registrar("url", f"Rodando em {url}")
+
+    # Obter hash do git se disponível
+    try:
+        hash_git = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                                  capture_output=True, text=True, timeout=2).stdout.strip()
+        if hash_git:
+            app.session_logger.registrar("hash", f"Hash: {hash_git}")
+    except:
+        pass
+
+    app.session_logger.registrar("usuario", f"Usuário: {args.usuario}")
+
     if not app.html.exists():
         log.warning(f"Interface {ARQ_INTERFACE} não encontrada em {app.html.parent}")
 
@@ -8217,6 +8385,7 @@ def main():
         if app.encerrando:
             return
         app.encerrando = True
+        app.session_logger.registrar("encerrado", "SERVIDOR ENCERRADO")
         log.info("Encerrando servidor...")
 
         # Desligar Tor automaticamente
@@ -8224,6 +8393,7 @@ def main():
             subprocess.run(["sudo", "systemctl", "stop", "tor"],
                          timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             log.info("Tor desligado automaticamente.")
+            app.session_logger.registrar("tor", "Tor desligado")
         except:
             try:
                 subprocess.run(["sudo", "pkill", "-9", "tor"],
