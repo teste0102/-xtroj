@@ -65,8 +65,6 @@ button,input,select{font:inherit;color:inherit}
 .btn.roxo{border-color:#9775fa;color:#9775fa;background:rgba(151,117,250,.07)}
 .btn.roxo:hover:not(:disabled){background:rgba(151,117,250,.16)}
 .btn.ciano{border-color:#1f7d99;color:var(--ciano);background:rgba(56,214,255,.06)}
-.btn-limpar-logs{border-color:#cc4400;color:#ff6633;background:rgba(255,102,51,.08)!important}
-.btn-limpar-logs:hover:not(:disabled){background:rgba(255,102,51,.16)!important}
 .btn.peq{padding:4px 9px;font-size:12px;white-space:nowrap;flex-shrink:0}
 .topo .btn.peq{height:24px;padding:2px 8px;font-size:11px}
 .btn.cheio{width:100%;justify-content:center;padding:10px}
@@ -444,7 +442,7 @@ nav.abas, nav#abas {
   <header class="topo">
     <div class="marca">
       <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg></div>
-      <div><b>ANALISADOR · MODO ESCUTA</b><small id="hostInfo" title="Hash do commit: 3857542">🔧 3857542 · conectando…</small></div>
+      <div><b>ANALISADOR · MODO ESCUTA</b><small id="hostInfo" title="Hash do commit: 18fce1c">🔧 18fce1c · conectando…</small></div>
     </div>
     <span class="pill" id="pillEstado" title="Estado da escuta (tcpdump)"><span class="ponto"></span><span id="txtEstado">PARADO</span></span>
     <span class="pill alvo hidden" id="pillAlvo" title="Alvo MAC ativo: tudo que não for destes MACs é descartado"></span>
@@ -488,7 +486,6 @@ nav.abas, nav#abas {
       <button class="btn peq" id="btnDeletarToken" title="Deleta o token atual">🗑️ Deletar</button>
       <button class="btn peq" id="btnGerarToken" title="Gera novo token no servidor">✨ Gerar</button>
       <button class="btn peq" id="btnColarToken" title="Copia e envia o novo token" style="display: none;">📋 Colar</button>
-      <button class="btn peq btn-limpar-logs" id="btnLimparLogs" title="Deleta todos os logs do servidor">🗑️ LIMPAR LOGS</button>
     </div>
   </div>
 
@@ -2100,6 +2097,27 @@ Aguardando início da sequência…
 
 <script>
 "use strict";
+
+/* ====================================================================
+   LOGGING - Envia eventos para o servidor com timestamp
+   ==================================================================== */
+function log(msg) {
+  const timestamp = new Date().toLocaleTimeString('pt-BR');
+  const isoTimestamp = new Date().toISOString();
+  console.log(`[${timestamp}] ${msg}`);
+
+  // Enviar para servidor (com token se disponível)
+  const headers = {"Content-Type": "application/json"};
+  if (typeof S !== 'undefined' && S.token) {
+    headers["Authorization"] = "Bearer " + S.token;
+  }
+  fetch("/api/log", {
+    method: "POST",
+    headers: headers,
+    body: JSON.stringify({msg: msg, timestamp: isoTimestamp})
+  }).catch(() => {});
+}
+
 /* ====================================================================
    ESTADO / UTILITÁRIOS
    ==================================================================== */
@@ -2222,14 +2240,20 @@ const qsFiltros = () => new URLSearchParams({filtro: S.filtro, busca: S.busca, m
    ==================================================================== */
 if (!location.protocol.startsWith("http")) { $("#campoServidor").classList.remove("hidden"); $("#lgServidor").value = S.api; }
 $("#formLogin").addEventListener("submit", async ev => {
+  log("👆 CLIQUE: Formulário de Login");
   ev.preventDefault();
   $("#lgErro").textContent = ""; $("#lgBotao").disabled = true;
   if (!location.protocol.startsWith("http")) { S.api = $("#lgServidor").value.replace(/\/+$/, ""); sessionStorage.setItem("api", S.api); }
   try {
+    log("📡 Enviando: POST /api/login");
     const d = await post("/api/login", {usuario: $("#lgUsuario").value, senha: $("#lgSenha").value});
+    log("✅ Resposta recebida: Login autorizado");
     S.token = d.token; sessionStorage.setItem("token", d.token); $("#lgSenha").value = "";
     entrar();
-  } catch (e) { $("#lgErro").textContent = "✖ " + (e.message === "Failed to fetch" ? "Servidor inacessível em " + (S.api || location.origin) : e.message); }
+  } catch (e) {
+    log("❌ ERRO: " + e.message);
+    $("#lgErro").textContent = "✖ " + (e.message === "Failed to fetch" ? "Servidor inacessível em " + (S.api || location.origin) : e.message);
+  }
   finally { $("#lgBotao").disabled = false; }
 });
 
@@ -2244,10 +2268,15 @@ setTimeout(() => {
 }, 500);
 
 function sair(chamarApi = true) {
-  if (chamarApi && S.token) post("/api/logout").catch(() => {});
+  log("👤 Usuário desconectado");
+  if (chamarApi && S.token) {
+    log("📡 Enviando: POST /api/logout");
+    post("/api/logout").catch(() => {});
+  }
   S.token = ""; sessionStorage.removeItem("token");
   if (S.es) { S.es.close(); S.es = null; }
   $("#app").classList.add("hidden"); $("#login").classList.remove("hidden");
+  log("🎨 UI atualizada: Painel de login mostrado");
 }
 
 // Estado global para rastrear travado/desbloqueado
@@ -2979,10 +3008,14 @@ if (localStorage.getItem("tema") === "light") {
 $("#btnSair").onclick = () => sair(true);
 
 async function entrar() {
+  log("✅ Usuário autenticado com sucesso - Carregando aplicação");
   try {
+    log("📡 Enviando: GET /api/status");
     const st = await api("/api/status");
+    log("✅ Resposta recebida: Status do servidor");
     atualizarStatus(st);
     $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
+    log("🎨 UI atualizada: Painel principal mostrado");
     $("#hostInfo").textContent = `${st.hostname} · tcpdump: ${st.tcpdump ? "ok" : "NÃO ENCONTRADO"}`;
     // Indicador de ROOT com cores
     const rootSpan = $("#metaRoot");
@@ -3006,7 +3039,10 @@ async function entrar() {
     if (S.aba === "leitura") carregarLeitura();
     // Restaurar estado dos botões ao carregar a página
     restaurarEstadoBotoes();
-  } catch (e) { if (S.token) toast(e.message, "var(--vermelho)"); }
+  } catch (e) {
+    log("❌ ERRO ao carregar aplicação: " + e.message);
+    if (S.token) toast(e.message, "var(--vermelho)");
+  }
 }
 
 /* ====================================================================
@@ -3081,23 +3117,28 @@ async function carregarSessoes() {
     sessoes.map(s => `<option value="${esc(s.nome)}">${esc(s.nome.replace("ESCUTA_", ""))} (${fmtB(s.tamanho_pcap)})</option>`).join("");
 }
 $("#btnIniciar").onclick = async () => {
+  log("👆 CLIQUE: Botão INICIAR ESCUTA");
   $("#btnIniciar").disabled = true;
   const mn = monNome();
   if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor ativo em ${mn}, mas a escuta será em "${$("#selIface").value}" (sem quadros 802.11).`, "var(--ambar)");
   try {
     // ✅ FIX #7: Limpar Alvo MAC ANTES de iniciar captura normal também
     console.log("🧹 Limpando Alvo MAC para capturar TODO tráfego…");
+    log("📡 Enviando: POST /api/alvo_mac (limpando)");
     await post("/api/alvo_mac", {macs: []});
+    log("✅ Resposta recebida: Alvo MAC limpo");
     $("#inpAlvo").value = ""; // Limpar campo visual também
 
     // ===== AÇÃO 1: Enviar solicitação de início =====
     toast(`⏳ Iniciando escuta...`, "var(--verde)");
+    log("📡 Enviando: POST /api/iniciar");
 
     const d = await post("/api/iniciar", {
       interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
       snaplen: +$("#inpSnap").value || 65535, limite: +$("#inpLimite").value || 0,
       duracao: +$("#inpDur").value || 0, incluir_proprio: $("#chkProprio").checked, ...opcoesCanal($("#selIface").value),
     });
+    log("✅ Resposta recebida: Escuta iniciada em " + d.status.interface);
 
     // ===== WAIT 1-2s: Deixa a escuta começar =====
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -3111,60 +3152,88 @@ $("#btnIniciar").onclick = async () => {
 
     // ===== AÇÃO 3: Mostrar status final e reconectar =====
     toast(`📊 Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`, "var(--verde)");
+    log("🎨 UI atualizada: Escuta ativa coletando pacotes");
     reconectar(); atualizarModo();
 
     // ⚡ BONUS: Atualizar redes rapidamente de novo após 500ms (para aparecer as redes!)
     setTimeout(() => { atualizarModo(); }, 500);
 
   } catch (e) {
+    log("❌ ERRO: " + e.message);
     toast(e.message, "var(--vermelho)");
     $("#btnIniciar").disabled = false;
   }
 };
 let AUTO_IFACE = null;
 $("#btnAuto").onclick = async () => {
+  log("👆 CLIQUE: Botão AUTO");
   const iface = $("#selIface").value || "wlan0";
   if (!confirm(`Ligar o modo monitor em ${iface} e escutar por 30 minutos? A internet dessa placa vai cair.`)) return;
   $("#btnAuto").disabled = true;
   try {
     // ✅ FIX #7: Limpar Alvo MAC ANTES de iniciar captura (para não filtrar por MAC específico)
     console.log("🧹 Limpando Alvo MAC para capturar TODO tráfego WiFi…");
+    log("📡 Enviando: POST /api/alvo_mac (limpando)");
     await post("/api/alvo_mac", {macs: []});
+    log("✅ Resposta recebida: Alvo MAC limpo");
     $("#inpAlvo").value = ""; // Limpar campo visual também
 
+    log("📡 Enviando: POST /api/wifi_modo (monitor)");
     const m = await post("/api/wifi_modo", {interface: iface, modo: "monitor"});
     AUTO_IFACE = m.monitor || iface;
+    log("✅ Resposta recebida: Modo monitor ativado");
     // ✅ FIX #15: Adicionar hop (varredura de canais) na escuta automática
+    log("📡 Enviando: POST /api/iniciar (auto 30min)");
     const d = await post("/api/iniciar", {interface: AUTO_IFACE, filtro_bpf: "", snaplen: 65535, limite: 0, duracao: 1800, incluir_proprio: false, hop: true, hop_banda: "ambas", hop_intervalo: 1.0});
+    log("✅ Resposta recebida: Escuta automática iniciada");
     limparLocal(); S.lf = null; atualizarStatus(d.status);
     toast(`✅ Alvo MAC limpo · Escuta automática em ${AUTO_IFACE}: 30 min, capturando TODO tráfego WiFi`, "var(--verde)", 9000);
     reconectar(); atualizarModo();
-  } catch (e) { toast(e.message, "var(--vermelho)"); $("#btnAuto").disabled = false; }
+  } catch (e) {
+    log("❌ ERRO: " + e.message);
+    toast(e.message, "var(--vermelho)");
+    $("#btnAuto").disabled = false;
+  }
 };
 $("#btnAutoParar").onclick = async () => {
+  log("👆 CLIQUE: Botão AUTO PARAR");
   $("#btnAutoParar").disabled = true;
   try {
-    const d = await post("/api/parar"); atualizarStatus(d.status);
+    log("📡 Enviando: POST /api/parar");
+    const d = await post("/api/parar");
+    log("✅ Resposta recebida: Escuta automática parada");
+    atualizarStatus(d.status);
     toast(`Escuta parada: ${fmtN(d.status.pacotes)} pacotes. Leitura final gravada em ${d.status.pasta}`, "var(--verde)");
-    if (AUTO_IFACE) { await post("/api/wifi_modo", {interface: AUTO_IFACE, modo: "normal"}); AUTO_IFACE = null; }
+    log("📡 Enviando: POST /api/wifi_modo (normal)");
+    if (AUTO_IFACE) {
+      await post("/api/wifi_modo", {interface: AUTO_IFACE, modo: "normal"});
+      log("✅ Resposta recebida: Modo normal restaurado");
+      AUTO_IFACE = null;
+    }
     reconectar(); atualizarModo();
-  } catch (e) { toast(e.message, "var(--vermelho)"); }
+  } catch (e) {
+    log("❌ ERRO: " + e.message);
+    toast(e.message, "var(--vermelho)");
+  }
   $("#btnAutoParar").disabled = false;
 };
 
 // ✅ Código antigo removido - usar botões REVIEW AUTOMÁTICO (A) e (B) no topo
 
 $("#btnParar").onclick = async () => {
+  log("👆 CLIQUE: Botão PARAR");
   $("#btnParar").disabled = true;
   try {
     // ===== AÇÃO 1: Enviar solicitação de parada =====
     toast(`⏳ Parando escuta...`, "var(--ambar)");
+    log("📡 Enviando: POST /api/parar");
 
     // ===== WAIT 1s: Deixa o servidor processar =====
     await new Promise(resolve => setTimeout(resolve, 1000));
 
     // ===== AÇÃO 2: Executar parada =====
     const d = await post("/api/parar");
+    log("✅ Resposta recebida: Escuta parada com " + fmtN(d.status.pacotes) + " pacotes");
     atualizarStatus(d.status);
     limparLocal();
 
@@ -3173,6 +3242,7 @@ $("#btnParar").onclick = async () => {
 
     // ===== AÇÃO 3: Mostrar resultado final =====
     toast(`✅ Escuta parada: ${fmtN(d.status.pacotes)} pacotes gravados!`, "var(--verde)");
+    log("🎨 UI atualizada: Escuta parada");
     carregarSessoes(); S.lf = null;
 
     // ===== WAIT: Se for aba de leitura, carrega resultado =====
@@ -3180,6 +3250,7 @@ $("#btnParar").onclick = async () => {
     if (S.aba === "leitura") carregarLeitura();
   }
   catch (e) {
+    log("❌ ERRO: " + e.message);
     toast(e.message, "var(--vermelho)");
     $("#btnParar").disabled = false;
   }
@@ -3187,6 +3258,7 @@ $("#btnParar").onclick = async () => {
 
 // 🔄 REESCANEAR REDES - Ativa MODO MONITOR e deixa pronto para escanear
 async function reescanearRedes() {
+  log("👆 CLIQUE: Botão REESCANEAR");
   const btn = $("#btnReescanear");
   btn.classList.remove("piscar"); // 🟢 Remove piscar no primeiro clique
   btn.disabled = true;
@@ -3200,20 +3272,24 @@ async function reescanearRedes() {
     }
 
     if (!placaParaMonitor) {
+      log("❌ ERRO: Nenhuma placa Wi-Fi detectada");
       msgModo("Nenhuma placa Wi-Fi detectada!", "err");
       btn.disabled = false;
       return;
     }
 
     toast(`⏳ Preparando automaticamente para escanear...`, "var(--ambar)");
+    log("📡 Enviando: POST /api/parar");
 
     // 🤖 2️⃣ Parar escuta atual (se houver)
     await post("/api/parar").catch(() => {});
+    log("✅ Resposta recebida: Escuta parada");
     await new Promise(resolve => setTimeout(resolve, 500));
 
     // 🤖 3️⃣ ATIVAR MODO MONITOR AUTOMATICAMENTE
     const cv = $("#mdCanal").value, canal = /^\d+$/.test(cv) ? cv : "";
     btn.textContent = "Ativando monitor…";
+    log("📡 Ativando modo monitor em " + placaParaMonitor);
     const okMon = await trocarModo({interface: placaParaMonitor, modo: "monitor", canal: canal ? +canal : null},
       `✅ MODO MONITOR ativado automaticamente na placa ${placaParaMonitor.replace(/mon$/, "")}. Pronto para escanear!`);
 
@@ -3228,6 +3304,7 @@ async function reescanearRedes() {
 
     // 🤖 5️⃣ INICIAR ESCUTA AUTOMATICAMENTE (monitor principal)
     const iface = monNome() || $("#selIface").value || "any";
+    log("📡 Enviando: POST /api/iniciar (modo monitor)");
     const d = await post("/api/iniciar", {
       interface: iface,
       filtro_bpf: $("#inpBpf").value.trim(),
@@ -3237,6 +3314,7 @@ async function reescanearRedes() {
       incluir_proprio: $("#chkProprio").checked,
       ...opcoesCanal(iface),
     });
+    log("✅ Resposta recebida: Scan reiniciado em modo monitor");
 
     atualizarStatus(d.status);
     limparLocal();
@@ -3244,6 +3322,7 @@ async function reescanearRedes() {
     toast(`✅ Scan reiniciado em MODO MONITOR! Redes vão aparecer novamente...`, "var(--verde)");
 
   } catch (e) {
+    log("❌ ERRO: " + e.message);
     toast(`❌ Erro: ${e.message}`, "var(--vermelho)");
   } finally {
     btn.textContent = "🔄 REESCANEAR"; // Restaura texto do botão
@@ -3254,18 +3333,22 @@ async function reescanearRedes() {
 // ===== NOVO BOTÃO: ATAQUE COMPLETO + REVIEW =====
 let monitorEvilLive = null;
 $("#btnAtaqueCompleto").onclick = async () => {
+  log("👆 CLIQUE: Botão ATAQUE + REVIEW");
   $("#btnAtaqueCompleto").disabled = true;
   try {
     // ETAPA 1: Inicia Escuta Passiva (mesmo que btnIniciar)
     toast(`🎬 FLUXO: iniciando escuta passiva...`, "var(--verde)");
+    log("🎬 FLUXO: Iniciando escuta passiva");
     const mn = monNome();
     if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor em ${mn}, mas escuta em "${$("#selIface").value}".`, "var(--ambar)");
 
+    log("📡 Enviando: POST /api/iniciar (fluxo completo)");
     const d = await post("/api/iniciar", {
       interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
       snaplen: +$("#inpSnap").value || 65535, limite: +$("#inpLimite").value || 0,
       duracao: +$("#inpDur").value || 0, incluir_proprio: $("#chkProprio").checked, ...opcoesCanal($("#selIface").value),
     });
+    log("✅ Resposta recebida: Escuta ativa em " + d.status.interface);
 
     await new Promise(resolve => setTimeout(resolve, 1500));
     toast(`✅ Escuta ativa em ${d.status.interface}`, "var(--verde)");
@@ -3275,6 +3358,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     await new Promise(resolve => setTimeout(resolve, 800));
     const evilBtn = document.querySelector('.aba[data-tab="evil"]');
     if (evilBtn) evilBtn.click();
+    log("🎨 UI atualizada: Mudança para aba Evil Live");
 
     toast(`⚡ PRÓXIMO: preencha BSSID/Canal/Wordlist na aba Evil Live (veja ao lado) e clique em [INICIAR SEQUÊNCIA]`, "var(--verde)");
     reconectar(); atualizarModo();
@@ -3284,17 +3368,20 @@ $("#btnAtaqueCompleto").onclick = async () => {
 
     // ETAPA 3: Monitora quando Evil Live termina
     clearInterval(monitorEvilLive);
+    log("📡 Polling: GET /api/status_sequencia_wpa2");
     monitorEvilLive = setInterval(async () => {
       try {
         const status = await api("/api/status_sequencia_wpa2");
         if (status && status.status === "completo") {
           clearInterval(monitorEvilLive);
+          log("✅ Resposta recebida: Ataque concluído com resultado: " + (status.resultado || "processando"));
           toast(`🎉 Ataque concluído! Resultado: ${status.resultado || 'processando...'}`, "var(--verde)");
 
           // ETAPA 4: Muda para Leitura Final automaticamente
           await new Promise(resolve => setTimeout(resolve, 1000));
           const leituraBtn = document.querySelector('.aba[data-tab="leitura"]');
           if (leituraBtn) leituraBtn.click();
+          log("🎨 UI atualizada: Mudança para aba Leitura Final");
           toast(`📊 Review aberto! Veja pacotes capturados durante todo o ataque`, "var(--verde)");
           $("#btnAtaqueCompleto").disabled = false;
         }
@@ -3304,6 +3391,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     }, 1500);
 
   } catch (e) {
+    log("❌ ERRO: " + e.message);
     toast(e.message, "var(--vermelho)");
     clearInterval(monitorEvilLive);
     $("#btnAtaqueCompleto").disabled = false;
@@ -7870,6 +7958,7 @@ function scrollParaEvilTwin() {
   };
 
   document.getElementById("btnVPNLiga").addEventListener("click", async (e) => {
+    log("👆 CLIQUE: Botão VPN LIGA");
     e.preventDefault();
     const btn = e.target;
     const wasResuming = vpnEstado === "pausada";
@@ -7879,29 +7968,39 @@ function scrollParaEvilTwin() {
 
     try {
       if (wasResuming) {
+        log("📡 Enviando: POST /api/resumir_vpn");
         await post("/api/resumir_vpn", {});
+        log("✅ Resposta recebida: VPN retomada");
         if (window.toast) toast("▶ VPN retomada", "var(--ambar)");
       } else {
         // Ativar VPN + mostrar painel de status GIGANTE
+        log("📡 Enviando: POST /api/ativar_vpn");
         await post("/api/ativar_vpn", {});
+        log("✅ Resposta recebida: VPN ativada");
         const panel = document.getElementById("vpnStatusPanel");
+        log("🎨 Painel VPN mostrado");
         panel.style.display = "block";
 
         let checkInterval;
         const token = S.token || sessionStorage.getItem("token") || "";
         checkInterval = setInterval(async () => {
           try {
+            log("📡 Polling: GET /api/status_vpn");
             const response = await fetch("/api/status_vpn?token=" + token);
             if (!response.ok) return;
             const data = await response.json();
+            log("✅ Resposta recebida: " + JSON.stringify({tempo: data.tempo_segundos, estado: data.estado}));
             const tempo = data.tempo_segundos || 0;
 
             document.getElementById("vpnStatusTempo").textContent = `${tempo}s`;
+            log("⏳ Cronômetro: " + tempo + "s");
             if (data.verificacoes) {
               if (data.verificacoes.tor) {
                 const el = document.getElementById("vpnStatusTor");
                 el.textContent = data.verificacoes.tor;
-                el.style.color = data.verificacoes.tor.includes("✅") ? "var(--verde)" : "var(--ambar)";
+                const isTorOk = data.verificacoes.tor.includes("✅");
+                el.style.color = isTorOk ? "var(--verde)" : "var(--ambar)";
+                if (isTorOk) log("🟢 Tor verificado: OK");
               }
               if (data.verificacoes.mac) {
                 const el = document.getElementById("vpnStatusMac");
@@ -7922,8 +8021,10 @@ function scrollParaEvilTwin() {
 
             if (data.estado === "ligada" && tempo > 3) {
               clearInterval(checkInterval);
+              log("🎯 Botão OK apareceu");
               document.getElementById("vpnStatusMsg").innerHTML = "✅ PROTEÇÃO COMPLETA ATIVADA!<br><small style='font-size:12px; margin-top:10px;color:var(--dim)'>Você está 100% protegido e anônimo</small>";
               document.getElementById("vpnStatusMsg").style.color = "var(--verde)";
+              log("✅ Resposta: Proteção completa ativada");
               document.getElementById("vpnStatusOkBtn").style.display = "block";
             }
           } catch (e) {}
@@ -7933,6 +8034,7 @@ function scrollParaEvilTwin() {
       }
       vpnEstado = "ligada";
     } catch (e) {
+      log("❌ ERRO: " + e.message);
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
       btn.disabled = false;
@@ -7941,16 +8043,20 @@ function scrollParaEvilTwin() {
   });
 
   document.getElementById("btnVPNPausa").addEventListener("click", async (e) => {
+    log("👆 CLIQUE: Botão VPN PAUSA");
     e.preventDefault();
     const btn = e.target;
     btn.disabled = true;
     btn.textContent = "⏳...";
 
     try {
+      log("📡 Enviando: POST /api/pausar_vpn");
       await post("/api/pausar_vpn", {});
       vpnEstado = "pausada";
+      log("✅ Resposta recebida: VPN pausada");
       if (window.toast) toast("⏸ VPN pausada (proteção mantida)", "var(--ambar)");
     } catch (e) {
+      log("❌ ERRO: " + e.message);
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
       btn.disabled = false;
@@ -7959,16 +8065,20 @@ function scrollParaEvilTwin() {
   });
 
   document.getElementById("btnVPNDesliga").addEventListener("click", async (e) => {
+    log("👆 CLIQUE: Botão VPN DESLIGA");
     e.preventDefault();
     const btn = e.target;
     btn.disabled = true;
     btn.textContent = "⏳...";
 
     try {
+      log("📡 Enviando: POST /api/desativar_vpn");
       await post("/api/desativar_vpn", {});
       vpnEstado = "desligada";
+      log("✅ Resposta recebida: VPN desligada");
       if (window.toast) toast("🧹 VPN desligada - Limpeza realizada", "var(--verde)");
     } catch (e) {
+      log("❌ ERRO: " + e.message);
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
       btn.disabled = false;
@@ -7980,15 +8090,19 @@ function scrollParaEvilTwin() {
 
   // 🔄 ROTACIONAR TOR - Novo nó Tor = Novo IP
   document.getElementById("btnRotacionarTor").addEventListener("click", async (e) => {
+    log("👆 CLIQUE: Botão ROTACIONAR");
     e.preventDefault();
     const btn = e.target;
     btn.disabled = true;
     btn.textContent = "⏳ Rotacionando...";
 
     try {
+      log("📡 Enviando: POST /api/rotacionar_tor");
       await post("/api/rotacionar_tor", {});
+      log("✅ Resposta recebida: Tor rotacionado");
       if (window.toast) toast("🔄 Novo nó Tor ativado - IP rotacionado!", "var(--azul)");
     } catch (e) {
+      log("❌ ERRO: " + e.message);
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
       btn.disabled = false;
@@ -7998,6 +8112,7 @@ function scrollParaEvilTwin() {
 
   // ✅ BOTÃO OK DO PAINEL VPN - Fechar painel quando usuário confirmar
   document.getElementById("vpnStatusOkBtn").addEventListener("click", (e) => {
+    log("👆 CLIQUE: Botão OK");
     e.preventDefault();
     document.getElementById("vpnStatusPanel").style.display = "none";
     if (window.toast) toast("🛡️ VPN ATIVA E PROTEGIDO!", "var(--verde)");
@@ -9150,30 +9265,6 @@ function scrollParaEvilTwin() {
     console.error('❌ btnColarToken não encontrado no DOM!');
   }
 
-  // Botão: Limpar Logs
-  const btnLimparLogs = document.getElementById('btnLimparLogs');
-  if (btnLimparLogs) {
-    btnLimparLogs.onclick = async function() {
-      // Pedir confirmação antes de deletar
-      if (!confirm('⚠️ DELETAR TODOS OS LOGS? Esta ação não pode ser desfeita!')) {
-        return;
-      }
-      try {
-        const r = await post('/api/deletar_logs', {});
-        if (r.sucesso || r.ok) {
-          toast('✅ Todos os logs foram deletados!', 'var(--verde)');
-        } else {
-          toast('❌ Erro ao deletar logs: ' + (r.erro || r.message || 'Erro desconhecido'), 'var(--vermelho)');
-        }
-      } catch (err) {
-        toast('❌ Erro ao deletar logs: ' + err.message, 'var(--vermelho)');
-      }
-    };
-    console.log('✅ btnLimparLogs configurado com sucesso');
-  } else {
-    console.error('❌ btnLimparLogs não encontrado no DOM!');
-  }
-
   // Inicializar contador na primeira carga
   setTimeout(atualizarContadorToken, 500);
 
@@ -9189,7 +9280,6 @@ function scrollParaEvilTwin() {
     const btnGen = document.getElementById('btnGerarToken');
     const btnEnv = document.getElementById('btnEnviarToken');
     const btnCol = document.getElementById('btnColarToken');
-    const btnLimpar = document.getElementById('btnLimparLogs');
 
     let todosEncontrados = true;
 
@@ -9234,26 +9324,7 @@ function scrollParaEvilTwin() {
       console.log('✅ btnGerarToken re-registrado (tentativa ' + tentativas + ')');
     }
 
-    if (btnLimpar && !btnLimpar.onclick) {
-      btnLimpar.onclick = async function() {
-        if (!confirm('⚠️ DELETAR TODOS OS LOGS? Esta ação não pode ser desfeita!')) {
-          return;
-        }
-        try {
-          const r = await post('/api/deletar_logs', {});
-          if (r.sucesso || r.ok) {
-            toast('✅ Todos os logs foram deletados!', 'var(--verde)');
-          } else {
-            toast('❌ Erro ao deletar logs: ' + (r.erro || r.message || 'Erro desconhecido'), 'var(--vermelho)');
-          }
-        } catch (err) {
-          toast('❌ Erro ao deletar logs: ' + err.message, 'var(--vermelho)');
-        }
-      };
-      console.log('✅ btnLimparLogs re-registrado (tentativa ' + tentativas + ')');
-    }
-
-    if (!btnDel || !btnGen || !btnEnv || !btnCol || !btnLimpar) {
+    if (!btnDel || !btnGen || !btnEnv || !btnCol) {
       todosEncontrados = false;
       if (tentativas < maxTentativas) {
         console.warn('⚠️ Nem todos os botões foram encontrados. Tentando novamente em 500ms... (tentativa ' + tentativas + '/' + maxTentativas + ')');

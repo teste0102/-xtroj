@@ -4072,100 +4072,6 @@ class ParallelWordlistCracker:
         return ativos
 
 
-# =============================================================================
-#  SESSION LOGGER - Logging completo de cada sessão
-# =============================================================================
-
-
-class SessionLogger:
-    """Gerencia logs de sessão com timestamp em arquivo separado."""
-
-    EMOJIS = {
-        "inicio": "✅",
-        "url": "🌐",
-        "hash": "🔧",
-        "usuario": "👤",
-        "get": "👇",
-        "post": "📤",
-        "vpn_on": "🟢",
-        "vpn_off": "🔴",
-        "tor": "🧅",
-        "firewall": "🔥",
-        "mac": "🖥️",
-        "ip": "🌍",
-        "verificacao": "✓",
-        "erro": "⚠️",
-        "encerrado": "🔴",
-    }
-
-    def __init__(self, pasta_logs):
-        """Inicializa logger de sessão."""
-        self.pasta_logs = Path(pasta_logs)
-        self.pasta_logs.mkdir(parents=True, exist_ok=True)
-
-        # Cria arquivo de log com timestamp
-        agora = datetime.now()
-        timestamp = agora.strftime("%Y-%m-%d_%H-%M-%S")
-        self.arquivo_sessao = self.pasta_logs / f"sessao_{timestamp}.log"
-
-        # Cria arquivo de log para this session
-        self.arquivo_sessao.touch()
-
-        # Thread lock para evitar race conditions
-        self.lock = threading.Lock()
-
-    def _timestamp(self):
-        """Retorna timestamp formatado."""
-        return datetime.now().strftime("%Y-%m-%d %H:%M:%S.%f")[:-3]
-
-    def registrar(self, emoji_key, mensagem):
-        """Registra evento no log com emoji e timestamp."""
-        emoji = self.EMOJIS.get(emoji_key, "•")
-        timestamp = self._timestamp()
-        linha = f"[{timestamp}] {emoji} {mensagem}\n"
-
-        with self.lock:
-            try:
-                with open(self.arquivo_sessao, "a", encoding="utf-8") as f:
-                    f.write(linha)
-            except Exception as e:
-                print(f"[ERRO] Falha ao escrever log: {e}", file=sys.stderr)
-
-    def listar_logs(self):
-        """Lista todos os arquivos de log."""
-        try:
-            arquivos = []
-            if self.pasta_logs.exists():
-                for arq in sorted(self.pasta_logs.glob("sessao_*.log"), reverse=True):
-                    stat = arq.stat()
-                    arquivos.append({
-                        "nome": arq.name,
-                        "tamanho": stat.st_size,
-                        "data": datetime.fromtimestamp(stat.st_mtime).isoformat(),
-                        "caminho": str(arq)
-                    })
-            return arquivos
-        except Exception as e:
-            print(f"[ERRO] Falha ao listar logs: {e}", file=sys.stderr)
-            return []
-
-    def deletar_todos_logs(self):
-        """Deleta todos os arquivos de log da sessão."""
-        deletados = 0
-        try:
-            if self.pasta_logs.exists():
-                for arq in self.pasta_logs.glob("sessao_*.log"):
-                    try:
-                        arq.unlink()
-                        deletados += 1
-                    except Exception as e:
-                        print(f"[ERRO] Falha ao deletar {arq}: {e}", file=sys.stderr)
-            return deletados
-        except Exception as e:
-            print(f"[ERRO] Falha ao deletar logs: {e}", file=sys.stderr)
-            return 0
-
-
 class App:
     def __init__(self, args, log, memlog):
         self.args = args
@@ -4180,8 +4086,6 @@ class App:
         # Proteção Mútua: controla qual operação está rodando (None, "brute_force", "evil_twin", "capturando")
         self.operacao_ativa = None
         self.lock_operacao = threading.Lock()
-        # 📝 Session Logger - logs de cada sessão
-        self.session_logger = SessionLogger(args.pasta_base / "logs")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -4273,9 +4177,9 @@ class Handler(BaseHTTPRequestHandler):
             if nome.startswith("pacote/"):
                 return self._pacote(nome.split("/", 1)[1])
 
-            # status_vpn é endpoint ESPECIAL - sem autenticação
-            if nome == "status_vpn":
-                print(f"[DEBUG] _get_status_vpn - PULANDO AUTENTICAÇÃO")
+            # status_vpn e log são endpoints ESPECIAIS - sem autenticação obrigatória
+            if nome in ("status_vpn", "log"):
+                print(f"[DEBUG] _{metodo.lower()}_{nome} - PULANDO AUTENTICAÇÃO")
                 tok = None
                 # Pula direto para a função sem verificação de token
                 nome_normalizado = nome.replace("-", "_").replace("/", "_")
@@ -4337,16 +4241,11 @@ class Handler(BaseHTTPRequestHandler):
     def _login(self):
         d = self._corpo()
         ip = self.client_address[0]
-        usuario = d.get("usuario", "desconhecido")
-        tok = self.app.auth.login(usuario, d.get("senha"), ip)
+        tok = self.app.auth.login(d.get("usuario"), d.get("senha"), ip)
         if not tok:
-            msg_log = f"Tentativa de login falhou: usuário={usuario} ip={ip}"
-            self.app.log.warning(f"Falha de login para '{str(usuario)[:40]}' de {ip}", extra=L("AUTH"))
-            self.app.session_logger.registrar("erro", msg_log)
+            self.app.log.warning(f"Falha de login para '{str(d.get('usuario'))[:40]}' de {ip}", extra=L("AUTH"))
             return self._erro(401, "Usuário ou senha inválidos")
-        msg_log = f"Login bem-sucedido: usuário={usuario} ip={ip}"
         self.app.log.info(f"Login bem-sucedido de {ip}", extra=L("AUTH"))
-        self.app.session_logger.registrar("usuario", msg_log)
         self._json({"ok": True, "token": tok, "usuario": self.app.auth.usuario, "versao": VERSAO})
 
     # ----------------------------------------------------- helpers de filtro
@@ -4375,10 +4274,6 @@ class Handler(BaseHTTPRequestHandler):
             estado_widget = "evil_twin"
         elif st.get("estado") == "erro":
             estado_widget = "erro"
-
-        # Log da requisição de status
-        self.app.session_logger.registrar("get", f"Status: estado={estado_widget} operacao={operacao}")
-
         st.update({"versao": VERSAO, "root": os.geteuid() == 0 if hasattr(os, "geteuid") else None,
                    "tcpdump": GerenciadorCaptura.tcpdump_bin(), "pasta_base": str(self.app.cap.base),
                    "modo_escuta": True, "hostname": socket.gethostname(), "operacao_ativa": operacao,
@@ -4386,9 +4281,7 @@ class Handler(BaseHTTPRequestHandler):
         self._json(st)
 
     def _get_interfaces(self, qs):
-        interfaces = self.app.cap.interfaces()
-        self.app.session_logger.registrar("get", f"Listando {len(interfaces)} interface(s)")
-        self._json({"interfaces": interfaces})
+        self._json({"interfaces": self.app.cap.interfaces()})
 
     def _get_atividade(self, qs):
         res = {}
@@ -4538,7 +4431,6 @@ class Handler(BaseHTTPRequestHandler):
 
     # ----------------------------------------------------- POST
     def _post_logout(self, d, tok):
-        self.app.session_logger.registrar("logout", f"Logout do usuário")
         self.app.auth.logout(tok)
         self._json({"ok": True})
 
@@ -4563,17 +4455,12 @@ class Handler(BaseHTTPRequestHandler):
         self._json({"ok": True, "msg": "Sequência resetada"})
 
     def _post_iniciar(self, d, tok):
-        interface = d.get("interface") or "any"
-        filtro_bpf = d.get("filtro_bpf", "")
-        msg_log = f"Iniciando captura: interface={interface} filtro={filtro_bpf}"
-        self.app.session_logger.registrar("post", msg_log)
-        st = self.app.cap.iniciar(interface, filtro_bpf, d.get("snaplen", 65535),
+        st = self.app.cap.iniciar(d.get("interface") or "any", d.get("filtro_bpf", ""), d.get("snaplen", 65535),
                                   d.get("limite", 0), d.get("duracao", 0), bool(d.get("incluir_proprio", False)),
                                   d.get("canal"), bool(d.get("hop")), str(d.get("hop_banda") or "ambas"), d.get("hop_intervalo", 0.4))
         # 🛡️ PROTEÇÃO MÚTUA: Marcar que captura está ativa
         with self.app.lock_operacao:
             self.app.operacao_ativa = "capturando"
-        self.app.session_logger.registrar("vpn_on", "Captura iniciada com sucesso")
         self._json({"ok": True, "status": st})
 
     def _post_parar(self, d, tok):
@@ -4582,22 +4469,7 @@ class Handler(BaseHTTPRequestHandler):
         with self.app.lock_operacao:
             if self.app.operacao_ativa == "capturando":
                 self.app.operacao_ativa = None
-        self.app.session_logger.registrar("encerrado", "Captura parada pelo usuário")
         self._json({"ok": True, "status": st})
-
-    # ----------------------------------------------------- LOG MANAGEMENT
-    def _get_listar_logs(self, qs):
-        """Lista todos os arquivos de log da sessão."""
-        self.app.session_logger.registrar("get", "API: Listando arquivos de log")
-        logs = self.app.session_logger.listar_logs()
-        self._json({"ok": True, "total": len(logs), "logs": logs})
-
-    def _post_deletar_logs(self, d, tok):
-        """Deleta todos os arquivos de log da sessão."""
-        self.app.session_logger.registrar("post", "API: Iniciando deleção de logs")
-        deletados = self.app.session_logger.deletar_todos_logs()
-        self.app.session_logger.registrar("post", f"Deletados {deletados} arquivo(s) de log")
-        self._json({"ok": True, "deletados": deletados, "mensagem": f"{deletados} arquivo(s) de log deletados"})
 
     @staticmethod
     def _redes_teste():
@@ -4768,8 +4640,6 @@ class Handler(BaseHTTPRequestHandler):
     def _post_alvo_mac(self, d, tok):
         cap = self.app.cap
         lista = self.app.an.definir_alvo(d.get("macs") or [])
-        macs_str = ', '.join(lista) if lista else "nenhum"
-        self.app.session_logger.registrar("mac", f"Alvo MAC definido: {macs_str}")
         aviso = ""
         if cap._ativa():
             k = cap.info.get("alvo_filtro_kernel", "")
@@ -4782,19 +4652,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post_wifi_modo(self, d, tok):
         nome, modo, canal = str(d.get("interface") or ""), d.get("modo"), d.get("canal")
-        self.app.session_logger.registrar("post", f"Alterando modo WiFi: {nome} para {modo}")
         wl = {i["nome"]: i for i in _iw_interfaces()}
         if not shutil.which("iw"):
-            self.app.session_logger.registrar("erro", "Comando 'iw' não encontrado")
             raise ValueError("Comando 'iw' não encontrado. Instale: sudo apt install iw")
         if nome not in wl:
-            self.app.session_logger.registrar("erro", f"Interface WiFi inválida: {nome}")
             raise ValueError(f"Interface Wi-Fi inválida: {nome!r}. Disponíveis: {', '.join(wl) or 'nenhuma'}")
         if modo not in ("monitor", "normal"):
-            self.app.session_logger.registrar("erro", f"Modo inválido: {modo}")
             raise ValueError("modo deve ser 'monitor' ou 'normal'")
         if self.app.cap.estado in ("capturando", "iniciando"):
-            self.app.session_logger.registrar("erro", "Captura ativa - não pode alterar modo")
             raise RuntimeError("Pare a captura antes de trocar o modo da placa")
         if canal in (None, ""):
             canal = None
@@ -4890,7 +4755,6 @@ class Handler(BaseHTTPRequestHandler):
     def _post_quebrar_wpa(self, d, tok):
         bssid = str(d.get("bssid", "")).strip().upper()
         if not _REGEX_BSSID.fullmatch(bssid):
-            self.app.session_logger.registrar("erro", f"BSSID inválido: {bssid}")
             return self._erro(400, "BSSID inválido")
         base = self.app.cap.base.resolve()
         sessao = Path(str(d.get("sessao") or "")).name
@@ -4900,19 +4764,14 @@ class Handler(BaseHTTPRequestHandler):
             capturas = sorted(base.glob("*/captura.pcap"), key=lambda p: p.stat().st_mtime, reverse=True)
             captura = capturas[0].resolve() if capturas else None
         if captura is None or not captura.is_file() or base not in captura.parents:
-            self.app.session_logger.registrar("erro", "Captura não encontrada para quebra WPA")
             return self._erro(400, "Captura não encontrada (grave uma sessão de escuta antes)")
         wordlist = Path(str(d.get("wordlist") or WORDLIST_PADRAO)).expanduser()
         if not wordlist.is_file():
-            self.app.session_logger.registrar("erro", f"Wordlist não encontrada: {wordlist}")
             return self._erro(400, f"Wordlist não encontrada: {wordlist}")
         with _QUEBRA_TRAVA:
             if _QUEBRA["ativo"]:
-                self.app.session_logger.registrar("erro", "Quebra WPA já em andamento")
                 return self._erro(409, "Já existe uma quebra em andamento")
             _QUEBRA.update(ativo=True, estado="convertendo", log="", senha=None, pronto=False, erro=None, bssid=bssid, arquivo=None)
-        msg_log = f"Iniciando quebra WPA para {bssid} usando {captura.parent.name}"
-        self.app.session_logger.registrar("post", msg_log)
         threading.Thread(target=_quebra_worker, args=(bssid, captura, str(wordlist)),
                          daemon=True, name="quebra-wpa").start()
         self._json({"ok": True, "mensagem": f"Quebra iniciada para {bssid} usando a sessão {captura.parent.name}"})
@@ -7244,6 +7103,7 @@ class Handler(BaseHTTPRequestHandler):
             "ip": "⏳ Verificando...",
             "firewall": "⏳ Verificando..."
         }
+        self.app.log.info("🔍 Iniciando verificações VPN em background", extra=L("VPN"))
 
         try:
             # 1. Verificar Tor
@@ -7253,8 +7113,14 @@ class Handler(BaseHTTPRequestHandler):
                 data = json.loads(result.stdout or "{}")
                 is_tor = data.get("IsTor", False)
                 self.app.vpn_verificacoes["tor"] = "✅ ATIVO" if is_tor else "⚠️ Conectando"
-            except:
+                if is_tor:
+                    tor_ip = data.get("IP", "desconhecido")
+                    self.app.log.info(f"✅ Tor conectado: IP {tor_ip}", extra=L("VPN"))
+                else:
+                    self.app.log.info("⚠️ Tor conectando...", extra=L("VPN"))
+            except Exception as e:
                 self.app.vpn_verificacoes["tor"] = "⚠️ Verificando"
+                self.app.log.warning(f"⚠️ Erro ao verificar Tor: {e}", extra=L("VPN"))
 
             # 2. Verificar MAC
             try:
@@ -7264,10 +7130,13 @@ class Handler(BaseHTTPRequestHandler):
                 if mac_lines:
                     mac = mac_lines[0].split()[-1]
                     self.app.vpn_verificacoes["mac"] = f"✅ {mac}"
+                    self.app.log.info(f"✅ MAC alterado: {mac}", extra=L("VPN"))
                 else:
                     self.app.vpn_verificacoes["mac"] = "⚠️ Não encontrado"
-            except:
+                    self.app.log.warning("⚠️ MAC não encontrado em wlan0", extra=L("VPN"))
+            except Exception as e:
                 self.app.vpn_verificacoes["mac"] = "⚠️ Erro"
+                self.app.log.warning(f"⚠️ Erro ao verificar MAC: {e}", extra=L("VPN"))
 
             # 3. Verificar IP
             try:
@@ -7277,8 +7146,10 @@ class Handler(BaseHTTPRequestHandler):
                 ip = info.get("ip", "?")
                 pais = info.get("country", "?")
                 self.app.vpn_verificacoes["ip"] = f"✅ {ip} ({pais})"
-            except:
+                self.app.log.info(f"✅ IP mascarado: {ip} ({pais})", extra=L("VPN"))
+            except Exception as e:
                 self.app.vpn_verificacoes["ip"] = "⚠️ Verificando"
+                self.app.log.warning(f"⚠️ Erro ao verificar IP: {e}", extra=L("VPN"))
 
             # 4. Verificar Firewall
             try:
@@ -7286,29 +7157,40 @@ class Handler(BaseHTTPRequestHandler):
                                        capture_output=True, text=True, timeout=5)
                 has_drop = "DROP" in result.stdout or "REJECT" in result.stdout
                 self.app.vpn_verificacoes["firewall"] = "✅ DROP policy" if has_drop else "⚠️ Padrão"
-            except:
+                if has_drop:
+                    self.app.log.info("✅ Firewall ativo: DROP policy", extra=L("VPN"))
+                else:
+                    self.app.log.info("⚠️ Firewall com política padrão (não DROP)", extra=L("VPN"))
+            except Exception as e:
                 self.app.vpn_verificacoes["firewall"] = "⚠️ Sem permissão"
+                self.app.log.warning(f"⚠️ Erro ao verificar Firewall: {e}", extra=L("VPN"))
 
             self.app.vpn_estado = "ligada"
+            self.app.log.info("✅ Verificações VPN concluídas - Estado: LIGADA", extra=L("VPN"))
         except Exception as e:
             self.app.vpn_verificacoes["erro"] = str(e)
+            self.app.log.error(f"[ERRO] Erro geral nas verificações VPN: {e}", extra=L("VPN"))
 
     def _post_ativar_vpn(self, d, tok):
         """Ativa VPN: Retorna imediatamente + verifica em background com cronômetro"""
         try:
+            self.app.log.info("📡 POST /api/ativar_vpn", extra=L("VPN"))
             # 1. Iniciar Tor RÁPIDO
             try:
                 subprocess.run(["sudo", "systemctl", "start", "tor"],
                              timeout=2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.app.log.info("✅ Tor iniciado via systemctl", extra=L("VPN"))
             except:
                 subprocess.Popen(["sudo", "tor", "--quiet"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.app.log.info("✅ Tor iniciado via subprocess", extra=L("VPN"))
 
             # 2. Iniciar verificações em background (NÃO BLOQUEIA!)
             self.app.vpn_tempo_inicio = time.time()
             self.app.vpn_estado = "verificando"
             thread = threading.Thread(target=self._verificar_vpn_background, daemon=True)
             thread.start()
+            self.app.log.info("[EVENTO] VPN ligada - iniciando verificações", extra=L("VPN"))
 
             # 3. Retornar IMEDIATAMENTE
             self._json({
@@ -7317,12 +7199,12 @@ class Handler(BaseHTTPRequestHandler):
                 "status": "verificando"
             })
         except Exception as e:
+            self.app.log.error(f"[ERRO] Erro ao ativar VPN: {e}", extra=L("VPN"))
             self._erro(f"Erro ao ativar VPN: {e}", 500)
 
     def _get_status_vpn(self, qs):
         """Retorna status atual da VPN com cronômetro (SEM AUTENTICAÇÃO - é interno)"""
-        print("[DEBUG] ===== _get_status_vpn CHAMADA =====")
-        self.app.session_logger.registrar("get", "API: status_vpn verificação")
+        self.app.log.info("[POLL] Verificando status VPN", extra=L("VPN"))
 
         # TEMP: Retorna dados FAKE para testar UI
         import random
@@ -7330,20 +7212,18 @@ class Handler(BaseHTTPRequestHandler):
 
         # Debug: vpn_tempo_inicio
         vpn_tempo_inicio = getattr(self.app, 'vpn_tempo_inicio', 'NAO EXISTE')
-        print(f"[DEBUG] vpn_tempo_inicio no app: {vpn_tempo_inicio}")
 
         # Debug: tempo_decorrido
         tempo_decorrido = None
         if vpn_tempo_inicio and vpn_tempo_inicio != 'NAO EXISTE':
             import time
             tempo_decorrido = time.time() - vpn_tempo_inicio
-            print(f"[DEBUG] tempo_decorrido calculado: {tempo_decorrido:.2f}s")
+            self.app.log.debug(f"Tempo decorrido: {tempo_decorrido:.2f}s", extra=L("VPN"))
         else:
-            print(f"[DEBUG] tempo_decorrido: NAO PODE CALCULAR (vpn_tempo_inicio={vpn_tempo_inicio})")
+            self.app.log.debug(f"Tempo decorrido: NÃO PODE CALCULAR", extra=L("VPN"))
 
         # Debug: estado
         estado = "ligada" if tempo > 3 else "ativando"
-        print(f"[DEBUG] estado calculado: {estado} (baseado em tempo={tempo})")
 
         # Debug: verificacoes
         verificacoes = {
@@ -7366,28 +7246,24 @@ class Handler(BaseHTTPRequestHandler):
         print(f"[DEBUG]   {json_resposta}")
         print("[DEBUG] ===== Enviando resposta =====\n")
 
-        # Registrar logs de verificação
-        for chave, valor in verificacoes.items():
-            self.app.session_logger.registrar("verificacao", f"{chave}: {valor}")
-
         self._json(json_resposta)
 
     def _post_pausar_vpn(self, d, tok):
         """Pausa Tor mantendo proteção ativa"""
         try:
-            self.app.session_logger.registrar("vpn_off", "Pausando Tor/VPN")
+            self.app.log.info("📡 POST /api/pausar_vpn", extra=L("VPN"))
             subprocess.Popen(["sudo", "systemctl", "stop", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            self.app.session_logger.registrar("tor", "Tor pausado com sucesso")
+            self.app.log.info("[EVENTO] VPN pausada", extra=L("VPN"))
             self._json({"sucesso": True, "msg": "VPN pausada"})
         except Exception as e:
-            self.app.session_logger.registrar("erro", f"Erro ao pausar VPN: {e}")
+            self.app.log.error(f"[ERRO] Erro ao pausar VPN: {e}", extra=L("VPN"))
             self._erro(str(e), 500)
 
     def _post_resumir_vpn(self, d, tok):
         """Retoma Tor após pausa"""
         try:
-            self.app.session_logger.registrar("vpn_on", "Retomando Tor/VPN")
+            self.app.log.info("📡 POST /api/resumir_vpn", extra=L("VPN"))
             subprocess.Popen(["sudo", "systemctl", "start", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             time.sleep(1)
@@ -7397,13 +7273,14 @@ class Handler(BaseHTTPRequestHandler):
                                              timeout=5, text=True)
                 info = json.loads(resp)
                 ip = info.get("ip", "desconhecido")
+                self.app.log.info(f"[EVENTO] VPN retomada - IP: {ip}", extra=L("VPN"))
             except:
                 ip = "verificando..."
+                self.app.log.warning("⚠️ Falha ao verificar IP ao retomar VPN", extra=L("VPN"))
 
-            self.app.session_logger.registrar("tor", f"Tor retomado - IP: {ip}")
             self._json({"sucesso": True, "ip": ip, "msg": "VPN retomada"})
         except Exception as e:
-            self.app.session_logger.registrar("erro", f"Erro ao retomar VPN: {e}")
+            self.app.log.error(f"[ERRO] Erro ao resumir VPN: {e}", extra=L("VPN"))
             self._erro(str(e), 500)
 
     # ============================================================ WORDLIST MASTER
@@ -7704,9 +7581,11 @@ class Handler(BaseHTTPRequestHandler):
     def _post_desativar_vpn(self, d, tok):
         """Desativa VPN e limpa rastros"""
         try:
+            self.app.log.info("📡 POST /api/desativar_vpn", extra=L("VPN"))
             # 1. Parar Tor
             subprocess.Popen(["sudo", "systemctl", "stop", "tor"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.app.log.info("[EVENTO] VPN desligada", extra=L("VPN"))
 
             # 2. Limpar logs
             subprocess.Popen(["bash", "-c", "history -c; cat /dev/null > ~/.bash_history"],
@@ -7715,9 +7594,24 @@ class Handler(BaseHTTPRequestHandler):
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             subprocess.Popen(["sudo", "ip", "neigh", "flush", "all"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            self.app.log.info("✅ Logs do sistema limpos", extra=L("VPN"))
 
             self._json({"sucesso": True, "msg": "VPN desativada - Limpeza realizada"})
         except Exception as e:
+            self.app.log.error(f"[ERRO] Erro ao desativar VPN: {e}", extra=L("VPN"))
+            self._erro(str(e), 500)
+
+    def _post_log(self, d, tok):
+        """Recebe logs de eventos do cliente JavaScript e armazena na memória"""
+        try:
+            msg = d.get("msg", "")
+            timestamp = d.get("timestamp", "")
+            if msg:
+                # Registra no sistema de logging do servidor
+                self.app.log.info(f"[CLIENT] {msg}", extra=L("JAVASCRIPT"))
+            self._json({"ok": True})
+        except Exception as e:
+            self.app.log.error(f"Erro ao processar log do cliente: {e}", extra=L("JAVASCRIPT"))
             self._erro(str(e), 500)
 
     def _post_testar_vpn(self, d, tok):
@@ -7725,6 +7619,7 @@ class Handler(BaseHTTPRequestHandler):
         Se SEGURO ✅ → Ativa VPN automaticamente
         Se INSEGURO ❌ → Bloqueia ativação"""
         try:
+            self.app.log.info("📡 POST /api/testar_vpn - Iniciando testes de segurança", extra=L("VPN"))
             testes = {}
             vulnerabilidades = []
 
@@ -7814,6 +7709,9 @@ class Handler(BaseHTTPRequestHandler):
 
             # DECISÃO FINAL: ATIVAR OU BLOQUEAR?
             if vulnerabilidades:
+                self.app.log.warning(f"[EVENTO] Teste de VPN INSEGURO: {len(vulnerabilidades)} vulnerabilidades", extra=L("VPN"))
+                for vuln in vulnerabilidades:
+                    self.app.log.warning(f"  - {vuln}", extra=L("VPN"))
                 self._json({
                     "sucesso": False,
                     "protegido": False,
@@ -7824,6 +7722,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 # ✅ SEGURO! Ativar VPN automaticamente
                 try:
+                    self.app.log.info("[EVENTO] Teste de VPN SEGURO - Ativando VPN automaticamente", extra=L("VPN"))
                     # Executar ativação de VPN
                     script_path = os.path.join(os.path.dirname(__file__), "seguranca_avancada.sh")
                     if os.path.exists(script_path):
@@ -7834,6 +7733,7 @@ class Handler(BaseHTTPRequestHandler):
                     subprocess.Popen(["sudo", "systemctl", "start", "tor"],
                                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     time.sleep(2)
+                    self.app.log.info("✅ VPN ATIVADA AUTOMATICAMENTE após teste seguro", extra=L("VPN"))
 
                     self._json({
                         "sucesso": True,
@@ -7842,6 +7742,7 @@ class Handler(BaseHTTPRequestHandler):
                         "testes": testes
                     })
                 except Exception as e:
+                    self.app.log.error(f"[ERRO] Falha ao ativar VPN após teste seguro: {e}", extra=L("VPN"))
                     self._json({
                         "sucesso": False,
                         "protegido": True,
@@ -7849,6 +7750,7 @@ class Handler(BaseHTTPRequestHandler):
                         "testes": testes
                     })
         except Exception as e:
+            self.app.log.error(f"[ERRO] Erro ao executar testes de VPN: {e}", extra=L("VPN"))
             self._erro(str(e), 500)
 
     def _post_ligar_escuta_root(self, d, tok):
@@ -8345,6 +8247,18 @@ def main():
     if not args.senha:
         args.senha = secrets.token_urlsafe(9)
     log, memlog = configurar_log(args.pasta_base / f"{PREFIXO_SESSAO}logs_servidor", args.verbose)
+
+    # ✅ LOG DE INICIALIZAÇÃO COMPLETO
+    hash_atual = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
+                                cwd=Path(__file__).parent,
+                                capture_output=True, text=True).stdout.strip()
+    log.info(f"✅ SERVIDOR INICIADO", extra=L("STARTUP"))
+    log.info(f"🔧 Hash: {hash_atual or 'desconhecido'}", extra=L("STARTUP"))
+    log.info(f"📦 Versão: {VERSAO}", extra=L("STARTUP"))
+    log.info(f"🐍 Python: {sys.version.split()[0]}", extra=L("STARTUP"))
+    log.info(f"🌐 Host: {args.host}:{args.porta}", extra=L("STARTUP"))
+    log.info(f"👤 Usuário: {args.usuario}", extra=L("STARTUP"))
+    log.info(f"📁 Pasta base: {args.pasta_base}", extra=L("STARTUP"))
     log.info(f"{NOME_APP} v{VERSAO} | Python {sys.version.split()[0]} | pasta base {args.pasta_base}")
 
     if args.analisar_pcap:
@@ -8362,22 +8276,6 @@ def main():
     srv.daemon_threads = True
     url = f"http://{'127.0.0.1' if args.host in ('0.0.0.0', '') else args.host}:{args.porta}"
     banner(args, url)
-
-    # 📝 Registrar inicialização no log de sessão
-    app.session_logger.registrar("inicio", f"SERVIDOR INICIADO v{VERSAO}")
-    app.session_logger.registrar("url", f"Rodando em {url}")
-
-    # Obter hash do git se disponível
-    try:
-        hash_git = subprocess.run(["git", "rev-parse", "--short", "HEAD"],
-                                  capture_output=True, text=True, timeout=2).stdout.strip()
-        if hash_git:
-            app.session_logger.registrar("hash", f"Hash: {hash_git}")
-    except:
-        pass
-
-    app.session_logger.registrar("usuario", f"Usuário: {args.usuario}")
-
     if not app.html.exists():
         log.warning(f"Interface {ARQ_INTERFACE} não encontrada em {app.html.parent}")
 
@@ -8385,25 +8283,26 @@ def main():
         if app.encerrando:
             return
         app.encerrando = True
-        app.session_logger.registrar("encerrado", "SERVIDOR ENCERRADO")
+        log.info("⏹️ SERVIDOR ENCERRAMENTO INICIADO", extra=L("SHUTDOWN"))
         log.info("Encerrando servidor...")
 
         # Desligar Tor automaticamente
         try:
             subprocess.run(["sudo", "systemctl", "stop", "tor"],
                          timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            log.info("Tor desligado automaticamente.")
-            app.session_logger.registrar("tor", "Tor desligado")
+            log.info("✅ Tor desligado automaticamente.", extra=L("VPN"))
         except:
             try:
                 subprocess.run(["sudo", "pkill", "-9", "tor"],
                              timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            except:
-                pass
+                log.info("✅ Tor encerrado via pkill.", extra=L("VPN"))
+            except Exception as e:
+                log.warning(f"⚠️ Erro ao desligar Tor: {e}", extra=L("VPN"))
 
         try:
             app.cap.parar("servidor encerrado")
         finally:
+            log.info("🔚 SERVIDOR ENCERRADO", extra=L("SHUTDOWN"))
             threading.Thread(target=srv.shutdown, daemon=True).start()
 
     signal.signal(signal.SIGINT, encerrar)
