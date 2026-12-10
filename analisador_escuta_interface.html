@@ -7846,8 +7846,46 @@ function scrollParaEvilTwin() {
         await post("/api/resumir_vpn", {});
         if (window.toast) toast("▶ VPN retomada", "var(--ambar)");
       } else {
+        // Ativar VPN + mostrar cronômetro com verificações
         await post("/api/ativar_vpn", {});
-        if (window.toast) toast("✅ VPN ligada - 2 camadas (VPN→Tor)", "var(--verde)");
+
+        // Polling do status com cronômetro
+        let checkInterval;
+        checkInterval = setInterval(async () => {
+          try {
+            const response = await fetch("/api/status_vpn?token=" + (window.auth_token || ""));
+            if (!response.ok) return;
+
+            const data = await response.json();
+            const tempo = data.tempo_segundos || 0;
+
+            // Atualizar botão com cronômetro
+            btn.textContent = `⏳ ${tempo}s`;
+
+            // Mostrar resultado das verificações
+            if (data.verificacoes) {
+              if (data.verificacoes.tor && !data.verificacoes.tor.includes("Verificando"))
+                if (window.toast) toast(`🔗 Tor: ${data.verificacoes.tor}`, "var(--azul)");
+              if (data.verificacoes.mac && !data.verificacoes.mac.includes("Verificando"))
+                if (window.toast) toast(`📱 MAC: ${data.verificacoes.mac}`, "var(--azul)");
+              if (data.verificacoes.ip && !data.verificacoes.ip.includes("Verificando"))
+                if (window.toast) toast(`🌍 IP: ${data.verificacoes.ip}`, "var(--azul)");
+              if (data.verificacoes.firewall && !data.verificacoes.firewall.includes("Verificando"))
+                if (window.toast) toast(`🔥 FW: ${data.verificacoes.firewall}`, "var(--azul)");
+            }
+
+            // Se terminou
+            if (data.estado === "ligada" && tempo > 2) {
+              clearInterval(checkInterval);
+              if (window.toast) toast("✅ PROTEÇÃO COMPLETA VERIFICADA!", "var(--verde)");
+            }
+          } catch (e) {
+            // Erro no polling
+          }
+        }, 500);
+
+        // Parar polling após 30 segundos
+        setTimeout(() => { clearInterval(checkInterval); }, 30000);
       }
       vpnEstado = "ligada";
     } catch (e) {

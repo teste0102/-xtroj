@@ -7071,38 +7071,103 @@ class Handler(BaseHTTPRequestHandler):
         })
 
     # 🛡️ ENDPOINTS VPN/SEGURANÇA
-    def _post_ativar_vpn(self, d, tok):
-        """Ativa VPN: Apenas iniciar Tor RAPIDAMENTE (sem testes bloqueantes)"""
+    def _verificar_vpn_background(self):
+        """Verifica VPN em background (não bloqueia requisição HTTP)"""
+        self.app.vpn_verificacoes = {
+            "tor": "⏳ Verificando...",
+            "mac": "⏳ Verificando...",
+            "ip": "⏳ Verificando...",
+            "firewall": "⏳ Verificando..."
+        }
+
         try:
-            # 1. Iniciar Tor (NÃO BLOQUEIA!)
+            # 1. Verificar Tor
+            try:
+                result = subprocess.run(["curl", "-s", "--max-time", "5", "https://check.torproject.org/api/ip"],
+                                       capture_output=True, text=True, timeout=7)
+                data = json.loads(result.stdout or "{}")
+                is_tor = data.get("IsTor", False)
+                self.app.vpn_verificacoes["tor"] = "✅ ATIVO" if is_tor else "⚠️ Conectando"
+            except:
+                self.app.vpn_verificacoes["tor"] = "⚠️ Verificando"
+
+            # 2. Verificar MAC
+            try:
+                result = subprocess.run(["ip", "link", "show", "wlan0"],
+                                       capture_output=True, text=True)
+                mac_lines = [l for l in result.stdout.split('\n') if 'link/ether' in l]
+                if mac_lines:
+                    mac = mac_lines[0].split()[-1]
+                    self.app.vpn_verificacoes["mac"] = f"✅ {mac}"
+                else:
+                    self.app.vpn_verificacoes["mac"] = "⚠️ Não encontrado"
+            except:
+                self.app.vpn_verificacoes["mac"] = "⚠️ Erro"
+
+            # 3. Verificar IP
+            try:
+                result = subprocess.run(["curl", "-s", "--max-time", "5", "https://ipinfo.io/json"],
+                                       capture_output=True, text=True, timeout=7)
+                info = json.loads(result.stdout or "{}")
+                ip = info.get("ip", "?")
+                pais = info.get("country", "?")
+                self.app.vpn_verificacoes["ip"] = f"✅ {ip} ({pais})"
+            except:
+                self.app.vpn_verificacoes["ip"] = "⚠️ Verificando"
+
+            # 4. Verificar Firewall
+            try:
+                result = subprocess.run(["sudo", "iptables", "-L", "-n"],
+                                       capture_output=True, text=True, timeout=5)
+                has_drop = "DROP" in result.stdout or "REJECT" in result.stdout
+                self.app.vpn_verificacoes["firewall"] = "✅ DROP policy" if has_drop else "⚠️ Padrão"
+            except:
+                self.app.vpn_verificacoes["firewall"] = "⚠️ Sem permissão"
+
+            self.app.vpn_estado = "ligada"
+        except Exception as e:
+            self.app.vpn_verificacoes["erro"] = str(e)
+
+    def _post_ativar_vpn(self, d, tok):
+        """Ativa VPN: Retorna imediatamente + verifica em background com cronômetro"""
+        try:
+            # 1. Iniciar Tor RÁPIDO
             try:
                 subprocess.run(["sudo", "systemctl", "start", "tor"],
-                             timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                             timeout=2, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             except:
                 subprocess.Popen(["sudo", "tor", "--quiet"],
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
-            # Responder IMEDIATAMENTE (Tor inicia em background)
+            # 2. Iniciar verificações em background (NÃO BLOQUEIA!)
+            self.app.vpn_tempo_inicio = time.time()
+            self.app.vpn_estado = "verificando"
+            thread = threading.Thread(target=self._verificar_vpn_background, daemon=True)
+            thread.start()
+
+            # 3. Retornar IMEDIATAMENTE
             self._json({
                 "sucesso": True,
-                "msg": "✅ VPN ligada - Tor iniciando...",
-                "status": "tor_ativado"
+                "msg": "⏳ Verificando proteção... Aguarde o cronômetro",
+                "status": "verificando"
             })
         except Exception as e:
             self._erro(f"Erro ao ativar VPN: {e}", 500)
-                                                     text=True, stderr=subprocess.DEVNULL)
-                ipv6_count = ipv6_output.count("inet6")
-                status["ipv6"] = "✅ Desabilitado" if ipv6_count <= 1 else f"⚠️ {ipv6_count} endereços"
-            except:
-                status["ipv6"] = "⚠️ Erro ao verificar"
 
-            # Compilar resposta completa
+    def _get_status_vpn(self, d, tok):
+        """Retorna status atual da VPN com cronômetro (para polling do frontend)"""
+        try:
+            tempo_decorrido = 0
+            if hasattr(self.app, 'vpn_tempo_inicio') and self.app.vpn_tempo_inicio:
+                tempo_decorrido = int(time.time() - self.app.vpn_tempo_inicio)
+
+            verificacoes = getattr(self.app, 'vpn_verificacoes', {})
+            estado = getattr(self.app, 'vpn_estado', 'desligada')
+
             self._json({
-                "sucesso": True,
-                "ip": ip,
-                "pais": pais,
-                "msg": "🛡️ PROTEÇÃO COMPLETA ATIVADA",
-                "status": status
+                "estado": estado,
+                "tempo_segundos": tempo_decorrido,
+                "verificacoes": verificacoes
             })
         except Exception as e:
             self._erro(str(e), 500)
