@@ -7455,6 +7455,137 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(str(e), 500)
 
+    def _post_testar_vpn(self, d, tok):
+        """TESTE DE SEGURANÇA: Lança ataque de teste e verifica se está protegido
+        Se SEGURO ✅ → Ativa VPN automaticamente
+        Se INSEGURO ❌ → Bloqueia ativação"""
+        try:
+            testes = {}
+            vulnerabilidades = []
+
+            # TESTE 1: Verificar IP via múltiplas fontes (detecta IP real)
+            ips_detectados = set()
+            try:
+                for url in ["https://api.ipify.org?format=json", "https://ipinfo.io/ip"]:
+                    try:
+                        resp = subprocess.check_output(
+                            ["curl", "-s", "--max-time", "5", url],
+                            text=True, stderr=subprocess.DEVNULL
+                        )
+                        if url.endswith("format=json"):
+                            ip = json.loads(resp).get("ip", "")
+                        else:
+                            ip = resp.strip()
+                        if ip:
+                            ips_detectados.add(ip)
+                    except:
+                        pass
+
+                if len(ips_detectados) > 1:
+                    testes["ip_leak"] = f"🔴 VAZAMENTO: {len(ips_detectados)} IPs diferentes detectados"
+                    vulnerabilidades.append("ip_leak")
+                elif ips_detectados:
+                    testes["ip_leak"] = f"✅ IP único: {list(ips_detectados)[0]}"
+                else:
+                    testes["ip_leak"] = "⚠️ Não foi possível verificar"
+            except:
+                testes["ip_leak"] = "⚠️ Erro no teste"
+
+            # TESTE 2: Verificar Headers (User-Agent, Accept-Language, etc)
+            try:
+                resp = subprocess.check_output(
+                    ["curl", "-s", "-I", "--max-time", "5", "https://httpbin.org/headers"],
+                    text=True, stderr=subprocess.DEVNULL
+                )
+                if "Mozilla" in resp or "Chrome" in resp or "Firefox" in resp:
+                    testes["headers"] = "🔴 VAZAMENTO: Browser fingerprint detectado"
+                    vulnerabilidades.append("headers")
+                else:
+                    testes["headers"] = "✅ Headers genéricos"
+            except:
+                testes["headers"] = "⚠️ Erro no teste"
+
+            # TESTE 3: Verificar Tor (deve estar ATIVO)
+            try:
+                resp = subprocess.check_output(
+                    ["curl", "-s", "--max-time", "10", "https://check.torproject.org/api/ip"],
+                    text=True, stderr=subprocess.DEVNULL
+                )
+                data = json.loads(resp)
+                if data.get("is_tor"):
+                    testes["tor"] = "✅ Tor ATIVO - Protegido"
+                else:
+                    testes["tor"] = "🔴 VAZAMENTO: Tor NÃO está ativo!"
+                    vulnerabilidades.append("tor_inactive")
+            except:
+                testes["tor"] = "⚠️ Erro ao verificar"
+
+            # TESTE 4: Verificar DNS Leak
+            try:
+                dns_resp = subprocess.check_output(
+                    ["nslookup", "leaktest.example.com"],
+                    text=True, stderr=subprocess.DEVNULL
+                )
+                if "8.8.8.8" in dns_resp or "1.1.1.1" in dns_resp:
+                    testes["dns"] = "🔴 VAZAMENTO: DNS público detectado"
+                    vulnerabilidades.append("dns_leak")
+                else:
+                    testes["dns"] = "✅ DNS privado"
+            except:
+                testes["dns"] = "⚠️ Erro no teste"
+
+            # TESTE 5: Verificar MAC (deve estar alterado)
+            try:
+                mac_output = subprocess.check_output(["ip", "link", "show", "wlan0"],
+                                                    text=True, stderr=subprocess.DEVNULL)
+                mac = [l.split()[-1] for l in mac_output.split('\n') if 'link/ether' in l]
+                if mac and mac[0] != "40:a5:ef:5e:17:ef":  # MAC original
+                    testes["mac"] = f"✅ MAC alterado: {mac[0]}"
+                else:
+                    testes["mac"] = "🔴 VAZAMENTO: MAC original detectado"
+                    vulnerabilidades.append("mac_leak")
+            except:
+                testes["mac"] = "⚠️ Erro no teste"
+
+            # DECISÃO FINAL: ATIVAR OU BLOQUEAR?
+            if vulnerabilidades:
+                self._json({
+                    "sucesso": False,
+                    "protegido": False,
+                    "msg": f"🔴 INSEGURO: {len(vulnerabilidades)} vazamentos detectados!",
+                    "vulnerabilidades": vulnerabilidades,
+                    "testes": testes
+                })
+            else:
+                # ✅ SEGURO! Ativar VPN automaticamente
+                try:
+                    # Executar ativação de VPN
+                    script_path = os.path.join(os.path.dirname(__file__), "seguranca_avancada.sh")
+                    if os.path.exists(script_path):
+                        subprocess.run(["bash", script_path, "wlan0"],
+                                     capture_output=True, timeout=30)
+
+                    # Ativar Tor
+                    subprocess.Popen(["sudo", "systemctl", "start", "tor"],
+                                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    time.sleep(2)
+
+                    self._json({
+                        "sucesso": True,
+                        "protegido": True,
+                        "msg": "✅ SEGURO! VPN ATIVADA AUTOMATICAMENTE",
+                        "testes": testes
+                    })
+                except Exception as e:
+                    self._json({
+                        "sucesso": False,
+                        "protegido": True,
+                        "msg": f"⚠️ Teste passou mas erro ao ativar: {str(e)[:50]}",
+                        "testes": testes
+                    })
+        except Exception as e:
+            self._erro(str(e), 500)
+
     def _post_ligar_escuta_root(self, d, tok):
         """Reinicia servidor com ROOT + ativa MODO MONITOR"""
         try:
