@@ -7453,6 +7453,43 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._erro(500, f"Erro ao obter stats GPU: {e}")
 
+    # User-Agents aleatórios para evitar fingerprinting
+    USER_AGENTS = [
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:121.0) Gecko/20100101 Firefox/121.0",
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Safari/605.1.15",
+        "Mozilla/5.0 (X11; Linux x86_64; rv:121.0) Gecko/20100101 Firefox/121.0",
+        "Mozilla/5.0 (iPhone; CPU iPhone OS 17_2 like Mac OS X) AppleWebKit/605.1.15",
+        "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+    ]
+
+    def _get_random_user_agent(self):
+        """Retorna User-Agent aleatório para evitar fingerprinting"""
+        return secrets.choice(self.USER_AGENTS)
+
+    def _post_rotacionar_tor(self, d, tok):
+        """Rotaciona para novo nó Tor (novo IP)"""
+        try:
+            subprocess.run(["sudo", "systemctl", "restart", "tor"],
+                         timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(3)
+
+            # Verificar novo IP
+            try:
+                response = subprocess.check_output(
+                    ["curl", "-s", "--max-time", "10", "https://check.torproject.org/api/ip"],
+                    text=True, timeout=15, stderr=subprocess.DEVNULL
+                )
+                data = json.loads(response)
+                novo_ip = data.get("IP", "?")
+                self._json({"sucesso": True, "msg": f"✅ Novo nó Tor ativado - IP: {novo_ip}"})
+            except:
+                self._json({"sucesso": True, "msg": "✅ Novo nó Tor ativado"})
+        except Exception as e:
+            self._erro(f"Erro ao rotacionar Tor: {e}", 500)
+
     def _post_desativar_vpn(self, d, tok):
         """Desativa VPN e limpa rastros"""
         try:
