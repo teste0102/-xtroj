@@ -7093,11 +7093,27 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 status["seguranca_script"] = "⚠️ Script não encontrado"
 
-            # 2. Iniciar Tor (redundante, mas garante)
-            subprocess.Popen(["sudo", "systemctl", "start", "tor"],
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            time.sleep(1)
-            status["tor"] = "✅ Ativado"
+            # 2. Iniciar Tor (tenta systemctl primeiro, depois comando direto)
+            try:
+                subprocess.run(["sudo", "systemctl", "start", "tor"],
+                             timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except:
+                # Se systemctl falhar, iniciar Tor diretamente
+                subprocess.Popen(["sudo", "tor", "--quiet"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            time.sleep(3)
+
+            # Verificar se Tor realmente está rodando
+            try:
+                tor_response = subprocess.check_output(
+                    ["curl", "-s", "--max-time", "10", "https://check.torproject.org/api/ip"],
+                    text=True, timeout=15, stderr=subprocess.DEVNULL
+                )
+                tor_data = json.loads(tor_response)
+                is_tor = tor_data.get("IsTor", False)
+                status["tor"] = "✅ ATIVO (Tor conectado)" if is_tor else "⚠️ Tor iniciado (conectando...)"
+            except:
+                status["tor"] = "⚠️ Tor iniciado (verificação pendente)"
 
             # 3. Verificar MAC alterado
             try:
