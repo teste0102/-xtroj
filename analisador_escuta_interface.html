@@ -3054,7 +3054,7 @@ $("#btnIniciar").onclick = async () => {
     $("#inpAlvo").value = ""; // Limpar campo visual também
 
     // ===== AÇÃO 1: Enviar solicitação de início =====
-    toast(`⏳ Iniciando escuta...`, "var(--ciano)", 5000);
+    toast(`⏳ Iniciando escuta...`, "var(--verde)");
 
     const d = await post("/api/iniciar", {
       interface: $("#selIface").value, filtro_bpf: $("#inpBpf").value.trim(),
@@ -3066,14 +3066,14 @@ $("#btnIniciar").onclick = async () => {
     await new Promise(resolve => setTimeout(resolve, 1500));
 
     // ===== AÇÃO 2: Atualizar status (escuta está rodando) =====
-    toast(`✅ Escuta ativa! Coletando pacotes...`, "var(--verde)", 4000);
+    toast(`✅ Escuta ativa! Coletando pacotes...`, "var(--verde)");
     limparLocal(); S.lf = null; atualizarStatus(d.status);
 
     // ===== WAIT 1-2s: Aguarda coleta inicial =====
     await new Promise(resolve => setTimeout(resolve, 1200));
 
     // ===== AÇÃO 3: Mostrar status final e reconectar =====
-    toast(`📊 Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`, "var(--verde)", 5000);
+    toast(`📊 Escuta iniciada em ${d.status.interface} → ${d.status.pasta}`, "var(--verde)");
     reconectar(); atualizarModo();
 
     // ⚡ BONUS: Atualizar redes rapidamente de novo após 500ms (para aparecer as redes!)
@@ -3108,7 +3108,7 @@ $("#btnAutoParar").onclick = async () => {
   $("#btnAutoParar").disabled = true;
   try {
     const d = await post("/api/parar"); atualizarStatus(d.status);
-    toast(`Escuta parada: ${fmtN(d.status.pacotes)} pacotes. Leitura final gravada em ${d.status.pasta}`, "var(--verde)", 8000);
+    toast(`Escuta parada: ${fmtN(d.status.pacotes)} pacotes. Leitura final gravada em ${d.status.pasta}`, "var(--verde)");
     if (AUTO_IFACE) { await post("/api/wifi_modo", {interface: AUTO_IFACE, modo: "normal"}); AUTO_IFACE = null; }
     reconectar(); atualizarModo();
   } catch (e) { toast(e.message, "var(--vermelho)"); }
@@ -3135,7 +3135,7 @@ $("#btnParar").onclick = async () => {
     await new Promise(resolve => setTimeout(resolve, 1200));
 
     // ===== AÇÃO 3: Mostrar resultado final =====
-    toast(`✅ Escuta parada: ${fmtN(d.status.pacotes)} pacotes gravados!`, "var(--verde)", 5000);
+    toast(`✅ Escuta parada: ${fmtN(d.status.pacotes)} pacotes gravados!`, "var(--verde)");
     carregarSessoes(); S.lf = null;
 
     // ===== WAIT: Se for aba de leitura, carrega resultado =====
@@ -3204,7 +3204,7 @@ async function reescanearRedes() {
     atualizarStatus(d.status);
     limparLocal();
 
-    toast(`✅ Scan reiniciado em MODO MONITOR! Redes vão aparecer novamente...`, "var(--verde)", 3000);
+    toast(`✅ Scan reiniciado em MODO MONITOR! Redes vão aparecer novamente...`, "var(--verde)");
 
   } catch (e) {
     toast(`❌ Erro: ${e.message}`, "var(--vermelho)");
@@ -3220,7 +3220,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
   $("#btnAtaqueCompleto").disabled = true;
   try {
     // ETAPA 1: Inicia Escuta Passiva (mesmo que btnIniciar)
-    toast(`🎬 FLUXO: iniciando escuta passiva...`, "var(--roxo)", 4000);
+    toast(`🎬 FLUXO: iniciando escuta passiva...`, "var(--verde)");
     const mn = monNome();
     if (mn && $("#selIface").value !== mn) toast(`Atenção: modo monitor em ${mn}, mas escuta em "${$("#selIface").value}".`, "var(--ambar)");
 
@@ -3231,7 +3231,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     });
 
     await new Promise(resolve => setTimeout(resolve, 1500));
-    toast(`✅ Escuta ativa em ${d.status.interface}`, "var(--verde)", 3000);
+    toast(`✅ Escuta ativa em ${d.status.interface}`, "var(--verde)");
     limparLocal(); S.lf = null; atualizarStatus(d.status);
 
     // ETAPA 2: Muda para aba Evil Live
@@ -3239,7 +3239,7 @@ $("#btnAtaqueCompleto").onclick = async () => {
     const evilBtn = document.querySelector('.aba[data-tab="evil"]');
     if (evilBtn) evilBtn.click();
 
-    toast(`⚡ PRÓXIMO: preencha BSSID/Canal/Wordlist na aba Evil Live (veja ao lado) e clique em [INICIAR SEQUÊNCIA]`, "var(--ciano)", 10000);
+    toast(`⚡ PRÓXIMO: preencha BSSID/Canal/Wordlist na aba Evil Live (veja ao lado) e clique em [INICIAR SEQUÊNCIA]`, "var(--verde)");
     reconectar(); atualizarModo();
 
     // ⚡ Atualizar redes rapidamente para aparecerem na aba Modo
@@ -3252,13 +3252,13 @@ $("#btnAtaqueCompleto").onclick = async () => {
         const status = await api("/api/status_sequencia_wpa2");
         if (status && status.status === "completo") {
           clearInterval(monitorEvilLive);
-          toast(`🎉 Ataque concluído! Resultado: ${status.resultado || 'processando...'}`, "var(--verde)", 7000);
+          toast(`🎉 Ataque concluído! Resultado: ${status.resultado || 'processando...'}`, "var(--verde)");
 
           // ETAPA 4: Muda para Leitura Final automaticamente
           await new Promise(resolve => setTimeout(resolve, 1000));
           const leituraBtn = document.querySelector('.aba[data-tab="leitura"]');
           if (leituraBtn) leituraBtn.click();
-          toast(`📊 Review aberto! Veja pacotes capturados durante todo o ataque`, "var(--verde)", 5000);
+          toast(`📊 Review aberto! Veja pacotes capturados durante todo o ataque`, "var(--verde)");
           $("#btnAtaqueCompleto").disabled = false;
         }
       } catch (e) {
@@ -3771,7 +3771,7 @@ function ligarHex(el, p) {
   }));
   $$("[data-copia]", el).forEach(bt => bt.onclick = async () => {
     const t = bt.dataset.copia === "hex" ? p.hex.match(/../g).join(" ") : [...b].map(c => c >= 32 && c < 127 ? String.fromCharCode(c) : ".").join("");
-    try { await navigator.clipboard.writeText(t); toast("Copiado para a área de transferência", "var(--ciano)", 2000); } catch { toast("Clipboard indisponível neste contexto", "var(--ambar)"); }
+    try { await navigator.clipboard.writeText(t); toast("Copiado para a área de transferência", "var(--verde)"); } catch { toast("Clipboard indisponível neste contexto", "var(--ambar)"); }
   });
 }
 document.addEventListener("keydown", ev => {
@@ -3930,7 +3930,7 @@ $$("[data-exp]").forEach(b => b.onclick = async () => {
     const blob = await r.blob(), nome = (r.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "exportacao." + fmt;
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     const salvo = decodeURIComponent(r.headers.get("X-Arquivo-Salvo") || "");
-    toast(`${fmt.toUpperCase()} exportado (${fmtB(blob.size)})${salvo ? " e salvo em " + salvo : ""}`, "var(--ciano)", 7000);
+    toast(`${fmt.toUpperCase()} exportado (${fmtB(blob.size)})${salvo ? " e salvo em " + salvo : ""}`, "var(--verde)");
   } catch (e) { toast("Falha na exportação: " + e.message, "var(--vermelho)"); }
   finally { b.disabled = false; }
 });
@@ -4102,7 +4102,7 @@ $("#mdMon").onclick = async () => {
       try {
         b.textContent = "Ligando VPN…";
         await post("/api/ativar_vpn", {});
-        toast(`🔐 VPN ativada automaticamente. Modo escuta pronto!`, "var(--verde)", 3000);
+        toast(`🔐 VPN ativada automaticamente. Modo escuta pronto!`, "var(--verde)");
         b.textContent = "🎧 MODO ESCUTA";
       } catch (e) {
         toast(`⚠️ VPN: ${e.message}`, "var(--ambar)");
@@ -4440,7 +4440,7 @@ $$("[data-lf]").forEach(b => b.onclick = async () => {
 $("#lfCopiar").onclick = async () => {
   try {
     const r = await api("/api/leitura_final?formato=txt", {bruto: true}); const t = await r.text();
-    await navigator.clipboard.writeText(t); toast("Leitura final copiada (texto)", "var(--ciano)", 2500);
+    await navigator.clipboard.writeText(t); toast("Leitura final copiada (texto)", "var(--verde)");
   } catch { toast("Clipboard indisponível neste contexto — use ⤓ TXT", "var(--ambar)"); }
 };
 $("#lfAtualizar").onclick = carregarLeitura;
@@ -7010,7 +7010,7 @@ function scrollParaEvilTwin() {
       reconectar();
       atualizarModo();
 
-      if (window.toast) toast("✅ Review Automático ativado! Aguardando redes...", "var(--verde)", 3000);
+      if (window.toast) toast("✅ Review Automático ativado! Aguardando redes...", "var(--verde)");
 
       // ⏳ ESPERAR redes aparecerem, depois INICIAR ATAQUE AUTOMATICAMENTE
       let tentativas = 0;
@@ -7023,7 +7023,7 @@ function scrollParaEvilTwin() {
 
         if (temRedes && bssidValido) {
           clearInterval(esperarRedes);
-          if (window.toast) toast("🎯 Iniciando ataque automaticamente...", "var(--amarelo)", 2000);
+          if (window.toast) toast("🎯 Iniciando ataque automaticamente...", "var(--verde)");
           // ✅ CHAMAR A OPÇÃO AUTOMÁTICA (Opção A ou B)
           if (op === 'A') {
             window.iniciarSequenciaEvil_A();
@@ -7104,7 +7104,7 @@ function scrollParaEvilTwin() {
       if (logEl) logEl.innerHTML += "<br>" + (result.mensagem || "✅ SEQUÊNCIA INICIADA!");
       if (logEl) logEl.innerHTML += "<br>🔄 Polling iniciado (atualizando a cada 2s…)";
 
-      if (window.toast) toast("✅ Opção A iniciada! Acompanhe abaixo…", "var(--verde)", 5000);
+      if (window.toast) toast("✅ Opção A iniciada! Acompanhe abaixo…", "var(--verde)");
 
       // ⏱️ Resetar timer
       resetarTimer();
@@ -7255,7 +7255,7 @@ function scrollParaEvilTwin() {
               logEl.innerHTML += `<br>⏱️ Tempo total: ${tempoTotal}s`;
             }
 
-            if (window.toast) toast(`🔑 SENHA ENCONTRADA: ${senhaEncontrada}`, "var(--verde)", 10000);
+            if (window.toast) toast(`🔑 SENHA ENCONTRADA: ${senhaEncontrada}`, "var(--verde)");
           }
           else if (evento === "erro") {
             const msg = dados.mensagem || "Erro desconhecido";
@@ -7348,7 +7348,7 @@ function scrollParaEvilTwin() {
         window.iniciarPollingGPUStats();
         console.log("🔄 Polling GPU stats iniciado");
       }
-      if (window.toast) toast("✅ Opção B iniciada! Acompanhe em 🔥 BRUTE FORCE…", "var(--verde)", 5000);
+      if (window.toast) toast("✅ Opção B iniciada! Acompanhe em 🔥 BRUTE FORCE…", "var(--verde)");
     } catch (e) {
       pararPolling();
       if (logEl) logEl.innerHTML += "<br>❌ " + e.message;
@@ -7564,7 +7564,7 @@ function scrollParaEvilTwin() {
     window.BF_FROM_REVIEW = escolha;
 
     console.log("🎯 Review escolhido:", escolha);
-    if (window.toast) toast("Escolha operação: A (Evil Twin) ou B (Deauth→Crack)", "var(--ciano)", 5000);
+    if (window.toast) toast("Escolha operação: A (Evil Twin) ou B (Deauth→Crack)", "var(--verde)");
   };
 
   window.executarBruteForcaComEscolha = function(escolha) {
@@ -7842,7 +7842,7 @@ function scrollParaEvilTwin() {
         if (window.toast) toast("▶ VPN retomada", "var(--ambar)");
       } else {
         await post("/api/ativar_vpn", {});
-        if (window.toast) toast("✅ VPN ligada - 2 camadas (VPN→Tor)", "var(--verde)", 5000);
+        if (window.toast) toast("✅ VPN ligada - 2 camadas (VPN→Tor)", "var(--verde)");
       }
       vpnEstado = "ligada";
     } catch (e) {
@@ -7880,7 +7880,7 @@ function scrollParaEvilTwin() {
     try {
       await post("/api/desativar_vpn", {});
       vpnEstado = "desligada";
-      if (window.toast) toast("🧹 VPN desligada - Limpeza realizada", "var(--dim)", 3000);
+      if (window.toast) toast("🧹 VPN desligada - Limpeza realizada", "var(--verde)");
     } catch (e) {
       if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
     } finally {
@@ -7929,7 +7929,7 @@ function scrollParaEvilTwin() {
         btn.textContent = "🟢 LIGANDO...";
 
         await post("/api/ligar", {});
-        if (window.toast) toast("🟢 Ligando servidor...", "var(--verde)", 5000);
+        if (window.toast) toast("🟢 Ligando servidor...", "var(--verde)");
 
         reconectarServidor(btn);
       }
@@ -8149,7 +8149,7 @@ function scrollParaEvilTwin() {
         if (data.senha_encontrada) {
           document.getElementById("dashB_senha").textContent = data.senha_encontrada;
           document.getElementById("dashB_senha").style.color = "var(--verde)";
-          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)", 10000);
+          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)");
         }
 
         document.getElementById("dashB_ssid").textContent = data.ssid || "—";
@@ -8219,7 +8219,7 @@ function scrollParaEvilTwin() {
         if (data.senha_encontrada) {
           document.getElementById("bfDash_senha").textContent = data.senha_encontrada;
           document.getElementById("bfDash_senha").style.color = "var(--verde)";
-          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)", 10000);
+          if (window.toast) toast("🎉 SENHA ENCONTRADA: " + data.senha_encontrada, "var(--verde)");
         }
 
         // ✅ ATUALIZAR LOG EM TEMPO REAL
@@ -8530,7 +8530,7 @@ function scrollParaEvilTwin() {
         if (data.status === "erro" && data.resultado) {
           errorDisplay.style.display = "block";
           errorMsg.textContent = data.resultado;
-          if (window.toast) window.toast(`❌ Erro: ${data.resultado}`, "var(--vermelho)", 10000);
+          if (window.toast) window.toast(`❌ Erro: ${data.resultado}`, "var(--verde)");
         } else {
           errorDisplay.style.display = "none";
         }
