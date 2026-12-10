@@ -453,7 +453,7 @@ nav.abas, nav#abas {
   <header class="topo">
     <div class="marca">
       <div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12h4l3-8 4 16 3-8h6"/></svg></div>
-      <div><b>ANALISADOR · MODO ESCUTA</b><small id="hostInfo" title="Hash do commit: 18fce1c">🔧 684771d · conectando…</small></div>
+      <div><b>ANALISADOR · MODO ESCUTA</b><small id="hostInfo" title="Hash do commit: 18fce1c">🔧 35af9ed · conectando…</small></div>
     </div>
     <span class="pill" id="pillEstado" title="Estado da escuta (tcpdump)"><span class="ponto"></span><span id="txtEstado">PARADO</span></span>
     <span class="pill alvo hidden" id="pillAlvo" title="Alvo MAC ativo: tudo que não for destes MACs é descartado"></span>
@@ -1806,7 +1806,7 @@ Aguardando captura…
             <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px">
               <!-- GPU Util -->
               <div>
-                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔧 684771dGPU Util</div>
+                <div style="font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">🔧 35af9edGPU Util</div>
                 <div style="font-size:18px;font-weight:bold;color:#ffff00" id="gpuDash_util">0%</div>
                 <div style="background:var(--bg3);border-radius:4px;height:8px;overflow:hidden;margin:6px 0">
                   <div id="gpuDash_util_bar" style="height:100%;width:0%;background:linear-gradient(90deg,#00ff00,#ffff00,#ff6600);transition:width 0.3s"></div>
@@ -3791,7 +3791,7 @@ class TabelaVirtual {
     const chave = "tabela_" + (el.id || "default");
     try {
       const salvo = JSON.parse(localStorage.getItem(chave));
-      // 🔧 684771dFIX: Validar que TODA coluna salva tem a função 'f' antes de usar
+      // 🔧 35af9edFIX: Validar que TODA coluna salva tem a função 'f' antes de usar
       if (salvo && salvo.length === cols.length && salvo.every(col => typeof col.f === 'function')) {
         this.cols = salvo;
       } else if (salvo && salvo.length === cols.length) {
@@ -4376,7 +4376,7 @@ $("#mdMon").onclick = async () => {
   let ok = await trocarModo({interface: nome, modo: "monitor", canal: canal ? +canal : null},
     `MODO ESCUTA ativado na placa ${nome.replace(/mon$/, "")}${canal ? " (canal " + canal + ")" : ""}. Próximo: clique ▶ INICIAR ESCUTA (passo 4).`);
 
-  // 🔧 684771dSe falhou, tenta reiniciar a placa e retry
+  // 🔧 35af9edSe falhou, tenta reiniciar a placa e retry
   if (!ok) {
     b.textContent = "Reiniciando placa…";
     toast(`⚠️ Modo escuta enroscou. Reiniciando placa ${nome}…`, "var(--ambar)");
@@ -5843,7 +5843,7 @@ function validarMAC(mac) {
 }
 
 function injetarPacote() {
-    // 🔧 684771dPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que campos essenciais estejam preenchidos
+    // 🔧 35af9edPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que campos essenciais estejam preenchidos
     let tipo = document.getElementById('tipoInjecao').value.trim();
     let bssid = document.getElementById('bssidInjecao').value.trim();
     // 🔄 Verificar modo de canal (hop ou fixo) - DEFAULT: hop para aireplay-ng funcionar
@@ -5890,7 +5890,7 @@ function injetarPacote() {
 }
 
 function enviarDisassoc() {
-    // 🔧 684771dPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID esteja preenchido
+    // 🔧 35af9edPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID esteja preenchido
     let bssid = document.getElementById('bssidDisassoc').value.trim();
     let mac = document.getElementById('macEstacao').value.trim();
     // 🔄 Verificar modo de canal (hop ou fixo) - DEFAULT: hop para aireplay-ng funcionar
@@ -6356,7 +6356,7 @@ function executarEvilTwinAutomatico(ssid, bssid, canal) {
 async function executarTudo() {
     const divStatus = document.getElementById('statusExecucaoTodo');
 
-    // 🔧 684771dPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID e TIPO estão preenchidos
+    // 🔧 35af9edPRÉ-PREENCHIMENTO AUTOMÁTICO - Garante que BSSID e TIPO estão preenchidos
     const configSalva = carregarConfigSalvasEvilTwin();
     const isValidaSalva = validarConfigEvilTwin(configSalva);
 
@@ -8651,7 +8651,7 @@ function scrollParaEvilTwin() {
   window.pararPollingDashboard = function() {
     if (window.dashboardInterval) clearInterval(window.dashboardInterval);
     window.dashboardInterval = null;
-    // 🔧 684771dFIX: Limpar cronometroInterval também (evitar acúmulo de intervalos)
+    // 🔧 35af9edFIX: Limpar cronometroInterval também (evitar acúmulo de intervalos)
     if (window.cronometroInterval) clearInterval(window.cronometroInterval);
     window.cronometroInterval = null;
     // ✅ Parar polling de estatísticas
