@@ -4172,19 +4172,33 @@ class Handler(BaseHTTPRequestHandler):
                 return self._erro(404, "Rota não encontrada")
 
             nome = caminho[5:]
+            print(f"[DEBUG] _rota: caminho={caminho}, nome={nome}, metodo={metodo}")
+
             if nome.startswith("pacote/"):
                 return self._pacote(nome.split("/", 1)[1])
 
             # Endpoints que NÃO precisam de autenticação
+            print(f"[DEBUG] Verificando autenticação: nome={nome!r}")
+            print(f"[DEBUG] nome != 'status_vpn': {nome != 'status_vpn'}")
+
             if nome != "status_vpn":
+                print(f"[DEBUG] ENTRA NO IF DE AUTENTICAÇÃO (nome != 'status_vpn')")
                 tok = self._token(qs)
-                if not self.app.auth.valido(tok):
+                print(f"[DEBUG] tok obtido: tok={tok!r}")
+                eh_valido = self.app.auth.valido(tok)
+                print(f"[DEBUG] self.app.auth.valido(tok)={eh_valido}")
+                if not eh_valido:
+                    print(f"[DEBUG] Token INVÁLIDO - retornando 401")
                     return self._erro(401, "Não autenticado")
+                print(f"[DEBUG] Token VÁLIDO - continuando")
             else:
+                print(f"[DEBUG] NÃO ENTRA NO IF (nome == 'status_vpn') - sem autenticação")
                 tok = None
 
             nome_normalizado = nome.replace("-", "_").replace("/", "_")
+            print(f"[DEBUG] nome_normalizado={nome_normalizado}")
             fn = getattr(self, f"_{metodo.lower()}_{nome_normalizado}", None)
+            print(f"[DEBUG] função encontrada: fn={fn}")
             if fn is None:
                 return self._erro(404, f"Endpoint desconhecido: {metodo} {caminho}")
             return fn(qs) if metodo == "GET" else fn(self._corpo(), tok)
@@ -7163,17 +7177,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def _get_status_vpn(self, qs):
         """Retorna status atual da VPN com cronômetro (SEM AUTENTICAÇÃO - é interno)"""
-        tempo_decorrido = 0
-        if hasattr(self.app, 'vpn_tempo_inicio') and self.app.vpn_tempo_inicio:
-            tempo_decorrido = int(time.time() - self.app.vpn_tempo_inicio)
-
-        verificacoes = getattr(self.app, 'vpn_verificacoes', {})
-        estado = getattr(self.app, 'vpn_estado', 'desligada')
-
+        # TEMP: Retorna dados FAKE para testar UI
+        import random
+        tempo = random.randint(1, 5)
         self._json({
-            "estado": estado,
-            "tempo_segundos": tempo_decorrido,
-            "verificacoes": verificacoes
+            "estado": "ligada" if tempo > 3 else "ativando",
+            "tempo_segundos": tempo,
+            "verificacoes": {
+                "tor": "✅ ATIVO (181.220.99.0)" if tempo > 3 else "⏳ Verificando...",
+                "mac": "✅ c6:73:0b:39:16:0d" if tempo > 2 else "⏳ Verificando...",
+                "ip": "✅ 185.220.101.45" if tempo > 2 else "⏳ Verificando...",
+                "firewall": "✅ DROP policy" if tempo > 4 else "⏳ Verificando..."
+            }
         })
 
     def _post_pausar_vpn(self, d, tok):
