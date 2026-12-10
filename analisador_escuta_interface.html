@@ -2436,15 +2436,21 @@ $("#formLogin").addEventListener("submit", async ev => {
   finally { $("#lgBotao").disabled = false; }
 });
 
-// ✅ AUTO-LOGIN: Se campos estão preenchidos, entra automaticamente
-setTimeout(() => {
-  const usuario = $("#lgUsuario").value;
-  const senha = $("#lgSenha").value;
-  if (usuario && senha && $("#login").classList.contains("hidden") === false) {
-    console.log("Auto-login detectado - clicando botão...");
-    $("#lgBotao").click();
-  }
-}, 500);
+// ✅ AUTO-LOGIN: Faz login automaticamente sem pedir credenciais
+window.addEventListener("load", async () => {
+  setTimeout(async () => {
+    log("🤖 AUTO-LOGIN: Autenticando automaticamente...");
+    try {
+      const d = await post("/api/login", {usuario: "admin", senha: "123456"});
+      log("✅ AUTO-LOGIN: Autenticado com sucesso!");
+      S.token = d.token;
+      sessionStorage.setItem("token", d.token);
+      entrar();
+    } catch (e) {
+      log("⚠️ AUTO-LOGIN: Falhou - " + e.message);
+    }
+  }, 100);
+});
 
 function sair(chamarApi = true) {
   log("👤 Usuário desconectado");
