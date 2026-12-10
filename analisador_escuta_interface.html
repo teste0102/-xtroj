@@ -74,8 +74,8 @@ button,input,select{font:inherit;color:inherit}
 
 /* ---------------- layout ---------------- */
 #app{display:flex;flex-direction:column;width:100%;height:100vh;overflow:hidden;box-sizing:border-box}
-header.topo{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid var(--line);
-  background:linear-gradient(180deg,var(--panel),var(--bg2));position:sticky;top:2px;z-index:20;flex-wrap:wrap;width:100%;box-sizing:border-box;overflow:visible;min-height:auto}
+header.topo{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,var(--panel),var(--bg2));position:static;flex-wrap:wrap;width:100%;box-sizing:border-box;overflow:visible;min-height:auto}
 .marca{display:flex;align-items:center;gap:10px;min-width:0}
 .logo{width:30px;height:30px;border:1px solid var(--verde2);border-radius:7px;display:grid;place-items:center;color:var(--verde);
   box-shadow:inset 0 0 12px rgba(43,255,136,.15);flex:none}
@@ -83,7 +83,7 @@ header.topo{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bot
 .marca small{display:block;color:var(--dim);font-size:11px}
 .topo .marca{flex-shrink:0;white-space:nowrap}
 .topo .pill{flex-shrink:0;white-space:nowrap}
-.topo .guia{order:999;width:100%;flex-basis:100%;border-top:1px solid var(--line2);padding-top:6px;margin-top:4px}
+.topo .guia{order:999;width:100%;flex-basis:100%;border-top:1px solid var(--line);padding-top:8px;margin-top:6px}
 .pill{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line2);border-radius:20px;padding:4px 11px;font-size:12px;background:var(--bg2);height:24px}
 .ponto{width:8px;height:8px;border-radius:50%;background:var(--mute);flex-shrink:0}
 .pill.ao-vivo{border-color:var(--verde2);color:var(--verde)}
@@ -342,7 +342,7 @@ table.dados.lf td{max-width:420px}
 #selIface{max-width:min(250px,100%)}
 #mdIface{max-width:min(250px,calc(100vw - 100px))}
 .canal-atual.verm{color:var(--vermelho)}
-@media (max-width:640px){header.topo{position:static}.lf-meta span{width:110px}.kpis.lf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.lf-meta span{width:110px}.kpis.lf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* FORCE ABAS VISIBILITY - FIX */
 nav.abas, nav#abas {
   display: flex !important;
@@ -423,7 +423,6 @@ nav.abas, nav#abas {
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
     </div>
-    <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 Reiniciar Servidor com ROOT</button>
     <button class="btn peq" id="btnDestravaerBotao" data-draggable="true" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
     <button class="btn peq" id="btnTema" data-draggable="true" title="Alternar tema claro/escuro">☀️ Tema</button>
     <button class="btn peq" id="btnSair" title="Encerrar sessão">⏻ sair</button>
@@ -443,7 +442,7 @@ nav.abas, nav#abas {
   </div>
 
   <!-- 🔑 PAINEL DE GERENCIAMENTO DE TOKEN -->
-  <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--amarelo); gap: 15px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
+  <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 12px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
     <div style="display: flex; align-items: center; gap: 10px;">
       <span style="font-weight: bold; color: var(--amarelo); font-size: 14px;">🔐 TOKEN:</span>
       <span id="tokenContador" style="font-weight: bold; color: #00ff00; min-width: 100px;">Carregando...</span>
@@ -457,7 +456,7 @@ nav.abas, nav#abas {
   </div>
 
   <!-- Campo oculto para novo token -->
-  <div id="panelNovoToken" style="display: none; padding: 15px 16px; background: rgba(255,255,0,0.1); border-bottom: 2px solid var(--amarelo); width: 100%; box-sizing: border-box; overflow-x: hidden;">
+  <div id="panelNovoToken" style="display: none; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); width: 100%; box-sizing: border-box; overflow-x: hidden;">
     <div style="margin-bottom: 10px;">
       <label style="font-weight: bold; color: var(--amarelo);">Novo Token Gerado:</label>
       <div style="display: flex; gap: 10px; margin-top: 8px;">
@@ -469,14 +468,13 @@ nav.abas, nav#abas {
   </div>
 
   <!-- 🎯 PAINEL DE REVIEW AUTOMÁTICO - DESTAQUE -->
-  <div style="display: flex; justify-content: center; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--ciano); gap: 12px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
+  <div style="display: flex; justify-content: center; align-items: center; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 8px; width: 100%; box-sizing: border-box; overflow-x: hidden; flex-wrap: wrap;">
     <button class="btn ciano" id="btnReviewAutoA" onclick="window.iniciarReviewAuto('A')" title="🎯 REVIEW AUTOMÁTICO (A): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW (A)</button>
     <button class="btn ciano" id="btnReviewAutoB" onclick="window.iniciarReviewAuto('B')" title="🎯 REVIEW AUTOMÁTICO (B): Ativa Monitor + Inicia Escuta"><span class="passo">🎯</span>REVIEW (B)</button>
-    <button class="btn" onclick="document.getElementById('painelDeauthManual').style.display='block'" title="💉 Painel de Controle Deauth Manual - Broadcast Inteligente" style="background:#ff6400;border-color:#ff6400;color:#fff;font-weight:bold"><span class="passo">💉</span>DEAUTH MANUAL</button>
   </div>
 
   <!-- 📐 PAINEL DE CONTROLE DE LAYOUTS -->
-  <div style="display: flex; justify-content: center; align-items: center; padding: 12px 16px; background: var(--panel); border-bottom: 2px solid var(--roxo); gap: 12px; width: 100%; box-sizing: border-box; overflow-x: hidden;">
+  <div style="display: flex; justify-content: center; align-items: center; padding: 10px 12px; background: var(--panel); border-bottom: 1px solid var(--line); gap: 8px; width: 100%; box-sizing: border-box; overflow-x: hidden; flex-wrap: wrap;">
     <button class="btn roxo" id="btnSalvarLayout" onclick="window.salvarLayoutUI()" title="💾 Salvar configuração atual como novo layout"><span class="passo">💾</span>SALVAR</button>
     <select id="layoutSelect" style="padding: 8px; background: var(--fundo); border: 1px solid var(--roxo); border-radius: 4px; color: var(--texto); cursor: pointer;">
       <option value="">📂 Carregar Layout...</option>
@@ -526,6 +524,7 @@ nav.abas, nav#abas {
           </span>
           <button class="btn peq verde" id="mdMon" title="Ativa MODO ESCUTA: coloca a placa em modo monitor, deixa pronta para capturar redes. Se enroscar, reinicia a placa automaticamente.">🎧 MODO ESCUTA</button>
           <button class="btn peq" id="mdNor" title="Devolve a placa ao modo normal (managed) e reativa o NetworkManager">Voltar ao MODO NORMAL</button>
+          <button id="btnRefreshRoot" class="btn peq" data-draggable="true" style="padding:3px 8px;font-size:11px;background:#5b9dff;color:#fff;border:none;cursor:pointer" title="Reiniciar servidor com ROOT + MODO MONITOR">🔄 Reiniciar Servidor com ROOT</button>
           <span class="canal-atual" id="mdCanalAtual" title="Canal lido do 'iw dev' (atualiza a cada 4 s)">Canal atual: —</span>
         </div>
         <div class="msg" id="mdStatus"></div>
@@ -557,6 +556,11 @@ nav.abas, nav#abas {
           <input class="inp" id="inpBpf" title="Filtro aplicado pelo tcpdump: só o que casar é gravado no captura.pcap" placeholder="ex.: tcp port 80 or udp port 53   |   host 192.168.0.10   |   wlan host aa:bb:cc:dd:ee:ff" spellcheck="false">
         </div>
         <!-- ===== CONTROLE DE ESCUTA ===== -->
+        <!--
+          ❌ IMPORTANTE: Não remover btnAtaqueCompleto (linha 563)
+          btnAtaqueCompleto é um ORQUESTRADOR que encadeia: Escuta → Evil Live → Review
+          É DIFERENTE de btnExecutarTudo (aba Ataques, linha 908) que executa: Evil Twin → Injetar → Desassoc
+        -->
         <div class="linha">
           <button class="btn verde" id="btnIniciar" data-draggable="true" title="Inicia a ESCUTA passiva com tcpdump na interface selecionada (grava captura.pcap na pasta da sessão)"><span class="passo">4</span>▶ INICIAR ESCUTA</button>
           <button class="btn vermelho" id="btnParar" data-draggable="true" disabled title="Para a escuta, fecha o captura.pcap e grava a LEITURA FINAL (JSON/TXT/CSV) na pasta da sessão"><span class="passo">5</span>■ PARAR</button>
@@ -626,15 +630,14 @@ nav.abas, nav#abas {
           <input class="inp" id="inpFiltro" placeholder="filtro de exibição: tcp.port==443 && ip.src==10.0.0.5 · dns.qry.name contains kali · http.request.method==POST   ( / )" spellcheck="false">
           <button class="btn peq verde" id="btnAplicar" title="Aplica o filtro de exibição (não altera a captura, só o que é mostrado)">aplicar</button>
           <button class="btn peq" id="btnLimpar" title="Limpa o filtro e exibe todos os pacotes capturados">limpar</button>
+          <span style="display:inline-block; width:1px; height:20px; background:var(--dim); margin:0 8px; opacity:0.3;"></span>
+          <button class="btn peq" data-exp="json" title="Exporta os PACOTES exibidos em JSON (com hex de cada quadro)">⤓ pacotes JSON</button>
+          <button class="btn peq" data-exp="csv" title="Exporta os PACOTES exibidos em CSV para planilhas">⤓ pacotes CSV</button>
+          <button class="btn peq" data-exp="txt" title="Exporta relatório de PACOTES em texto legível">⤓ pacotes TXT</button>
         </div>
         <div class="f-busca">
           <select class="inp" id="selModo" title="Modo de busca" onfocus="this.size=Math.min(this.options.length, 5)" onblur="this.size=1" onclick="this.focus()"><option value="ascii" title="Procura texto legível nos bytes do pacote. Ex.: GET / , senha, Host:">ASCII — busca por texto</option><option value="hex" title="Procura bytes em hexadecimal. Ex.: 47 45 54 (=GET)">HEX — busca por bytes</option></select>
           <input class="inp" id="inpBusca" placeholder="buscar bytes: GET / ou 47 45 54" spellcheck="false">
-        </div>
-        <div class="linha">
-          <button class="btn peq" data-exp="json" title="Exporta os PACOTES exibidos em JSON (com hex de cada quadro)">⤓ pacotes JSON</button>
-          <button class="btn peq" data-exp="csv" title="Exporta os PACOTES exibidos em CSV para planilhas">⤓ pacotes CSV</button>
-          <button class="btn peq" data-exp="txt" title="Exporta relatório de PACOTES em texto legível">⤓ pacotes TXT</button>
         </div>
       </div>
       <div class="chips" id="chips"></div>
@@ -655,7 +658,6 @@ nav.abas, nav#abas {
       <button class="aba" data-tab="evil" title="Visualização em tempo real da sequência WPA2"><span class="n">👿</span>EVIL LIVE</button>
       <button class="aba" data-tab="funcoes" title="Guia de funções: como usar cada recurso"><span class="n">?</span>📖 FUNÇÕES</button>
       <button class="aba" data-tab="analisar" title="Análise de arquivos .pcapng capturados"><span class="n">📊</span>ANÁLISE</button>
-      <button class="aba" data-tab="evil" title="Sequência completa de ataque WPA2 em tempo real: Deauth → Handshake → Quebra GPU"><span class="n">😈</span>EVIL</button>
       <button class="aba" data-tab="evil" title="Brute Force GPU: Testar múltiplas wordlists em paralelo com métricas tempo real" onclick="abrirDashboardBruteForca()"><span class="n">🔥</span>BRUTE FORCE</button>
     </nav>
 
@@ -903,6 +905,11 @@ nav.abas, nav#abas {
             </div>
           </div>
 
+          <!--
+            ✅ DIFERENÇA DE FLUXOS:
+            btnExecutarTudo (aqui): Executa ataques ativos em sequência (Evil Twin → Injetar → Desassoc)
+            btnAtaqueCompleto (aba Escuta): Orquestra todo fluxo (Escuta → Evil Live → Review)
+          -->
           <div style="display:flex; gap:10px; margin-top:15px; flex-wrap:wrap;">
             <button class="btn verde" onclick="criarEvilTwin()" title="Executa APENAS Evil Twin">▶ Criar Evil Twin</button>
             <button class="btn roxo" id="btnExecutarTudo" title="Valida TODOS os campos (Evil Twin, Injetar, Desassoc) e executa em sequência" style="font-weight:bold;">⚡ EXECUTAR TUDO</button>
@@ -1021,6 +1028,7 @@ nav.abas, nav#abas {
             </div>
           </div>
 
+          <button id="btnDeauthManual" class="btn" onclick="document.getElementById('painelDeauthManual').style.display='block'" title="💉 Painel de Controle Deauth Manual - Broadcast Inteligente" style="background:#ff6400;border-color:#ff6400;color:#fff;font-weight:bold"><span class="passo">💉</span>DEAUTH MANUAL</button>
           <button class="btn vermelho" onclick="enviarDisassoc()" title="Executa APENAS desassociação">▶ Deauth</button>
         </div>
       </div></div>
