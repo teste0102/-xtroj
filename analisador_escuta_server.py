@@ -4171,15 +4171,18 @@ class Handler(BaseHTTPRequestHandler):
             if not caminho.startswith("/api/"):
                 return self._erro(404, "Rota não encontrada")
 
-            # Endpoints que NÃO precisam de autenticação (status_vpn é interno)
-            tok = None
-            if caminho != "/api/status_vpn":
-                tok = self._token(qs)
-                if not self.app.auth.valido(tok):
-                    return self._erro(401, "Não autenticado")
             nome = caminho[5:]
             if nome.startswith("pacote/"):
                 return self._pacote(nome.split("/", 1)[1])
+
+            # Endpoints que NÃO precisam de autenticação
+            if nome != "status_vpn":
+                tok = self._token(qs)
+                if not self.app.auth.valido(tok):
+                    return self._erro(401, "Não autenticado")
+            else:
+                tok = None
+
             nome_normalizado = nome.replace("-", "_").replace("/", "_")
             fn = getattr(self, f"_{metodo.lower()}_{nome_normalizado}", None)
             if fn is None:
