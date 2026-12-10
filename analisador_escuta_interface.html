@@ -2129,9 +2129,6 @@ Aguardando início da sequência…
 <script>
 "use strict";
 
-// ✅ FUNÇÃO $ - Shortcut para document.querySelector
-const $ = (selector) => document.querySelector(selector);
-
 /* ====================================================================
    LOGGING - Envia eventos para o servidor com timestamp
    ==================================================================== */
@@ -2226,14 +2223,7 @@ function salvarLogs() {
 }
 
 // ======= DRAGGING E RESIZING DO MODAL =======
-let isDragging = false;
-let dragOffsetX = 0;
-let dragOffsetY = 0;
-let isResizing = false;
-let resizeStartX = 0;
-let resizeStartY = 0;
-let resizeStartWidth = 0;
-let resizeStartHeight = 0;
+// (Variáveis globais moved para DragManager.js para evitar conflitos)
 
 function initLogsModalDragAndResize() {
   const modal = document.getElementById('logsModal');
