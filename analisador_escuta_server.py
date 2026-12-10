@@ -8106,6 +8106,19 @@ def main():
             return
         app.encerrando = True
         log.info("Encerrando servidor...")
+
+        # Desligar Tor automaticamente
+        try:
+            subprocess.run(["sudo", "systemctl", "stop", "tor"],
+                         timeout=5, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            log.info("Tor desligado automaticamente.")
+        except:
+            try:
+                subprocess.run(["sudo", "pkill", "-9", "tor"],
+                             timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except:
+                pass
+
         try:
             app.cap.parar("servidor encerrado")
         finally:
