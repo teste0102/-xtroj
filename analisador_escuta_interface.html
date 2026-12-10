@@ -422,6 +422,7 @@ nav.abas, nav#abas {
       <button id="btnVPNLiga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#2bff88;color:#000;border:none;cursor:pointer" title="Ativar VPN">⏻ LIGA</button>
       <button id="btnVPNPausa" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ffb020;color:#000;border:none;display:none;cursor:pointer" title="Pausar VPN">⏸ PAUSA</button>
       <button id="btnVPNDesliga" class="btn peq" style="padding:3px 8px;font-size:11px;background:#ff4d5e;color:#fff;border:none;display:none;cursor:pointer" title="Desligar VPN">⏹ DESLIGA</button>
+      <button id="btnRotacionarTor" class="btn peq" style="padding:3px 8px;font-size:11px;background:#8b5cf6;color:#fff;border:none;display:none;cursor:pointer" title="Rotacionar para novo nó Tor (novo IP)">🔄 ROTAC</button>
     </div>
     <button class="btn peq" id="btnDestravaerBotao" onclick="destravarbotao()" title="Destravar botão especial">🔓 DESTRAVAR BOTÃO</button>
     <button class="btn peq" id="btnTema" title="Alternar tema claro/escuro">☀️ Tema</button>
@@ -7890,6 +7891,24 @@ function scrollParaEvilTwin() {
   });
 
   updateVPNUI();
+
+  // 🔄 ROTACIONAR TOR - Novo nó Tor = Novo IP
+  document.getElementById("btnRotacionarTor").addEventListener("click", async (e) => {
+    e.preventDefault();
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "⏳ Rotacionando...";
+
+    try {
+      await post("/api/rotacionar_tor", {});
+      if (window.toast) toast("🔄 Novo nó Tor ativado - IP rotacionado!", "var(--azul)");
+    } catch (e) {
+      if (window.toast) toast("❌ " + e.message, "var(--vermelho)");
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "🔄 ROTAC";
+    }
+  });
 
   // 🔴/🟢 TOGGLE LIGAR/DESLIGAR - Clica para desligar, religa automaticamente em 3s
   let statusServidor = "ligado";
